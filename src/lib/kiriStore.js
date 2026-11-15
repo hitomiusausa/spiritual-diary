@@ -22,6 +22,8 @@ const GUARDED_DEPLOY_ENVS = ["production", "preview"];
 // incr(key, ttlSec): キーを1増やして新しい値を返す。TTLは最初の書き込み時だけ付ける。
 // get(key): set した文字列かnull。set(key, value, ttlSec): 値を上書きし、TTLを付け直す（権利のキャッシュ用）。
 // incr のカウンタと get/set の値は別の領域で、キーが同じでも混ざらない。
+// decr(key): incr のカウンタを1減らして新しい値を返す。0 未満にはしない（無いキーは 0）。
+// 受け取れなかった手紙の月の回数を戻すためのもの（D-46 Ruling 1）。TTL は付け直さない。
 export function createMemoryStore({ maxKeys = MEMORY_MAX_KEYS, now = Date.now } = {}) {
   const entries = new Map(); // key -> { count, expiresAt }
   const values = new Map(); // key -> { value, expiresAt }
@@ -55,6 +57,13 @@ export function createMemoryStore({ maxKeys = MEMORY_MAX_KEYS, now = Date.now } 
     return 1;
   }
 
+  async function decr(key) {
+    const entry = entries.get(key);
+    if (!entry || entry.expiresAt <= now()) return 0;
+    entry.count = Math.max(0, entry.count - 1);
+    return entry.count;
+  }
+
   async function get(key) {
     const entry = values.get(key);
     if (!entry) return null;
@@ -73,7 +82,7 @@ export function createMemoryStore({ maxKeys = MEMORY_MAX_KEYS, now = Date.now } 
     }
   }
 
-  return { incr, get, set };
+  return { incr, decr, get, set };
 }
 
 // client は @upstash/redis の Redis 互換（テストでは偽クライアントを渡す）。
@@ -88,6 +97,26 @@ export function createUpstashStore({ client, fallback = createMemoryStore() }) {
       // キー（IP由来の値）や例外の本文は出さない。
       console.warn("[kiri-store] incr fell back to memory", error?.name ?? "Error");
       return fallback.incr(key, ttlSec);
+    }
+  }
+
+  // 例外は投げない（戻せなくても応答は返す）。負になったら incr で 0 に戻す。
+  async function decr(key) {
+    try {
+      const count = Number(await client.decr(key));
+      if (count < 0) {
+        await client.incr(key);
+        return 0;
+      }
+      return count;
+    } catch (error) {
+      // キーや例外の本文は出さない。
+      console.warn("[kiri-store] decr fell back to memory", error?.name ?? "Error");
+      try {
+        return await fallback.decr(key);
+      } catch {
+        return 0;
+      }
     }
   }
 
@@ -110,7 +139,7 @@ export function createUpstashStore({ client, fallback = createMemoryStore() }) {
     }
   }
 
-  return { incr, get, set };
+  return { incr, decr, get, set };
 }
 
 export function redisConfigFromEnv(env = process.env) {

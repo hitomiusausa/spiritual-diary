@@ -15,6 +15,10 @@ function recordingStore(now = () => T0) {
       calls.push([key, ttl]);
       return inner.incr(key, ttl);
     },
+    decr: (key) => {
+      calls.push([key, "decr"]);
+      return inner.decr(key);
+    },
   };
 }
 
@@ -273,6 +277,26 @@ describe("createUserMonthlyQuota（月の手紙。D-46 Ruling 7）", () => {
     for (let i = 1; i <= 3; i += 1) expect(await quota.consume("u1", T0)).toEqual({ allowed: true, used: i, limit: 3 });
     expect(await quota.consume("u1", T0)).toEqual({ allowed: false, used: 3, limit: 3 });
     expect((await quota.consume("u2", T0)).allowed).toBe(true);
+  });
+
+  it("refund は consume と同じキーを 1 戻す。戻したぶん、もう一度お願いできる（D-46 Ruling 1）", async () => {
+    const store = recordingStore();
+    const quota = createUserMonthlyQuota({ route: "letter", limit: 1, store });
+    expect((await quota.consume("u1", T0)).allowed).toBe(true);
+    await quota.refund("u1", T0);
+    expect(store.calls[1]).toEqual(["kiri:cm:letter:u1:2026-07", "decr"]);
+    expect(await quota.consume("u1", T0)).toEqual({ allowed: true, used: 1, limit: 1 });
+    expect((await quota.consume("u1", T0)).allowed).toBe(false);
+  });
+
+  it("refund はストアの失敗を握り、警告にハッシュを出さない", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const store = { incr: async () => 1, decr: async () => { throw new Error("boom"); } };
+    const quota = createUserMonthlyQuota({ route: "letter", limit: 3, store });
+    await expect(quota.refund("secret-hash", T0)).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.flat().join(" ")).not.toContain("secret-hash");
+    warn.mockRestore();
   });
 
   it("キーは kiri:cm:{route}:{hash}:{日本時間の年月}、TTL は 35 日", async () => {

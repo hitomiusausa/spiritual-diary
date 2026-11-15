@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
+  shouldRefreshEntitlement,
   KIRI_TALK_NAME,
   kiriTalkPromises,
   KIRI_TALK_AI_NOTICE,
@@ -441,5 +442,22 @@ describe("チャット欄のAI生成の表示", () => {
   it("KiriChatPanel が会話の有無にかかわらずこの表示を出す", () => {
     const panel = readFileSync(join(process.cwd(), "src/components/KiriChatPanel.jsx"), "utf8");
     expect(panel).toContain("{KIRI_TALK_AI_GENERATED_NOTE}");
+  });
+});
+
+describe("shouldRefreshEntitlement（D-46 Ruling 5）", () => {
+  it("購読状態を取り直すのは not_entitled だけ。chat_unavailable（設定漏れ・照会の障害）では走らせない", () => {
+    expect(shouldRefreshEntitlement("not_entitled")).toBe(true);
+    for (const code of ["chat_unavailable", "user_daily_limit", "user_monthly_limit", "daily_limit", "upstream_unusable", undefined]) {
+      expect(shouldRefreshEntitlement(code)).toBe(false);
+    }
+  });
+
+  it("チャット欄と手紙のカードは、この関数で出し分ける", () => {
+    for (const file of ["KiriChatPanel.jsx", "LetterCard.jsx"]) {
+      const source = readFileSync(join(process.cwd(), "src/components", file), "utf8");
+      expect(source).toContain("shouldRefreshEntitlement(");
+      expect(source).not.toMatch(/=== ['"]not_entitled['"]\) onNotEntitled/);
+    }
   });
 });

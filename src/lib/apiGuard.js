@@ -126,15 +126,27 @@ export function createUserMonthlyQuota({ route, limit, timeZone = "Asia/Tokyo", 
   const resolveStore = typeof store === "function" ? store : () => store;
   const formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" });
 
+  const keyFor = (userHash, now) => `kiri:cm:${route}:${userHash}:${formatter.format(now)}`;
+
   async function consume(userHash, now = Date.now()) {
     const max = typeof limit === "function" ? limit() : limit;
-    const key = `kiri:cm:${route}:${userHash}:${formatter.format(now)}`;
-    const count = await resolveStore().incr(key, MONTHLY_QUOTA_TTL_SECONDS);
+    const count = await resolveStore().incr(keyFor(userHash, now), MONTHLY_QUOTA_TTL_SECONDS);
     if (count > max) return { allowed: false, used: max, limit: max };
     return { allowed: true, used: count, limit: max };
   }
 
-  return { consume };
+  // consume で数えた 1 回を戻す（受け取れなかった手紙は数えない。D-46 Ruling 1）。
+  // consume と同じ now を渡す（月の境目をまたいで別の月を減らさないため）。失敗は握って警告だけ。
+  async function refund(userHash, now = Date.now()) {
+    try {
+      await resolveStore().decr(keyFor(userHash, now));
+    } catch (error) {
+      // 購読者を特定できる値（ハッシュ含む）は出さない。
+      console.warn("[kiri-usage] monthly refund failed", route, error?.name ?? "Error");
+    }
+  }
+
+  return { consume, refund };
 }
 
 // IP ごとの1日の上限（S-01）。キーは kiri:qi:{route}:{IPハッシュ}:{JST日付}（IPの平文は使わない）。

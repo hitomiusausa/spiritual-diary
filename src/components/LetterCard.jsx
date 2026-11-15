@@ -10,7 +10,7 @@ import { hasConsent } from '@/lib/consent';
 import { createChatRequestSession, withChatAbort } from '@/lib/chatRequest';
 import { LETTER_UPSTREAM_TIMEOUT_MS } from '@/lib/inputContract';
 import { CRISIS_LETTER_MESSAGE } from '@/lib/kiriSafety';
-import { KIRI_TALK_AI_GENERATED_NOTE, talkLitAttr } from '@/lib/kiriTalk';
+import { KIRI_TALK_AI_GENERATED_NOTE, shouldRefreshEntitlement, talkLitAttr } from '@/lib/kiriTalk';
 import { LETTERS_STORAGE_KEY, loadLetters, saveLetter } from '@/lib/letterStore';
 import {
   LETTER_CONFIRM_ACCEPT, LETTER_CONFIRM_BODY, LETTER_CONFIRM_DECLINE, LETTER_CONFIRM_NOTE, LETTER_CONSENT_REVOKED,
@@ -117,7 +117,7 @@ export default function LetterCard({ month, history, letters, entitled, nickname
         setNotice({ key: targetKey, kind: 'support', text: CRISIS_LETTER_MESSAGE, final: true });
       } else if (outcome.kind === 'error') {
         setNotice({ key: targetKey, kind: 'error', text: letterErrorMessage(outcome.code), final: FINAL_CODES.includes(outcome.code) });
-        if (outcome.code === 'not_entitled') onNotEntitled?.();
+        if (shouldRefreshEntitlement(outcome.code)) onNotEntitled?.();
       } else {
         await storeLetter(targetKey, outcome.content);
       }

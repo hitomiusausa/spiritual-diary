@@ -30,6 +30,20 @@ describe("createMemoryStore", () => {
     expect(await store.incr("k", 60)).toBe(1);
   });
 
+  it("decr は1減らし、0 未満にしない。無いキー・期限切れは 0（D-46 Ruling 1）", async () => {
+    const c = clock();
+    const store = createMemoryStore({ now: c.now });
+    expect(await store.decr("none")).toBe(0);
+    await store.incr("k", 60);
+    await store.incr("k", 60);
+    expect(await store.decr("k")).toBe(1);
+    expect(await store.decr("k")).toBe(0);
+    expect(await store.decr("k")).toBe(0);
+    expect(await store.incr("k", 60)).toBe(1);
+    c.advance(60_000);
+    expect(await store.decr("k")).toBe(0);
+  });
+
   it("incrで期限は延びない（最初の書き込みから数える）", async () => {
     const c = clock();
     const store = createMemoryStore({ now: c.now });
@@ -103,6 +117,20 @@ function fakeRedis({ fail = false } = {}) {
       maybeFail();
       data.set(key, value);
       return "OK";
+    },
+    async decr(key) {
+      calls.push(["decr", key]);
+      maybeFail();
+      const next = Number(data.get(key) || 0) - 1;
+      data.set(key, String(next));
+      return next;
+    },
+    async incr(key) {
+      calls.push(["incr", key]);
+      maybeFail();
+      const next = Number(data.get(key) || 0) + 1;
+      data.set(key, String(next));
+      return next;
     },
     multi() {
       const ops = [];
@@ -206,6 +234,34 @@ describe("createUpstashStore", () => {
     }
   });
 
+
+  it("decr は1減らす。負になったら incr で 0 に戻す（D-46 Ruling 1）", async () => {
+    const client = fakeRedis();
+    const store = createUpstashStore({ client });
+    await store.incr("kiri:cm:letter:h:2026-10", 100);
+    await store.incr("kiri:cm:letter:h:2026-10", 100);
+    expect(await store.decr("kiri:cm:letter:h:2026-10")).toBe(1);
+    expect(await store.decr("kiri:cm:letter:h:2026-10")).toBe(0);
+    expect(await store.decr("kiri:cm:letter:h:2026-10")).toBe(0);
+    expect(client.data.get("kiri:cm:letter:h:2026-10")).toBe("0");
+    expect(await store.decr("kiri:cm:letter:none")).toBe(0);
+    expect(client.data.get("kiri:cm:letter:none")).toBe("0");
+  });
+
+  it("障害時、decr はメモリへ降格し、例外を投げない（ログにキーも本文も出さない）", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fallback = createMemoryStore({ now: () => T0 });
+    await fallback.incr("kiri:cm:letter:secretkey:2026-10", 100);
+    await fallback.incr("kiri:cm:letter:secretkey:2026-10", 100);
+    const store = createUpstashStore({ client: fakeRedis({ fail: true }), fallback });
+    expect(await store.decr("kiri:cm:letter:secretkey:2026-10")).toBe(1);
+    expect(warn).toHaveBeenCalled();
+    for (const args of warn.mock.calls) {
+      const line = args.map(String).join(" ");
+      expect(line).not.toContain("secretkey");
+      expect(line).not.toContain("network down");
+    }
+  });
 
   it("get/setはGETとSET EXで送る", async () => {
     const client = fakeRedis();

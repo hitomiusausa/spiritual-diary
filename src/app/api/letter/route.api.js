@@ -123,7 +123,32 @@ function digestHasCrisis(digest) {
 
 const usageNumber = (value) => (Number.isFinite(value) ? value : 0);
 
+// 返す前に手紙の本文を確かめる（D-46 Ruling 4）。書き直しは頼まない（費用が 2 倍になるため）。
+// 「運」1 字では見ない（運動・運ぶ を拾わないため）。返すのは分類の語だけで、本文はログに出さない。
+function letterTextIssue(text) {
+  const bannedWords = ["占い", "運勢", "吉凶", "運気", "金運", "恋愛運", "仕事運", "健康運"];
+  if (bannedWords.some((word) => text.includes(word))) return "banned_word";
+  if (detectCrisis(text)) return "crisis_word";
+  return null;
+}
+
+// 本番（プレビューでない）でチャット用のキーが無く、読み解きのキーに落ちたことを知らせる（S-P2-5）。
+// 止めはしない（D-31 の今の挙動を保つ）。キーの値は出さない。
+function warnIfChatKeyMissing(entitlement, env = process.env) {
+  if (env.NODE_ENV === "production" && entitlement?.mode !== "preview" && !env.CLAUDE_API_KEY_CHAT && env.CLAUDE_API_KEY) {
+    console.warn("[kiri-config] chat workspace key missing; using analyze key");
+  }
+}
+
 async function handlePost(request) {
+  // 月の回数を数えたあとで手紙を返せなかったときは、その 1 回を戻す（D-46 Ruling 1）。全体の日の回数は戻さない。
+  let monthlyCounted = null;
+  const refundMonthly = async () => {
+    if (!monthlyCounted) return;
+    const { userHash, at } = monthlyCounted;
+    monthlyCounted = null;
+    await USER_MONTHLY_QUOTA.refund(userHash, at);
+  };
   try {
     if (!storeReadiness().ready) {
       console.error("[kiri-store] store not configured");
@@ -153,7 +178,9 @@ async function handlePost(request) {
 
     const entitlement = await checkChatEntitlement({ appUserId: body?.appUserId });
     if (!entitlement.allowed) {
-      if (entitlement.reason === "unavailable") {
+      // サーバーの設定漏れ（not_configured）を「権利なし」と言わない（Ruling 5）。端末は購読の取り直しを走らせない。
+      if (entitlement.reason === "not_configured") console.error("[kiri-config] entitlement not configured");
+      if (entitlement.reason === "unavailable" || entitlement.reason === "not_configured") {
         return NextResponse.json(
           { success: false, error: "Letter is temporarily unavailable", code: "chat_unavailable" },
           { status: 503 }
@@ -170,8 +197,10 @@ async function handlePost(request) {
     if (!apiKey) {
       return NextResponse.json({ success: false, error: "Letter is not configured" }, { status: 503 });
     }
+    warnIfChatKeyMissing(entitlement);
 
-    const userQuota = await USER_MONTHLY_QUOTA.consume(entitlement.userHash);
+    const countedAt = Date.now();
+    const userQuota = await USER_MONTHLY_QUOTA.consume(entitlement.userHash, countedAt);
     if (!userQuota.allowed) {
       // 購読者を特定できる値（ハッシュ含む）はログに出さない。
       console.warn("[kiri-usage] letter user monthly limit reached", userQuota.limit);
@@ -180,10 +209,12 @@ async function handlePost(request) {
         { status: 429 }
       );
     }
+    monthlyCounted = { userHash: entitlement.userHash, at: countedAt };
 
     const quota = await DAILY_QUOTA.consume();
     if (!quota.allowed) {
       console.warn("[kiri-usage] letter daily limit reached", quota.used, "/", quota.limit);
+      await refundMonthly();
       return NextResponse.json(
         { success: false, error: "Daily limit reached", code: "daily_limit" },
         { status: 429 }
@@ -220,6 +251,7 @@ async function handlePost(request) {
 
     if (!response.ok) {
       console.error("[kiri-letter] upstream status", response.status, upstreamFailure);
+      await refundMonthly();
       return NextResponse.json({ success: false, error: "Letter request failed" }, { status: 502 });
     }
     // 単価の実測用（本文・ID は出さない）。
@@ -229,14 +261,23 @@ async function handlePost(request) {
     const text = extractReplyText(data);
     if (text.length < LETTER_MIN_CHARS) {
       console.error("[kiri-letter] no usable text", "upstream_unusable");
+      await refundMonthly();
       return NextResponse.json({ success: false, error: "Letter request failed", code: "upstream_unusable" }, { status: 502 });
     }
     const letter = text.slice(0, LETTER_MAX_CHARS);
+    const issue = letterTextIssue(letter);
+    if (issue) {
+      console.error("[kiri-letter] no usable text", issue);
+      await refundMonthly();
+      return NextResponse.json({ success: false, error: "Letter request failed", code: "upstream_unusable" }, { status: 502 });
+    }
+    monthlyCounted = null;
     return NextResponse.json({ success: true, letter, quota: { used: userQuota.used, limit: userQuota.limit } });
   } catch (error) {
     const known = error instanceof ApiRequestError;
     const code = known ? error.code : "request_failed";
     console.error("[kiri-letter] request failed", code);
+    await refundMonthly();
     return NextResponse.json({ success: false, error: "Letter request failed", code }, { status: known ? error.status : 500 });
   }
 }

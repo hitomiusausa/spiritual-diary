@@ -143,6 +143,11 @@ export function exhaustedQuota(quota) {
   return { used: limit, limit };
 }
 
+// 購読状態を取り直すのは「権利なし」のときだけ。chat_unavailable（照会の障害・サーバーの設定漏れ）では走らせない（D-46 Ruling 5）。
+export function shouldRefreshEntitlement(code) {
+  return code === "not_entitled";
+}
+
 // /api/chat のエラーコード → Kiri の口調の案内（Ruling 5。chat_disabled は廃止）。
 export function chatErrorMessage(code) {
   switch (code) {

@@ -126,7 +126,9 @@ async function handlePost(request) {
 
     const entitlement = await checkChatEntitlement({ appUserId: body?.appUserId });
     if (!entitlement.allowed) {
-      if (entitlement.reason === "unavailable") {
+      // サーバーの設定漏れ（not_configured）を「権利なし」と言わない（D-46 Ruling 5）。端末は購読の取り直しを走らせない。
+      if (entitlement.reason === "not_configured") console.error("[kiri-config] entitlement not configured");
+      if (entitlement.reason === "unavailable" || entitlement.reason === "not_configured") {
         return NextResponse.json(
           { success: false, error: "Chat is temporarily unavailable", code: "chat_unavailable" },
           { status: 503 }
@@ -143,6 +145,10 @@ async function handlePost(request) {
     const apiKey = process.env.CLAUDE_API_KEY_CHAT || process.env.CLAUDE_API_KEY;
     if (!apiKey) {
       return NextResponse.json({ success: false, error: "Chat is not configured" }, { status: 503 });
+    }
+    // 本番でチャット用のキーが無いことをログで知らせる。止めはしない（D-31・S-P2-5）。
+    if (process.env.NODE_ENV === "production" && entitlement.mode !== "preview" && !process.env.CLAUDE_API_KEY_CHAT) {
+      console.warn("[kiri-config] chat workspace key missing; using analyze key");
     }
 
     const userQuota = await USER_DAILY_QUOTA.consume(entitlement.userHash);

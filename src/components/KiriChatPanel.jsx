@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, X, Trash2 } from 'lucide-react';
-import { KIRI_TALK_AI_GENERATED_NOTE, KIRI_TALK_READ_ONLY_NOTE, KIRI_TALK_START_LABEL, PURCHASE_REFLECTION_NOTICE, TALK_LOOK, chatErrorMessage, chatQuotaOf, exhaustedQuota, remainingLabel, talkLitAttr } from '@/lib/kiriTalk';
+import { KIRI_TALK_AI_GENERATED_NOTE, KIRI_TALK_READ_ONLY_NOTE, KIRI_TALK_START_LABEL, PURCHASE_REFLECTION_NOTICE, TALK_LOOK, chatErrorMessage, chatQuotaOf, exhaustedQuota, remainingLabel, shouldRefreshEntitlement, talkLitAttr } from '@/lib/kiriTalk';
 import { clearChatHistory, loadChatHistory, saveChatHistory } from '@/lib/chatHistory';
 import SupportCard from '@/components/SupportCard';
 import { apiUrl } from '@/lib/apiUrl';
@@ -120,7 +120,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
         : error?.name === 'AbortError'
           ? '返事を待つ時間が長くなったので、送信を止めました。入力は残っています。もう一度お試しください。'
           : chatErrorMessage(error?.code));
-      if (error?.code === 'not_entitled') onNotEntitled?.();
+      if (shouldRefreshEntitlement(error?.code)) onNotEntitled?.();
       if (error?.code === 'user_daily_limit') setQuota((current) => exhaustedQuota(current));
       // 失敗案内は通常会話に混ぜず、入力もそのまま残す。
     } finally {
