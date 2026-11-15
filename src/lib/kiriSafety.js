@@ -99,6 +99,10 @@ export const CRISIS_CHAT_MESSAGE = `とても苦しいところにいるんだ�
 
 わたしは、ここで霧を静かにしておくね。`;
 
+// 月の手紙の抜き書きに危機の言葉があったとき、AIを呼ばずに画面が出す固定文（D-46 4-5・Ruling 6）。
+// 番号と119の案内は、画面側の相談窓口カード(SupportCard)が出す。
+export const CRISIS_LETTER_MESSAGE = "……この月の手紙は、いまは書かずにおくね。手紙より先に、あなたの今を大切にしたいの。よかったら、下の窓口も見てみて。";
+
 // 分析APIで危機を検出したときに、読み解きの指示へ足す節。
 export const CRISIS_FORTUNE_GUIDANCE = `
 【今回の最優先事項：寄り添いモード】

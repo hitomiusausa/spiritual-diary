@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { createRateLimiter, createDailyQuota, createUserDailyQuota, createIpDailyQuota, clientKeyFromHeaders, ipLimitKey, rateLimitPerMin, IP_DAILY_LIMIT_ANALYZE_DEFAULT } from "../apiGuard";
+import { createRateLimiter, createDailyQuota, createUserDailyQuota, createUserMonthlyQuota, createIpDailyQuota, LETTER_USER_MONTHLY_LIMIT_DEFAULT, clientKeyFromHeaders, ipLimitKey, rateLimitPerMin, IP_DAILY_LIMIT_ANALYZE_DEFAULT } from "../apiGuard";
 import { createMemoryStore } from "../kiriStore";
 
 const T0 = Date.UTC(2026, 6, 28, 3, 0, 0); // 2026-07-28 12:00 JST（分の境界ちょうど）
@@ -264,5 +264,57 @@ describe("rateLimitPerMin（ルートとテストが同じ上限を使う）", (
 
   it("知らないルートは例外", () => {
     expect(() => rateLimitPerMin("nope")).toThrow();
+  });
+});
+
+describe("createUserMonthlyQuota（月の手紙。D-46 Ruling 7）", () => {
+  it("購読者ごとに数え、上限を超えたら拒否する。他の購読者には影響しない", async () => {
+    const quota = createUserMonthlyQuota({ route: "letter", limit: 3, store: recordingStore() });
+    for (let i = 1; i <= 3; i += 1) expect(await quota.consume("u1", T0)).toEqual({ allowed: true, used: i, limit: 3 });
+    expect(await quota.consume("u1", T0)).toEqual({ allowed: false, used: 3, limit: 3 });
+    expect((await quota.consume("u2", T0)).allowed).toBe(true);
+  });
+
+  it("キーは kiri:cm:{route}:{hash}:{日本時間の年月}、TTL は 35 日", async () => {
+    const store = recordingStore();
+    await createUserMonthlyQuota({ route: "letter", limit: 3, store }).consume("abc", T0);
+    expect(store.calls[0]).toEqual(["kiri:cm:letter:abc:2026-07", 35 * 24 * 60 * 60]);
+  });
+
+  it("月の境目は日本時間で切り替わる（UTC 7/31 15:00 = JST 8/1 0:00）", async () => {
+    const store = recordingStore();
+    const quota = createUserMonthlyQuota({ route: "letter", limit: 1, store });
+    const beforeJst = Date.UTC(2026, 6, 31, 14, 59, 59);
+    const afterJst = Date.UTC(2026, 6, 31, 15, 0, 0);
+    expect((await quota.consume("u", beforeJst)).allowed).toBe(true);
+    expect((await quota.consume("u", beforeJst)).allowed).toBe(false);
+    expect((await quota.consume("u", afterJst)).allowed).toBe(true);
+    expect(store.calls.map(([key]) => key)).toEqual([
+      "kiri:cm:letter:u:2026-07", "kiri:cm:letter:u:2026-07", "kiri:cm:letter:u:2026-08",
+    ]);
+  });
+
+  it("キーに入るのは渡されたハッシュだけで、ID の平文は入らない（ルートは hashAppUserId の値を渡す）", async () => {
+    const store = recordingStore();
+    await createUserMonthlyQuota({ route: "letter", limit: 3, store }).consume("h(user)", T0);
+    expect(store.calls[0][0]).not.toMatch(/RCAnonymousID/);
+  });
+
+  it("limit が関数なら呼び出しごとに評価する。既定は 3 通", async () => {
+    let limit = 1;
+    const quota = createUserMonthlyQuota({ route: "letter", limit: () => limit, store: recordingStore() });
+    expect((await quota.consume("u", T0)).allowed).toBe(true);
+    expect((await quota.consume("u", T0)).allowed).toBe(false);
+    limit = 5;
+    expect((await quota.consume("u", T0)).allowed).toBe(true);
+    expect(LETTER_USER_MONTHLY_LIMIT_DEFAULT).toBe(3);
+  });
+
+  it("手紙の IP 毎分の上限は既定 5 回（RATE_LIMIT_LETTER_PER_MIN で上書き）", () => {
+    vi.stubEnv("RATE_LIMIT_LETTER_PER_MIN", "");
+    expect(rateLimitPerMin("letter")).toBe(5);
+    vi.stubEnv("RATE_LIMIT_LETTER_PER_MIN", "9");
+    expect(rateLimitPerMin("letter")).toBe(9);
+    vi.unstubAllEnvs();
   });
 });

@@ -6,6 +6,7 @@ import { hashClientIp } from "@/lib/kiriCrypto";
 
 const RATE_LIMIT_TTL_WINDOWS = 2; // 窓の長さの2倍で消える（最長2分）
 const DAILY_QUOTA_TTL_SECONDS = 2 * 24 * 60 * 60;
+const MONTHLY_QUOTA_TTL_SECONDS = 35 * 24 * 60 * 60;
 // IPv6 は利用者が /64 をまるごと持つことが多いので、先頭64ビット（4グループ）でまとめて数える（S-04）。
 const IPV6_GROUPS = 8;
 const IPV6_PREFIX_GROUPS = 4;
@@ -17,6 +18,8 @@ export const IP_DAILY_LIMIT_ANALYZE_DEFAULT = 10;
 const RATE_LIMITS_PER_MIN = Object.freeze({
   analyze: { env: "RATE_LIMIT_ANALYZE_PER_MIN", fallback: 10 },
   chat: { env: "RATE_LIMIT_CHAT_PER_MIN", fallback: 20 },
+  // 月の手紙は 1 か月に数通の機能なので、1 分 5 回で足りる（D-46 T3）。
+  letter: { env: "RATE_LIMIT_LETTER_PER_MIN", fallback: 5 },
 });
 
 const defaultStore = () => getKiriStore();
@@ -117,6 +120,23 @@ export function createUserDailyQuota({ limit, timeZone = "Asia/Tokyo", store = d
   return { consume };
 }
 
+// 購読者ごとのひと月の上限（D-46 Ruling 7）。キーは kiri:cm:{route}:{hashAppUserId の値}:{日本時間の年月}（IDの平文は使わない）。
+// 置くのは回数だけで、最長 35 日で消える。limit は数値か、呼び出しごとに値を返す関数。
+export function createUserMonthlyQuota({ route, limit, timeZone = "Asia/Tokyo", store = defaultStore }) {
+  const resolveStore = typeof store === "function" ? store : () => store;
+  const formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" });
+
+  async function consume(userHash, now = Date.now()) {
+    const max = typeof limit === "function" ? limit() : limit;
+    const key = `kiri:cm:${route}:${userHash}:${formatter.format(now)}`;
+    const count = await resolveStore().incr(key, MONTHLY_QUOTA_TTL_SECONDS);
+    if (count > max) return { allowed: false, used: max, limit: max };
+    return { allowed: true, used: count, limit: max };
+  }
+
+  return { consume };
+}
+
 // IP ごとの1日の上限（S-01）。キーは kiri:qi:{route}:{IPハッシュ}:{JST日付}（IPの平文は使わない）。
 // limit は数値か、呼び出しごとに値を返す関数（環境変数の上書きをリクエスト時に読むため）。
 export function createIpDailyQuota({ route, limit, timeZone = "Asia/Tokyo", store = defaultStore, hashKey = defaultHashKey }) {
@@ -165,6 +185,10 @@ export function clientKeyFromHeaders(headers, env = process.env) {
 // 購読者ごとの1日の上限の既定。利用規約・サポートの「60通」と同じ数字（法務テストが照合する）。
 // KIRI_CHAT_USER_DAILY_LIMIT での上書きは開発・検証用。本番では設定しない（設定すると法務の文言とずれる）。
 export const USER_DAILY_LIMIT_DEFAULT = 60;
+
+// 月の手紙の、購読者ごとのひと月の上限の既定（D-46 Ruling 4。購入画面・規約の「ひと月に3通まで」と同じ数字）。
+// KIRI_LETTER_USER_MONTHLY_LIMIT での上書きは開発・検証用。本番では設定しない。
+export const LETTER_USER_MONTHLY_LIMIT_DEFAULT = 3;
 
 export function positiveIntEnv(name, fallback) {
   const value = Number.parseInt(process.env[name] ?? "", 10);

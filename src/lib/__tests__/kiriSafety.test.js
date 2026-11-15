@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CRISIS_CHAT_MESSAGE,
+  CRISIS_LETTER_MESSAGE,
   SUPPORT_LINES,
   SUPPORT_LINES_CHECKED_AT,
   YOUTH_SUPPORT_LINES,
@@ -200,5 +201,21 @@ describe("独立検収の誤検知（2026-11-14）", () => {
   });
   it.each(["もう死んでもいいや", "しにてー", "しにてー。", "死にたーい", "しにたーいよ"])("危機の言葉は拾う: %s", (text) => {
     expect(detectCrisis(text)).toBe(true);
+  });
+});
+
+describe("CRISIS_LETTER_MESSAGE（月の手紙の危機の固定文。D-46 4-5）", () => {
+  it("設計書 4-5 の文のまま", () => {
+    expect(CRISIS_LETTER_MESSAGE).toBe("……この月の手紙は、いまは書かずにおくね。手紙より先に、あなたの今を大切にしたいの。よかったら、下の窓口も見てみて。");
+  });
+
+  it("絵文字・電話番号・占いの言葉を含まない（番号は窓口カードが出す）", () => {
+    expect(CRISIS_LETTER_MESSAGE).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(CRISIS_LETTER_MESSAGE).not.toMatch(/\d/);
+    expect(CRISIS_LETTER_MESSAGE).not.toMatch(/占い|運勢|吉凶/);
+  });
+
+  it("固定文そのものは危機の言葉として検出されない（表示した文で次の判定が揺れない）", () => {
+    expect(detectCrisis(CRISIS_LETTER_MESSAGE)).toBe(false);
   });
 });
