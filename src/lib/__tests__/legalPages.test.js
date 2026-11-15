@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LETTER_USER_MONTHLY_LIMIT_DEFAULT, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
+import { LETTER_USER_MONTHLY_ATTEMPT_LIMIT, LETTER_USER_MONTHLY_LIMIT_DEFAULT, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
 import { MAX_CHAT_MESSAGES } from "@/lib/chatHistory";
 
 // 法務・サポートページの文言規律（DECISIONS.md D-25 の禁止語、D-28/D-30 の有料機能の約束、設計書 Ruling 11）。
@@ -261,10 +261,29 @@ describe("約束と法務の読み合わせ（S-P2-1〜4・R-P2-6）", () => {
     expect(TEXT.privacy).toContain("読み解き・応答・月の手紙の生成のためにだけ行います。");
   });
 
-  it("規約に、手紙を受け取れない場合と、そのとき回数に数えないことを書く", () => {
+  it("規約に、手紙を受け取れない場合と、そのとき回数に数えないことを書く（実際の動きに合わせる。Ruling 20）", () => {
     expect(TEXT.terms).toContain("多くの手紙が重なった日は、翌日以降のお受け取りになることがあります。");
-    expect(TEXT.terms).toContain("つらい気持ちを表す言葉のある月は、手紙を書かずに相談先をご案内します。");
-    expect(TEXT.terms).toContain("受け取れなかったときは、ひと月の回数に数えません（途中でアプリを終了した場合を除きます）。");
+    expect(TEXT.terms).toContain("つらい気持ちを表す言葉のある日の記録は、手紙に使いません。");
+    expect(TEXT.terms).toContain("その言葉が残っているときは、手紙を書かずに相談先をご案内します。");
+    expect(TEXT.terms).toContain("受け取れなかったときは、ひと月の回数に数えません（通信が途切れたときや、手紙を書いている途中でアプリを閉じた・ほかのアプリに切り替えたときを除きます）。");
+    expect(TEXT.terms).toContain("うまく書けないことが続いたときのために、お願いできるのは受け取れた数とは別に、ひと月に6回までです。");
+    // 古い文（月ごと・終了だけ）は残さない
+    expect(TEXT.terms).not.toContain("言葉のある月は、手紙を書かずに");
+    expect(TEXT.terms).not.toContain("途中でアプリを終了した場合を除きます");
+  });
+
+  it("サポートの「月の手紙とは？」に、送らない日・混む日・数えないこと・ひと月に6回までを書く（Ruling 20）", () => {
+    expect(TEXT.support).toContain("つらい気持ちを表す言葉のある日の記録も送りません。");
+    expect(TEXT.support).toContain("多くの手紙が重なった日は、翌日以降のお受け取りになることがあります。");
+    expect(TEXT.support).toContain("受け取れなかったときは、ひと月の回数に数えません。");
+    expect(TEXT.support).toContain("うまく書けないことが続いたときのために、お願いできるのは受け取れた数とは別に、ひと月に6回までです。");
+  });
+
+  it("「ひと月に6回まで」は、サーバーの試みの上限（LETTER_USER_MONTHLY_ATTEMPT_LIMIT）と同じ（Ruling 16）", () => {
+    for (const name of ["terms", "support"]) {
+      const found = [...TEXT[name].matchAll(/ひと月に([0-9,]+)回まで/g)].map((m) => Number(m[1]));
+      expect(found).toEqual([LETTER_USER_MONTHLY_ATTEMPT_LIMIT]);
+    }
   });
 
   it("1 日の上限は日本時間で数えると、規約とサポートに書いてある", () => {
