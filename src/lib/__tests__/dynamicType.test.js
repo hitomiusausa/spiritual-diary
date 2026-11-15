@@ -181,3 +181,42 @@ describe("結線", () => {
     }
   });
 });
+
+// 大きな文字での崩れの直し（D-46 40-fix-1 Ruling 12）。既存の kiri-dt-* の型だけで組む。
+describe("大きな文字の型（A1-03・A1-12・S-P2-8）", () => {
+  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  const file = (name) => readFileSync(join(process.cwd(), "src/components", name), "utf8");
+
+  it("チャット欄の見出しは割らず、大きい文字では状態の文字を下の行へ", () => {
+    expect(file("KiriChatPanel.jsx")).toContain('<h2 className="font-display font-bold whitespace-nowrap">Kiriに聞く</h2>');
+    expect(file("KiriChatPanel.jsx")).toMatch(/kiri-dt-chatstatus[^"]*whitespace-nowrap/);
+    expect(css).toMatch(/html\[data-kiri-large-text\] \.kiri-dt-chathead > \.kiri-dt-chatstatus \{\s*flex-basis: 100%;/);
+  });
+
+  it("入口カードの手紙の行は、矢印を文の最後の字に付け、大きい文字では左寄せ", () => {
+    const diary = file("SpiritualDiary.jsx");
+    expect(diary).toContain("kiri-dt-letterline");
+    expect(diary).toMatch(/<span className="whitespace-nowrap">\s*\{waitingLine\.slice\(-1\)\}\s*<ChevronRight/);
+    expect(css).toMatch(/html\[data-kiri-large-text\] \.kiri-dt-letterline \{\s*justify-content: flex-start;/);
+  });
+
+  it("購入シートは大きい文字で約束の説明を隠すが、価格・規約・ポリシー・特商法・復元は隠さない", () => {
+    const sheet = file("PaywallSheet.jsx");
+    expect(css).toMatch(/html\[data-kiri-large-text\] \.kiri-dt-promise-detail \{\s*display: none;/);
+    expect(sheet).toContain("kiri-dt-promise-detail");
+    for (const kept of ["{view.priceLabel}", "{view.priceSub}", "{view.fine}", "利用規約", "プライバシーポリシー", "特商法表記", "購入を復元"]) {
+      const line = sheet.split("\n").find((text) => text.includes(kept));
+      expect(line).toBeTruthy();
+      expect(line).not.toContain("kiri-dt-promise-detail");
+    }
+  });
+});
+
+describe("チャット欄の最新の吹き出し（A1-01）", () => {
+  const panel = readFileSync(join(process.cwd(), "src/components/KiriChatPanel.jsx"), "utf8");
+  it("会話が足されたら最後へ送り、動きを減らす設定では動かさない。歓迎は最初の送信の前だけ", () => {
+    expect(panel).toContain("endRef.current?.scrollIntoView(reduce ? { block: 'end' } : { block: 'end', behavior: 'smooth' })");
+    expect(panel).toContain("prefers-reduced-motion: reduce");
+    expect(panel).toContain("{welcome && !readOnly && messages.length === 0 && (");
+  });
+});

@@ -170,6 +170,30 @@ html[data-kiri-large-text] .kiri-dt-letterline {
   padding-top: 8px;
   padding-bottom: 8px;
 }
+/* チャット欄の見出し: 大きい文字では状態の文字（利用中・無料期間中）を見出しの下の行へ回す（A1-03） */
+html[data-kiri-large-text] .kiri-dt-chathead {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+html[data-kiri-large-text] .kiri-dt-chathead > .kiri-dt-chatstatus {
+  flex-basis: 100%;
+  padding-left: 28px; /* アイコン（20px）＋間（8px）。見出しの文字の頭にそろえる */
+}
+/* 購入シート: 約束が 3 つになったので、大きい文字では説明の行を隠し、アバターと余白を詰めて
+   価格の箱と購入ボタンを画面の中へ近づける（S-P2-8・A1-08）。価格・期間・自動更新・解約・規約は隠さない */
+html[data-kiri-large-text] .kiri-dt-promise-detail {
+  display: none;
+}
+html[data-kiri-large-text] .kiri-dt-paywall-avatar {
+  width: 48px;
+  height: 48px;
+}
+html[data-kiri-large-text] .kiri-dt-paywall-title {
+  margin-top: 6px;
+}
+html[data-kiri-large-text] .kiri-dt-paywall-gap {
+  margin-top: 12px;
+}
 html[data-kiri-large-text] .kiri-dt-hint-grid {
   grid-template-columns: minmax(0, 1fr);
 }

@@ -65,12 +65,14 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
         </button>
 
         <div className="flex flex-col items-center text-center mt-1.5">
-          <Image src="/kiri-avatar-144.png" alt="" width={72} height={72} className="kiri-lit-avatar w-[4.5rem] h-[4.5rem] rounded-full border border-kiri-gold/25 object-cover" />
-          <h2 id="kiri-paywall-title" className="font-display text-[1.375rem] tracking-wider text-kiri-text mt-3">{KIRI_TALK_NAME}</h2>
+          <Image src="/kiri-avatar-144.png" alt="" width={72} height={72} className="kiri-dt-paywall-avatar kiri-lit-avatar w-[4.5rem] h-[4.5rem] rounded-full border border-kiri-gold/25 object-cover" />
+          <h2 id="kiri-paywall-title" className="kiri-dt-paywall-title font-display text-[1.375rem] tracking-wider text-kiri-text mt-3">{KIRI_TALK_NAME}</h2>
           <p id="kiri-paywall-kind" className="text-[0.8125rem] text-kiri-lilac-ink mt-1">月額の自動更新サブスクリプション</p>
         </div>
 
-        <ul className="mt-5 space-y-3">
+        {/* 大きい文字では約束の説明の行を隠し、アバターと余白を詰める（S-P2-8・A1-08）。
+            価格・期間・自動更新・解約方法・規約とポリシーのリンクは隠さない（3.1.2）。説明と同じ中身は規約にある。 */}
+        <ul className="kiri-dt-paywall-gap mt-5 space-y-3">
           {kiriTalkPromises().map((promise) => {
             const Icon = PROMISE_ICONS[promise.icon] ?? MessageCircle;
             return (
@@ -80,7 +82,7 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
                 </span>
                 <div className="min-w-0">
                   <p className="text-[0.9375rem] font-medium leading-normal text-kiri-text">{promise.title}</p>
-                  <p className="text-xs leading-relaxed text-kiri-lilac-ink mt-1">{promise.detail}</p>
+                  <p className="kiri-dt-promise-detail text-xs leading-relaxed text-kiri-lilac-ink mt-1">{promise.detail}</p>
                 </div>
               </li>
             );
@@ -100,7 +102,7 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
           </div>
         ) : (
           <>
-            <div className="mt-5 rounded-2xl border border-kiri-gold/50 bg-kiri-gold/[0.06] px-4 py-3.5 text-center" aria-busy={view.status === 'loading'}>
+            <div className="kiri-dt-paywall-gap mt-5 rounded-2xl border border-kiri-gold/50 bg-kiri-gold/[0.06] px-4 py-3.5 text-center" aria-busy={view.status === 'loading'}>
               {view.status === 'loading' ? (
                 <p className="text-sm text-kiri-fog py-2">価格を読み込んでいます…</p>
               ) : (

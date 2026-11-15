@@ -37,6 +37,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
   const closeRef = useRef(null);
   const cancelClearRef = useRef(null);
   const trashRef = useRef(null);
+  const endRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,6 +48,15 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
     });
     return () => { cancelled = true; requests.cancel(); sending.current = false; };
   }, [requests]);
+
+  // 会話が足されたら（自分の送信・Kiri の返事・書いている間の印）、最新の吹き出しを見える所へ送る（A1-01・Ruling 11）。
+  // 開いた直後に過去の会話があるときも最新へ。動きを減らす設定のときは動かさずに移す。
+  const lastCount = messages.length;
+  useEffect(() => {
+    if (!ready) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    endRef.current?.scrollIntoView(reduce ? { block: 'end' } : { block: 'end', behavior: 'smooth' });
+  }, [ready, lastCount, loading, pendingContent]);
 
   const cancelSend = () => {
     requests.cancel();
@@ -153,10 +163,11 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
       <div data-kiri-lit={talkLitAttr(!readOnly)} className="bg-kiri-plum border border-kiri-gold/30 rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
         <div className="relative shrink-0 p-4 border-b border-white/10 flex items-center justify-between">
           <span className="kiri-lit-topline kiri-lit-baseline" aria-hidden="true" />
-          <div className="flex items-center gap-2 min-w-0 text-kiri-gold">
+          {/* 見出しと状態の文字は割らない。大きい文字では状態の文字を見出しの下の行へ（A1-03・kiri-dt-chathead） */}
+          <div className="kiri-dt-chathead flex items-center gap-2 min-w-0 text-kiri-gold">
             <MessageCircle className="w-5 h-5 shrink-0" />
-            <h2 className="font-display font-bold">Kiriに聞く</h2>
-            {!readOnly && statusLabel && <span className="flex items-center gap-1.5 text-xs text-kiri-lilac-ink"><span className="kiri-lit-dot" aria-hidden="true" />{statusLabel}</span>}
+            <h2 className="font-display font-bold whitespace-nowrap">Kiriに聞く</h2>
+            {!readOnly && statusLabel && <span className="kiri-dt-chatstatus flex items-center gap-1.5 whitespace-nowrap text-xs text-kiri-lilac-ink"><span className="kiri-lit-dot" aria-hidden="true" />{statusLabel}</span>}
           </div>
           {/* 押せる範囲は 44px。見出しの高さは変えない（上下の負の余白） */}
           <div className="flex items-center gap-1 -my-2.5 -mr-2.5">
@@ -165,7 +176,8 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0" style={{ minHeight: 'min(12rem, 25dvh)' }}>
-          {welcome && !readOnly && (
+          {/* 歓迎は最初の送信の前だけ（送ったあとは畳む。A1-01）。会話ログには保存しない（Ruling 13） */}
+          {welcome && !readOnly && messages.length === 0 && (
             <section data-kiri-lit={TALK_LOOK} aria-labelledby="kiri-chat-welcome-title" className="kiri-lit-card kiri-rise relative overflow-hidden rounded-2xl border border-kiri-gold/25 bg-white/[0.03] px-4 pt-5 pb-4 text-center">
               <span className="kiri-lit-topline" aria-hidden="true" />
               <span className="kiri-lit-orb left-1/2 top-2 w-28 h-28 -translate-x-1/2" aria-hidden="true" />
@@ -195,6 +207,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
           {notice && <p role="alert" className="text-sm text-kiri-gold leading-relaxed">{notice}</p>}
           {(notice || input.length > CHAT_USER_MAX_CHARS) && detectCrisis(input) && <SupportCard compact />}
           {storageNotice && <div role="status"><p className="text-sm text-kiri-gold leading-relaxed">{storageNotice}</p><button type="button" onClick={retrySave} className="min-h-11 text-sm text-kiri-gold underline">保存をもう一度試す</button></div>}
+          <div ref={endRef} aria-hidden="true" />
         </div>
         {!readOnly && (
           <div className="px-3 flex items-baseline justify-between gap-3 text-xs text-kiri-lilac-ink">
