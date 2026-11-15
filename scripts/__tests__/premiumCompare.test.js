@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { kiriTalkPromises, talkBenefits } from "../../src/lib/kiriTalk.js";
 
 const root = process.cwd();
 const COMPARE = join(root, "docs/plans/2026-11-16/premium/compare/premium-ui-compare.html");
@@ -68,6 +69,32 @@ describe("比較ページ premium-ui-compare.html（D-46 T6）", () => {
     expect(swatch).toBeGreaterThan(0);
     for (const place of PLACES) expect(s.lastIndexOf(`data-place="${place}"`)).toBeLessThan(swatch);
     expect(visibleText(s)).toContain("足すならこの色");
+  });
+
+  it("今の文にそろっている（40-fix-2 Ruling 28・S2-P2-4）", () => {
+    const text = visibleText(html());
+    expect(text).not.toContain("（ひと月に3通まで）");
+    expect(text).not.toContain("取りやめる");
+    for (const p of kiriTalkPromises("on")) {
+      expect(text, p.title).toContain(p.title);
+      expect(text, p.detail).toContain(p.detail);
+    }
+    for (const b of talkBenefits("on")) expect(text, b).toContain(b);
+  });
+
+  it("案A の変種（A1-09）を購入シートと入力画面に、絵つきのボタンで足す", () => {
+    const s = html();
+    for (const [place, variants] of [["paywall", ["now", "orb"]], ["input", ["now", "column"]]]) {
+      const start = s.indexOf(`data-plan="a" data-place="${place}"`);
+      const fig = s.slice(start, s.indexOf('data-plan="b"', start));
+      for (const v of variants) {
+        const m = fig.match(new RegExp(`<button[^>]*data-variant="${v}"[^>]*>([\\s\\S]*?)</button>`));
+        expect(m, `${place}/${v}`).not.toBeNull();
+        expect(m[1]).toMatch(/<svg/);
+      }
+      expect(fig).toContain("アプリには入れていません");
+    }
+    expect(s).toContain("figure[data-variant=\"orb\"] .promise .pi { border-color: var(--lit-line); }");
   });
 
   it("禁止語が無い", () => {
