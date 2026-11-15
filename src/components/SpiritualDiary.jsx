@@ -1323,7 +1323,7 @@ export default function SpiritualDiary() {
             <h4 className="text-sm font-bold text-kiri-gold mb-1">AI送信の同意</h4>
             <p className="text-xs text-kiri-lilac-ink mb-2 leading-relaxed">
               {aiConsent
-                ? (CHAT_UI_BUILD ? '読み解きや会話のときに、必要な入力内容をAnthropic社のAI（Claude）へ送ることに同意しています。取り消すと、新しく送る前に改めて確認します。' : '読み解きのときに、必要な入力内容をAnthropic社のAI（Claude）へ送ることに同意しています。取り消すと、次の読み解きで改めて確認します。')
+                ? (CHAT_UI_BUILD ? '読み解きや会話、月の手紙のときに、必要な入力内容をAnthropic社のAI（Claude）へ送ることに同意しています。取り消すと、新しく送る前に改めて確認します。' : '読み解きのときに、必要な入力内容をAnthropic社のAI（Claude）へ送ることに同意しています。取り消すと、次の読み解きで改めて確認します。')
                 : '現在は同意していません。次に「Kiriに読み解いてもらう」を押したときに確認します。'}
             </p>
             {aiConsent && (

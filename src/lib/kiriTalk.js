@@ -6,6 +6,7 @@
 // バンドルに残る＝next 16 の本番ビルドで確認。Object.freeze も同じ）。scripts/check-web-bundle.mjs が検査する。
 import { deviceTimeZone } from "./localTime";
 import { LETTER_FEATURE, letterFeatureOn, letterMonthlyLimit } from "./kiriLetter";
+import { LETTER_MIN_DAYS } from "./inputContract";
 
 export const KIRI_TALK_NAME = "Kiriと話す";
 export const KIRI_TALK_KIND = "月額の自動更新サブスクリプション";
@@ -30,7 +31,8 @@ export function kiriTalkPromises(letterFeature = LETTER_FEATURE) {
   }
   return [
     talk,
-    { icon: "letter", title: `月ごとに、Kiriから手紙（ひと月に${letterMonthlyLimit()}通まで）`, detail: "記録が3日以上ある月の手紙を、月が明けてから受け取れます" },
+    // 「ひと月に3通」は 1 つの月の数ではなく、お願いできる回数（S-P1-1・Ruling 7 の推奨文。最終の言い回しはひとみうさ）。
+    { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: `記録が${LETTER_MIN_DAYS}日以上ある月の手紙です。過ぎた月の分も、ひと月に${letterMonthlyLimit()}通まで受け取れます` },
     { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
   ];
 }
@@ -117,7 +119,7 @@ export function entryCardView({ entitled, offering, hasLog, isTrial = false, wil
 export function talkBenefits(letterFeature = LETTER_FEATURE) {
   return [
     `Kiriと話す（1日${talkDailyLimit()}通まで）`,
-    ...(letterFeatureOn(letterFeature) ? [`月の手紙（ひと月に${letterMonthlyLimit()}通まで）`] : []),
+    ...(letterFeatureOn(letterFeature) ? ["月の手紙（月が明けたら1通）"] : []),
     "書き出しの問い（毎日ひとつ）",
   ];
 }

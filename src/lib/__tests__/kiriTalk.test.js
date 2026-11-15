@@ -46,7 +46,7 @@ describe("商品名と約束（D-30）", () => {
   it("約束は3つ（話す・月の手紙・端末に残る。D-46 4-1）", () => {
     expect(kiriTalkPromises()).toEqual([
       { icon: "talk", title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
-      { icon: "letter", title: "月ごとに、Kiriから手紙（ひと月に3通まで）", detail: "記録が3日以上ある月の手紙を、月が明けてから受け取れます" },
+      { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: "記録が3日以上ある月の手紙です。過ぎた月の分も、ひと月に3通まで受け取れます" },
       { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
     ]);
   });
@@ -59,8 +59,10 @@ describe("商品名と約束（D-30）", () => {
   });
 
   it("約束の手紙の数字はサーバーの LETTER_USER_MONTHLY_LIMIT_DEFAULT と同じ", () => {
-    expect(kiriTalkPromises()[1].title).toContain(`ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで`);
-    expect(talkBenefits()[1]).toBe(`月の手紙（ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで）`);
+    // 見出しは「1つの月に1通」、説明は「お願いできるのはひと月に3通」（S-P1-1・Ruling 7）。
+    expect(kiriTalkPromises()[1].title).toBe("月が明けたら、Kiriから手紙が1通");
+    expect(kiriTalkPromises()[1].detail).toContain(`ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで`);
+    expect(talkBenefits()[1]).toBe("月の手紙（月が明けたら1通）");
   });
 
   it("AI 送信の告知（Ruling 7）。手紙があるときは抜き書きの送信も書く（4-1）", () => {
@@ -185,7 +187,7 @@ describe("entryCardView（結果画面の入口カード）", () => {
 describe("購読中にできること・残り通数（D-46 2-4・4-3）", () => {
   it("上限の数字はサーバーの既定（USER_DAILY_LIMIT_DEFAULT）と同じ", () => {
     expect(kiriTalkPromises()[0].title).toBe(`Kiriと話せる（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`);
-    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, `月の手紙（ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで）`, "書き出しの問い（毎日ひとつ）"]);
+    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "月の手紙（月が明けたら1通）", "書き出しの問い（毎日ひとつ）"]);
     expect(talkBenefits("off")).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "書き出しの問い（毎日ひとつ）"]);
     expect(remainingLabel(null)).toBe(`1日${USER_DAILY_LIMIT_DEFAULT}通まで`);
   });

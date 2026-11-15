@@ -71,3 +71,13 @@ describe("書き出しの問い（D-46 2-3・4-6）", () => {
     expect(topLevel).toEqual([]);
   });
 });
+
+describe("書き出しの問いのきまり（S-P2-6）", () => {
+  it("体調を診るような問い（からだ）を入れない。9 番目は、まわりの静かなもの", async () => {
+    const { kiriQuestionList } = await import("@/lib/kiriQuestions");
+    const list = kiriQuestionList();
+    expect(list).toHaveLength(31);
+    expect(list[8]).toBe("いま、まわりでいちばん静かなものは何？");
+    for (const question of list) expect(question).not.toMatch(/からだ|体調|具合/);
+  });
+});

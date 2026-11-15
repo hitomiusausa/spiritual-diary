@@ -244,3 +244,37 @@ describe("月の手紙の法務", () => {
     for (const name of Object.keys(PAGES)) expect(TEXT[name]).not.toContain("手紙を受け取る");
   });
 });
+
+// 第1周の直し（D-46 40-fix-1 Ruling 9）。約束と法務の文をそろえる。
+describe("約束と法務の読み合わせ（S-P2-1〜4・R-P2-6）", () => {
+  it("/legal に役務の内容を書き、提供時期を対話と月の手紙で書き分ける", () => {
+    expect(TEXT.legal).toContain("役務の内容");
+    expect(TEXT.legal).toContain(`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで。1日は日本時間で数えます）`);
+    expect(TEXT.legal).toContain(`月が明けてから1通。お願いできるのはひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで`);
+    expect(TEXT.legal).toContain("対話は、購入の手続きが終わったあとすぐに");
+    expect(TEXT.legal).toContain("月の手紙は、月が明けてから");
+  });
+
+  it("ポリシーは、最初の確認画面（読み解き・チャット）と、そのつどの確認画面（月の手紙）を書き分ける", () => {
+    expect(TEXT.privacy).toContain("読み解きとチャットの送信は、最初の確認画面で同意をいただいた場合にだけ行います。");
+    expect(TEXT.privacy).toContain("月の手紙は、その同意に加えて、お願いするたびに表示する確認画面で送る内容をお知らせしてから送信します。");
+    expect(TEXT.privacy).toContain("読み解き・応答・月の手紙の生成のためにだけ行います。");
+  });
+
+  it("規約に、手紙を受け取れない場合と、そのとき回数に数えないことを書く", () => {
+    expect(TEXT.terms).toContain("多くの手紙が重なった日は、翌日以降のお受け取りになることがあります。");
+    expect(TEXT.terms).toContain("つらい気持ちを表す言葉のある月は、手紙を書かずに相談先をご案内します。");
+    expect(TEXT.terms).toContain("受け取れなかったときは、ひと月の回数に数えません（途中でアプリを終了した場合を除きます）。");
+  });
+
+  it("1 日の上限は日本時間で数えると、規約とサポートに書いてある", () => {
+    expect(TEXT.terms).toMatch(/1日60通までです（日本時間で日付が変わると戻ります）/);
+    expect(TEXT.support).toContain("日本時間で日付が変わると");
+  });
+
+  it("設定の同意の文（購入機能のあるビルド）に月の手紙を含める。Web 側の文は変えない", () => {
+    const diary = read("src/components/SpiritualDiary.jsx");
+    expect(diary).toContain("(CHAT_UI_BUILD ? '読み解きや会話、月の手紙のときに、必要な入力内容を");
+    expect(diary).toContain("'読み解きのときに、必要な入力内容をAnthropic社のAI（Claude）へ送ることに同意しています。");
+  });
+});
