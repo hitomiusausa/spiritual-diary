@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
-import { kiriQuestionList, questionOfDay, questionPlaceholder } from "@/lib/kiriQuestions";
+import { kiriQuestionList, questionLine, questionOfDay, questionPlaceholder } from "@/lib/kiriQuestions";
 
 // 購入まわりの禁止語（kiriTalk.test.js と同じ）に、内省の問いで避ける「運勢」を足す（D-27・D-44）。
 const FORBIDDEN = /暗号化|パスワード|占い|運勢|無制限|パターン分析|開発プレビュー|StoreKit|プレミアム/;
@@ -79,5 +79,12 @@ describe("書き出しの問いのきまり（S-P2-6）", () => {
     expect(list).toHaveLength(31);
     expect(list[8]).toBe("いま、まわりでいちばん静かなものは何？");
     for (const question of list) expect(question).not.toMatch(/からだ|体調|具合/);
+  });
+});
+
+describe("大きい文字の見える問いの行（A2-01）", () => {
+  it("「Kiriからの問い　」＋今日の問い", () => {
+    const date = new Date("2026-11-16T12:00:00+09:00");
+    expect(questionLine(date, "Asia/Tokyo")).toBe(`Kiriからの問い　${questionOfDay(date, "Asia/Tokyo")}`);
   });
 });

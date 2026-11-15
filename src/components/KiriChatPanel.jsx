@@ -51,9 +51,10 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
 
   // 会話が足されたら（自分の送信・Kiri の返事・書いている間の印）、最新の吹き出しを見える所へ送る（A1-01・Ruling 11）。
   // 開いた直後に過去の会話があるときも最新へ。動きを減らす設定のときは動かさずに移す。
+  // 会話が 0 件で歓迎・最初の誘いだけのときは送らない（歓迎の見出しを上端から見せる。A2-02・Ruling 26）。
   const lastCount = messages.length;
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !(lastCount > 0 || loading || pendingContent)) return;
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     endRef.current?.scrollIntoView(reduce ? { block: 'end' } : { block: 'end', behavior: 'smooth' });
   }, [ready, lastCount, loading, pendingContent]);
@@ -213,7 +214,8 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
           <div className="px-3 flex items-baseline justify-between gap-3 text-xs text-kiri-lilac-ink">
             <p id="kiri-chat-input-limit" className="min-w-0">{input.length > CHAT_USER_MAX_CHARS ? `入力が${CHAT_USER_MAX_CHARS}文字を超えています。短くすると送れます。` : `一度に${CHAT_USER_MAX_CHARS}文字まで送れます。`}</p>
             {/* 残り通数（D-46 2-4）。数字は返事の quota の limit から作る */}
-            <p className="shrink-0" aria-live="polite">{remainingLabel(quota)}</p>
+            {/* 返事のたびに読み上げない（A2-12）。上限に達したときは notice（role=alert）が読み上げる */}
+            <p className="shrink-0">{remainingLabel(quota)}</p>
           </div>
         )}
         {readOnly ? (

@@ -23,6 +23,7 @@ function talkDailyLimit() {
 }
 
 // 購入画面の約束（D-46 4-1）。icon は PaywallSheet の PROMISE_ICONS の名前。
+// keepDetail: 大きい文字でも説明の行を隠さない（手紙の条件＝記録が3日以上・ひと月に3通まで は約束の一部。S2-P1-1・Ruling 22）。
 // 月の手紙の切り替え（kiriLetter.js の LETTER_FEATURE）が "off" なら、今までの 2 つに戻る。
 export function kiriTalkPromises(letterFeature = LETTER_FEATURE) {
   const talk = { icon: "talk", title: `Kiriと話せる（1日${talkDailyLimit()}通まで）`, detail: "今日の読み解きと記録をふまえて返事をします" };
@@ -32,7 +33,7 @@ export function kiriTalkPromises(letterFeature = LETTER_FEATURE) {
   return [
     talk,
     // 「ひと月に3通」は 1 つの月の数ではなく、お願いできる回数（S-P1-1・Ruling 7 の推奨文。最終の言い回しはひとみうさ）。
-    { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: `記録が${LETTER_MIN_DAYS}日以上ある月の手紙です。過ぎた月の分も、ひと月に${letterMonthlyLimit()}通まで受け取れます` },
+    { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: `記録が${LETTER_MIN_DAYS}日以上ある月の手紙です。過ぎた月の分も、ひと月に${letterMonthlyLimit()}通まで受け取れます`, keepDetail: true },
     { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
   ];
 }
@@ -54,6 +55,14 @@ export function talkAiNotice(letterFeature = LETTER_FEATURE) {
 
 const FREE_NOTE = "読み解きと日記はこれまでどおり無料です。";
 const CANCEL_NOTE = "解約は iPhone の「設定」からいつでもできます。";
+// 無料期間の文のあとに続けるときは「いつでも」を言わない（24時間前までと言ったすぐあとなので。A2-08）。
+const CANCEL_HOW_NOTE = "解約は iPhone の「設定」からできます。";
+
+// 自動更新する無料期間の終わりの文（A2-08・Ruling 29）。歓迎と入口カードはここ 1 か所から作る。
+// 推奨案。言い回しはひとみうさが替えてよい。
+function trialRenewNote(date) {
+  return `無料期間は${date}まで。続けないときは、終わる24時間前までに解約してください。そのあとは月額で自動更新されます。`;
+}
 
 function trialOf(offering) {
   return offering?.trial?.eligible && offering.trial.periodLabel ? offering.trial : null;
@@ -99,7 +108,7 @@ export function entryCardView({ entitled, offering, hasLog, isTrial = false, wil
       body: "今日の読み解きのつづきを、Kiriに話しかけられます。",
       primaryLabel: "Kiriに聞く",
       note: null,
-      trialNote: date ? (willRenew ? `無料期間は${date}まで。そのあとは月額で自動更新されます。` : `無料期間は${date}までです。`) : null,
+      trialNote: date ? (willRenew ? trialRenewNote(date) : `無料期間は${date}までです。`) : null,
       showReadLog: false,
     };
   }
@@ -230,7 +239,7 @@ export function welcomeView(talk) {
   const date = formatRenewalDate(talk.expiresAt);
   let note = null;
   if (date && talk.isTrial) {
-    note = talk.willRenew ? `無料期間は${date}まで。そのあとは月額で自動更新されます。${CANCEL_NOTE}` : `無料期間は${date}までです。`;
+    note = talk.willRenew ? `${trialRenewNote(date)}${CANCEL_HOW_NOTE}` : `無料期間は${date}までです。`;
   } else if (date) {
     note = talk.willRenew ? `次の更新は${date}です。${CANCEL_NOTE}` : `${date}まで使えます。`;
   }

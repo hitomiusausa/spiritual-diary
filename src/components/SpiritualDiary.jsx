@@ -27,7 +27,7 @@ import {
   restorePurchases,
 } from '@/lib/purchases';
 import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
-import { questionPlaceholder } from '@/lib/kiriQuestions';
+import { questionLine, questionPlaceholder } from '@/lib/kiriQuestions';
 import SupportCard from '@/components/SupportCard';
 import { entryNeedsSupport } from '@/lib/kiriSafety';
 import { apiUrl } from '@/lib/apiUrl';
@@ -1235,8 +1235,9 @@ export default function SpiritualDiary() {
               <p className="text-xs text-kiri-lilac-ink mb-1.5">購読中にできること</p>
               <ul className="space-y-1">
                 {talkBenefits().map((benefit) => (
-                  <li key={benefit} className="flex items-center gap-2 text-sm text-kiri-fog">
-                    <span className="w-1 h-1 shrink-0 rounded-full bg-kiri-gold" aria-hidden="true" />
+                  <li key={benefit} className="flex items-start gap-2 text-sm text-kiri-fog">
+                    {/* 2 行に割れても点は 1 行目の横（A2-10）。上の余白＝（行の高さ − 点の大きさ）÷ 2 */}
+                    <span className="w-1 h-1 shrink-0 mt-[0.57em] rounded-full bg-kiri-gold" aria-hidden="true" />
                     {benefit}
                   </li>
                 ))}
@@ -1588,6 +1589,7 @@ export default function SpiritualDiary() {
                     history={history}
                     letters={letters}
                     entitled={talkEntitled}
+                    supportRecent={Boolean(history[0]?.result?.support)}
                     nickname={nickname}
                     getAppUserId={getAppUserId}
                     onLettersChange={setLetters}
@@ -1898,7 +1900,10 @@ export default function SpiritualDiary() {
       // 購読中の毎日の印（D-46 2-3・3 章）: 背景の金の小さな光と、「記録する」欄の書き出しの問い。
       // 直近の記録が寄り添いモードなら問いは出さず、今の例文のまま（Ruling 6）。画面の組み方は変えない（Ruling 14）。
       const inputLit = CHAT_UI_BUILD && talkEntitled;
-      const eventQuestion = inputLit && !history[0]?.result?.support ? questionPlaceholder() : null;
+      // 直近が寄り添いの結果なら、次の記録を書くまで金の光も問いも出さない（Ruling 6・Ruling 19）。
+      const supportRecent = Boolean(history[0]?.result?.support);
+      const inputGlow = inputLit && !supportRecent;
+      const eventQuestion = inputGlow ? questionPlaceholder() : null;
       return (
         <>
           {renderWhiteoutTransition()}
@@ -1915,9 +1920,9 @@ export default function SpiritualDiary() {
             onDecline={declineConsent}
             onReadPolicy={() => { cancelPendingConsent(); saveEntryDraft(browserSessionStorage(), entry); }}
           />
-          <div className={`min-h-screen kiri-shell p-4 pb-20${inputLit ? ' relative isolate' : ''}`}>
+          <div className={`min-h-screen kiri-shell p-4 pb-20${inputGlow ? ' relative isolate' : ''}`}>
             {/* 金の小さな光は右上の隅（見出し・日付の文字に重ならない所）。文字の下に置き、触れない */}
-            {inputLit && (
+            {inputGlow && (
               <div data-kiri-lit={talkLitAttr(true)} className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
                 <span className="kiri-lit-orb w-36 h-36 -top-14 -right-14" />
               </div>
@@ -1989,10 +1994,13 @@ export default function SpiritualDiary() {
 
                     <div>
                       <label className="block text-white text-sm mb-1 font-medium">記録する</label>
-                      <p className="text-xs text-kiri-lilac-ink mb-2">今日の予定や出来事を、自由に記録してください（1,200文字まで）</p>
+                      <p className={`${eventQuestion ? 'kiri-dt-event-help ' : ''}text-xs text-kiri-lilac-ink mb-2`}>今日の予定や出来事を、自由に記録してください（1,200文字まで）</p>
+                      {/* 大きい文字では例文が欄の中で切れるので、説明の行の場所に問いを見える行で出す（CSS だけで切り替え。A2-01・Ruling 25）。
+                          ふだんは見えない。読み上げは下の sr-only の説明で読むので、この行は二重に読ませない */}
+                      {eventQuestion && <p className="kiri-dt-event-question text-xs text-kiri-lilac-ink mb-2" aria-hidden="true">{questionLine()}</p>}
                       {entry.event.length > ENTRY_EVENT_MAX_CHARS && <p role="alert" className="text-xs text-kiri-danger mb-2">出来事は1,200文字までです（現在{entry.event.length}文字）。入力は残しています。</p>}
                       {/* 枠と内側の余白は外の箱に持たせ、文字は内側でスクロールさせる（上下の余白が文字で埋まらない。2026-10-09） */}
-                      <label className="block w-full px-3 py-2.5 rounded-lg bg-white/10 border border-kiri-lilac/50 focus-within:ring-2 focus-within:ring-kiri-lilac h-32 kiri-dt-event cursor-text">
+                      <label className={`block w-full px-3 py-2.5 rounded-lg bg-white/10 border border-kiri-lilac/50 focus-within:ring-2 focus-within:ring-kiri-lilac h-32 kiri-dt-event${eventQuestion ? ' kiri-dt-event-asked' : ''} cursor-text`}>
                         <textarea
                           aria-invalid={entry.event.length > ENTRY_EVENT_MAX_CHARS || undefined}
                           value={entry.event}

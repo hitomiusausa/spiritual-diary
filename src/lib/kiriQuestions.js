@@ -55,6 +55,11 @@ export function questionOfDay(date = new Date(), timeZone = deviceTimeZone()) {
   return list[index];
 }
 
+// 大きい文字のとき、欄の上に見える行として出す問い（A2-01・Ruling 25）。例文は欄の中で途中で切れるため。
+export function questionLine(date = new Date(), timeZone = deviceTimeZone()) {
+  return `Kiriからの問い　${questionOfDay(date, timeZone)}`;
+}
+
 // 「記録する」欄に出す薄い例文（プレースホルダー）と、読み上げ用の説明（sr-only）に使う同じ文。
 export function questionPlaceholder(date = new Date(), timeZone = deviceTimeZone()) {
   return `Kiriからの問い — ${questionOfDay(date, timeZone)}\n思いつかなければ、今日あったことをそのまま書いてね。`;

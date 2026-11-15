@@ -46,9 +46,19 @@ describe("商品名と約束（D-30）", () => {
   it("約束は3つ（話す・月の手紙・端末に残る。D-46 4-1）", () => {
     expect(kiriTalkPromises()).toEqual([
       { icon: "talk", title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
-      { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: "記録が3日以上ある月の手紙です。過ぎた月の分も、ひと月に3通まで受け取れます" },
+      { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: "記録が3日以上ある月の手紙です。過ぎた月の分も、ひと月に3通まで受け取れます", keepDetail: true },
       { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
     ]);
+  });
+
+  it("手紙の約束だけは大きい文字でも説明を隠さない（keepDetail）。説明に「3日以上」「3通まで」が入る（S2-P1-1・Ruling 22）", () => {
+    const [talk, letter, keep] = kiriTalkPromises();
+    expect(letter.keepDetail).toBe(true);
+    expect(letter.detail).toContain("3日以上");
+    expect(letter.detail).toContain("3通まで");
+    expect(talk).not.toHaveProperty("keepDetail");
+    expect(keep).not.toHaveProperty("keepDetail");
+    for (const promise of kiriTalkPromises("off")) expect(promise).not.toHaveProperty("keepDetail");
   });
 
   it("手紙の切り替えが off なら、約束は今までの2つ", () => {
@@ -138,7 +148,7 @@ describe("entryCardView（結果画面の入口カード）", () => {
   it("トライアルの終わり 3 日前からは、終わりの日と自動更新を知らせる（4-2）", () => {
     const expiresAt = "2026-11-18T20:00:00Z"; // 日本時間 11月19日 05:00（残り 2 日と 17 時間）
     expect(entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt, now }).trialNote)
-      .toBe("無料期間は11月19日まで。そのあとは月額で自動更新されます。");
+      .toBe("無料期間は11月19日まで。続けないときは、終わる24時間前までに解約してください。そのあとは月額で自動更新されます。");
     expect(entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt: days(3), now }).trialNote).not.toBeNull();
   });
 
@@ -333,7 +343,7 @@ describe("welcomeView（購入・復元の直後の歓迎。D-46 4-4・Ruling 13
     expect(welcomeView({ entitled: true, isTrial: true, willRenew: true, expiresAt })).toEqual({
       title: "灯りがともりました",
       voice,
-      note: "無料期間は11月17日まで。そのあとは月額で自動更新されます。解約は iPhone の「設定」からいつでもできます。",
+      note: "無料期間は11月17日まで。続けないときは、終わる24時間前までに解約してください。そのあとは月額で自動更新されます。解約は iPhone の「設定」からできます。",
     });
   });
 
@@ -461,5 +471,26 @@ describe("shouldRefreshEntitlement（D-46 Ruling 5）", () => {
       expect(source).toContain("shouldRefreshEntitlement(");
       expect(source).not.toMatch(/=== ['"]not_entitled['"]\) onNotEntitled/);
     }
+  });
+});
+
+describe("無料期間のお知らせの「24時間前まで」（A2-08・Ruling 29）", () => {
+  it("自動更新するとき、歓迎と入口カードの両方に「24時間前」が入る。止まっているときは入らない", () => {
+    const expiresAt = "2026-11-18T20:00:00Z";
+    const now = Date.parse("2026-11-16T03:00:00Z");
+    const card = entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt, now }).trialNote;
+    const welcome = welcomeView({ entitled: true, isTrial: true, willRenew: true, expiresAt }).note;
+    expect(card).toContain("24時間前");
+    expect(welcome).toContain("24時間前");
+    expect(welcome.startsWith(card)).toBe(true); // 同じ 1 か所の文から作る
+    expect(entryCardView({ entitled: true, isTrial: true, willRenew: false, expiresAt, now }).trialNote).not.toContain("24時間前");
+    expect(welcomeView({ entitled: true, isTrial: true, willRenew: false, expiresAt }).note).not.toContain("24時間前");
+  });
+});
+
+describe("購入シートの大きい文字（S2-P1-1・Ruling 22）", () => {
+  it("説明の行を隠すクラスは keepDetail の無い約束にだけ付ける", () => {
+    const source = readFileSync(join(process.cwd(), "src/components/PaywallSheet.jsx"), "utf8");
+    expect(source).toContain("promise.keepDetail ? '' : 'kiri-dt-promise-detail '");
   });
 });

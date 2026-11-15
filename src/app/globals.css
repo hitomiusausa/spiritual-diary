@@ -180,7 +180,8 @@ html[data-kiri-large-text] .kiri-dt-chathead > .kiri-dt-chatstatus {
   padding-left: 28px; /* アイコン（20px）＋間（8px）。見出しの文字の頭にそろえる */
 }
 /* 購入シート: 約束が 3 つになったので、大きい文字では説明の行を隠し、アバターと余白を詰めて
-   価格の箱と購入ボタンを画面の中へ近づける（S-P2-8・A1-08）。価格・期間・自動更新・解約・規約は隠さない */
+   価格の箱と購入ボタンを画面の中へ近づける（S-P2-8・A1-08）。価格・期間・自動更新・解約・規約は隠さない。
+   手紙の約束の条件は隠さない（S2-P1-1。PaywallSheet は keepDetail の約束にこのクラスを付けない） */
 html[data-kiri-large-text] .kiri-dt-promise-detail {
   display: none;
 }
@@ -193,6 +194,35 @@ html[data-kiri-large-text] .kiri-dt-paywall-title {
 }
 html[data-kiri-large-text] .kiri-dt-paywall-gap {
   margin-top: 12px;
+}
+/* 書き出しの問い（A2-01・Ruling 25）。ふだんは見えない（sr-only と同じ切り抜き。例文が欄の中に出る）。
+   大きい文字では欄の上の説明の行を隠して、同じ場所に問いを見える行で出す。欄の中の例文（途中で切れる）は透明に。
+   高さは増やさない（D-26 の 1 画面）。色と大きさは説明の行と同じ（text-xs text-kiri-lilac-ink） */
+.kiri-dt-event-question {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+html[data-kiri-large-text] .kiri-dt-event-question {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 8px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+html[data-kiri-large-text] .kiri-dt-event-help {
+  display: none;
+}
+html[data-kiri-large-text] .kiri-dt-event-asked textarea::placeholder {
+  color: transparent;
 }
 html[data-kiri-large-text] .kiri-dt-hint-grid {
   grid-template-columns: minmax(0, 1fr);
