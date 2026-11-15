@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiriと話す 見比べ</title>
+<style>
+/* 色はアプリのトークン（src/app/globals.css・D-13／D-32）を写したもの。新しい色は足していない */
+:root {
+  --night: #171522;
+  --plum: #28233a;
+  --text: #f8f4ef;
+  --fog: #e6def0;
+  --lilac: #c7b8dc;
+  --lilac-ink: #d6cbe7;
+  --gold: #e8c98e;
+  --leaf-ink: #afd5bc;
+  --rose-ink: #e3b9c7;
+  --mist: rgba(255, 248, 238, 0.055);
+  --line: rgba(231, 207, 181, 0.22);
+  --gold-line: rgba(232, 201, 142, 0.5);
+  --gold-veil: rgba(232, 201, 142, 0.1);
+  --sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--text); font-family: var(--sans);
+  letter-spacing: 0.02em; line-height: 1.7; font-size: 15px;
+  background-image: radial-gradient(circle at 50% -10%, rgba(126, 104, 156, 0.22), transparent 40%);
+  overflow-x: hidden;
+}
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 24px 16px 72px; }
+.eyebrow { color: var(--lilac-ink); font-size: 0.8125rem; margin: 0; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: 1.6rem; color: var(--gold); margin: 6px 0 8px; letter-spacing: 0.04em; line-height: 1.4; }
+h2 { font-family: var(--serif); font-weight: 600; font-size: 1.25rem; color: var(--gold); margin: 0 0 6px; line-height: 1.45; }
+h3 { font-family: var(--serif); font-weight: 600; font-size: 1.05rem; color: var(--text); margin: 0 0 4px; }
+p { margin: 0 0 10px; }
+.lead { color: var(--fog); margin: 0 0 16px; max-width: 46em; }
+.note { color: var(--lilac-ink); font-size: 0.8125rem; }
+section.block { margin-top: 48px; }
+.panel { background: var(--mist); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+b.gold, .gold { color: var(--gold); }
+
+/* 結論 */
+.decide { display: grid; gap: 10px; margin: 16px 0 8px; padding: 0; list-style: none; counter-reset: d; }
+.decide li { counter-increment: d; display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; }
+.decide li::before { content: counter(d); width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold-line); color: var(--gold); font-size: 0.8rem; display: grid; place-items: center; margin-top: 2px; }
+
+/* 選ぶボタン（案ごとの小さな絵つき。絵ごと押せる） */
+.chooser { position: relative; z-index: 10; background: rgba(23, 21, 34, 0.95); border-bottom: 1px solid var(--line); margin: 20px -16px 0; padding: 10px 16px; }
+.chooser-in { max-width: 1160px; margin: 0 auto; }
+.chooser-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.choose.all { grid-column: 1 / -1; flex-direction: row; justify-content: center; align-items: center; }
+.choose.all .thumb { display: none; }
+.choose.all .lbl b { display: inline; }
+.choose.all .lbl small { display: none; }
+.choose {
+  appearance: none; border: 1px solid var(--line); background: var(--mist); color: var(--fog); font: inherit;
+  border-radius: 14px; padding: 6px; min-height: 44px; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 6px; align-items: stretch;
+}
+.choose .thumb { width: 100%; aspect-ratio: 16 / 10; border-radius: 9px; overflow: hidden; background: var(--plum); }
+.choose .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.choose .lbl { font-size: 0.75rem; line-height: 1.35; padding: 0 2px 2px; }
+.choose .lbl b { display: block; font-size: 0.8125rem; color: var(--text); white-space: nowrap; }
+.choose .lbl small { color: var(--lilac-ink); font-size: 0.6875rem; }
+.choose.all .thumb { place-items: center; }
+.choose.is-picked .lbl b::after { content: "（選んだ案）"; color: var(--gold); font-size: 0.6875rem; font-weight: 400; display: block; }
+.choose[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-veil); box-shadow: 0 0 0 1px var(--gold-line) inset; }
+.choose:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+.picked { margin: 8px 0 0; font-size: 0.8125rem; color: var(--lilac-ink); min-height: 1.4em; }
+.picked b { color: var(--gold); }
+@media (min-width: 720px) {
+  .chooser { position: sticky; top: 0; }
+  .chooser-row { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.8fr); }
+  .choose.all { grid-column: auto; }
+  .choose.all .thumb { display: grid; width: 64px; }
+  .choose.all .lbl small { display: block; }
+  .choose.all .lbl b { display: block; }
+  .choose { flex-direction: row; align-items: center; padding: 6px 10px 6px 6px; }
+  .choose .thumb { width: 96px; flex: none; }
+  .choose .lbl { font-size: 0.8125rem; }
+  .choose .lbl b { font-size: 0.9375rem; }
+  .choose .lbl small { font-size: 0.75rem; }
+}
+
+/* 案の説明 */
+.plans { display: grid; gap: 14px; grid-template-columns: 1fr; margin-top: 16px; }
+@media (min-width: 900px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.plan { background: var(--mist); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.plan.rec { border-color: var(--gold-line); box-shadow: 0 0 0 4px rgba(232, 201, 142, 0.06), 0 0 18px rgba(232, 201, 142, 0.12); }
+.plan .tag { display: inline-block; border: 1px solid var(--gold-line); color: var(--gold); border-radius: 999px; font-size: 0.72rem; padding: 0 9px; margin-left: 6px; vertical-align: 2px; }
+.plan .tag.quiet { border-color: var(--line); color: var(--lilac-ink); }
+.plan dl { margin: 10px 0 0; }
+.plan dt { font-size: 0.78rem; color: var(--lilac-ink); margin-top: 10px; }
+.plan dd { margin: 2px 0 0; font-size: 0.875rem; }
+.plan ul { margin: 2px 0 0; padding-left: 1.2em; font-size: 0.875rem; }
+.plan ul li { margin: 2px 0; }
+.pros li::marker { color: var(--leaf-ink); }
+.cons li::marker { color: var(--rose-ink); }
+
+/* 場所ごとの並び */
+.place { margin-top: 40px; }
+.place-head { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; margin-bottom: 12px; }
+.place-head .num { color: var(--gold); font-family: var(--serif); margin-right: 4px; }
+.grid { display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { body[data-view="all"] .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+body[data-view="a"] figure[data-plan="b"], body[data-view="a"] figure[data-plan="c"],
+body[data-view="b"] figure[data-plan="a"], body[data-view="b"] figure[data-plan="c"],
+body[data-view="c"] figure[data-plan="a"], body[data-view="c"] figure[data-plan="b"] { display: none; }
+body:not([data-view="all"]) .grid { max-width: 420px; }
+figure { margin: 0; min-width: 0; }
+figcaption { font-size: 0.8125rem; color: var(--lilac-ink); margin: 0 0 8px; }
+figcaption b { color: var(--text); }
+.kind { display: inline-block; font-size: 0.6875rem; border-radius: 999px; padding: 0 8px; margin-right: 6px; border: 1px solid var(--line); color: var(--lilac-ink); vertical-align: 1px; }
+.kind.real { border-color: var(--gold-line); color: var(--gold); }
+.shot { border-radius: 14px; border: 1px solid var(--line); overflow: hidden; background: #0d0c14; max-width: 375px; }
+figure[data-plan="a"] .shot { border-color: var(--gold-line); }
+
+/* 中身の一覧 */
+.compare-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.compare-table th, .compare-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+.compare-table th { color: var(--lilac-ink); font-weight: 500; font-size: 0.78rem; }
+.compare-table td:first-child { color: var(--fog); }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.items { display: grid; gap: 12px; grid-template-columns: 1fr; margin-top: 12px; }
+@media (min-width: 760px) { .items { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .items.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.item { background: var(--mist); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.item.in { border-color: rgba(232, 201, 142, 0.35); }
+.item h3 { font-size: 1rem; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.item p { font-size: 0.85rem; margin: 6px 0 0; }
+.cost { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 0.8125rem; }
+.cost span { border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; }
+.cost .zero { color: var(--leaf-ink); border-color: rgba(175, 213, 188, 0.4); }
+.cost .ai { color: var(--gold); border-color: var(--gold-line); }
+.why { color: var(--lilac-ink); }
+
+.money { width: 100%; border-collapse: collapse; font-size: 0.8125rem; table-layout: fixed; }
+.money th:first-child { width: 34%; }
+.money td:not(:first-child) { white-space: nowrap; }
+@media (max-width: 480px) { .money { font-size: 0.75rem; } .money th, .money td { padding: 8px 3px; } }
+.money th, .money td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: right; vertical-align: top; }
+.money th:first-child, .money td:first-child { text-align: left; }
+.money th { color: var(--lilac-ink); font-weight: 500; }
+.money tr.total td { color: var(--gold); font-weight: 600; border-top: 1px solid var(--gold-line); }
+.money small { display: block; color: var(--lilac-ink); font-weight: 400; white-space: normal; font-size: 0.6875rem; }
+.guards { display: grid; gap: 10px; grid-template-columns: 1fr; margin-top: 14px; }
+@media (min-width: 760px) { .guards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.guards .panel b { display: block; color: var(--gold); font-size: 1.05rem; }
+.guards .panel p { margin: 4px 0 0; font-size: 0.8125rem; color: var(--lilac-ink); }
+ul.plain { padding-left: 1.2em; margin: 8px 0 0; }
+ul.plain li { margin: 4px 0; font-size: 0.875rem; }
+footer { margin-top: 56px; font-size: 0.75rem; color: var(--lilac-ink); border-top: 1px solid var(--line); padding-top: 14px; }
+footer p { margin: 0 0 6px; }
+code { font-size: 0.85em; color: var(--fog); background: rgba(255, 248, 238, 0.06); border-radius: 4px; padding: 0 4px; word-break: break-all; }
+</style>
+</head>
+<body data-view="all">
+<div class="wrap">
+  <p class="eyebrow">Kiri ・ 課金エリア作り込み便（D-46）・2026-11-16 朝の見比べ用</p>
+  <h1>「Kiriと話す」購読中の見た目と中身</h1>
+  <p class="lead">購読していることが伝わる見た目を 3 案で並べました。<b class="gold">案A「ともしび」は実装済みの実物</b>（WebKit・幅 375px・モック購入で撮影）、案B・案C は同じ画面を HTML/CSS で組んで撮った見本です。色・書体・余白はアプリの仕様（D-13・D-26・D-29・D-32）のトークンだけを使っています。</p>
+
+  <div class="panel">
+    <h3>朝に決めてほしいこと</h3>
+    <ol class="decide">
+      <li><span>見た目は <b class="gold">案A ともしび</b> でよいか（下の絵を押すと、その案だけを見られます。選んだ案はこの端末に残ります）。</span></li>
+      <li><span>月の手紙を購入画面の約束に入れるか（やめるなら <code>LETTER_FEATURE</code> を "off" にする 1 か所）。</span></li>
+      <li><span>文言（歓迎のひとこと・約束の 3 行・手紙の確認画面・書き出しの問い 31 個）。</span></li>
+      <li><span>あとに回した中身と提案（年額プラン・<code>max_tokens</code>・手紙のモデル）のどれを次に進めるか。</span></li>
+    </ol>
+  </div>
+
+  <nav class="chooser" aria-label="案を選ぶ">
+    <div class="chooser-in">
+      <div class="chooser-row">
+        <button type="button" class="choose" data-choose="a" aria-pressed="false">
+          <span class="thumb"><img src="pc-a-entry.jpg" alt="" width="686" height="484"></span>
+          <span class="lbl"><b>案A ともしび</b><small>推奨・実装済み</small></span>
+        </button>
+        <button type="button" class="choose" data-choose="b" aria-pressed="false">
+          <span class="thumb"><img src="pc-b-entry.jpg" alt="" width="750" height="614"></span>
+          <span class="lbl"><b>案B 月</b><small>見本だけ</small></span>
+        </button>
+        <button type="button" class="choose" data-choose="c" aria-pressed="false">
+          <span class="thumb"><img src="pc-c-entry.jpg" alt="" width="750" height="600"></span>
+          <span class="lbl"><b>案C 手紙</b><small>見本だけ</small></span>
+        </button>
+        <button type="button" class="choose all" data-choose="all" aria-pressed="true">
+          <span class="thumb" aria-hidden="true"><svg viewBox="0 0 48 30" width="56" height="35"><rect x="2" y="3" width="13" height="24" rx="3" fill="none" stroke="#e8c98e" stroke-width="1.4"/><rect x="17.5" y="3" width="13" height="24" rx="3" fill="none" stroke="#c7b8dc" stroke-width="1.4"/><rect x="33" y="3" width="13" height="24" rx="3" fill="none" stroke="#d6cbe7" stroke-width="1.4"/></svg></span>
+          <span class="lbl"><b>3案を並べる</b><small>選び直しは上の絵</small></span>
+        </button>
+      </div>
+      <p class="picked" id="picked" aria-live="polite">絵を押すと、その案を選んで、その案だけの表示になります。</p>
+    </div>
+  </nav>
+
+  <!-- 案の説明 -->
+  <section class="block" aria-labelledby="h-plans" style="margin-top:28px">
+    <h2 id="h-plans">3 つの案</h2>
+    <div class="plans">
+      <article class="plan rec" data-plan-card="a">
+        <h3>案A「ともしび」<span class="tag">推奨・実装済み</span></h3>
+        <p class="note" style="margin:4px 0 0">購読中は Kiri のまわりに金の細い光がともる。線と光で示す。</p>
+        <dl>
+          <dt>印</dt><dd>金の点（6px・ゆっくり息をする）＋文字「利用中」「無料期間中」。アバターに金の輪とにじみ。カードの上辺に両端が消える光の線。</dd>
+          <dt>長所</dt><dd><ul class="pros"><li>D-13 の「霧の谷の光」「金は Kiri の声」の延長。新しい色もアイコンも要らない</li><li>線と光を少し強くするだけなので、夜色の静けさを壊さない</li><li>動きを止める設定でも輪と線が残り、状態は必ず文字でも出る</li><li>光の強さはブロック先頭の変数（<code>--lit-ring</code> など）で調整できる</li></ul></dd>
+          <dt>短所</dt><dd><ul class="cons"><li>「気づく人は気づく」強さ。ひと目での課金感は B より弱い</li><li>光の差は小さい画面・明るい場所では見えにくいことがある</li></ul></dd>
+          <dt>選んだときの作業</dt><dd>なし（このまま）。</dd>
+        </dl>
+      </article>
+      <article class="plan" data-plan-card="b">
+        <h3>案B「月」<span class="tag quiet">見本だけ</span></h3>
+        <p class="note" style="margin:4px 0 0">月のアイコンを会員の印に。残り通数も月の満ち欠けで。</p>
+        <dl>
+          <dt>印</dt><dd>Lucide <code>Moon</code> を金の小さな丸バッジに。アバター右上・見出し・入力画面の設定ボタンの横に置く。</dd>
+          <dt>長所</dt><dd><ul class="pros"><li>いちばん分かりやすい。バッジ＝会員という定石</li><li>入力画面（毎日開く所）にも印が出る</li></ul></dd>
+          <dt>短所</dt><dd><ul class="cons"><li>「月」が月額・月の暦（振り返り）・月の手紙と重なり、意味がぶれる</li><li>満ち欠けの絵は Lucide に無く、自作の SVG が要る</li><li>数を絵で見せると「減っていく」焦りが出やすい</li></ul></dd>
+          <dt>選んだときの作業</dt><dd><code>globals.css</code> の「購読中の見た目」のブロックと <code>TALK_LOOK</code> を差し替え、満ち欠けの部品を作る（半日ほど）。</dd>
+        </dl>
+      </article>
+      <article class="plan" data-plan-card="c">
+        <h3>案C「手紙」<span class="tag quiet">見本だけ</span></h3>
+        <p class="note" style="margin:4px 0 0">便箋と封蝋。紙ものの静けさで示す。動きなし。</p>
+        <dl>
+          <dt>印</dt><dd>Lucide <code>Mail</code> を金の丸枠に入れた封蝋。中身を便箋色（金 6%）の箱に。</dd>
+          <dt>長所</dt><dd><ul class="pros"><li>いちばん静かで品がある。動きがないので落ち着く</li><li>新しく入った「月の手紙」と見た目がつながる</li></ul></dd>
+          <dt>短所</dt><dd><ul class="cons"><li>「購読している感じ」がいちばん弱い</li><li>手紙の比喩が 1 つの機能に寄りすぎ、話す機能の印として弱い</li><li>手紙を "off" にすると意味が浮く</li></ul></dd>
+          <dt>選んだときの作業</dt><dd>B と同じく、CSS のブロックと <code>TALK_LOOK</code> の差し替え（数時間）。</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <!-- 1 入口カード -->
+  <section class="place" aria-labelledby="p1">
+    <div class="place-head"><h2 id="p1"><span class="num">1</span>入口カード（読み解きの結果の下）</h2><span class="note">購読中の小見出し・手紙の 1 行</span></div>
+    <div class="grid">
+      <figure data-plan="a">
+        <figcaption><span class="kind real">実物</span><b>案A</b> 上辺に金の光の線・縁を金 50%・アバターに光の輪</figcaption>
+        <div class="shot"><img src="pc-a-entry.jpg" alt="案A の入口カード。アバターに金の輪、小見出しの前に金の点、上辺に光の線" width="686" height="484" loading="lazy"></div>
+        <p class="note" style="margin-top:8px">未購読のときは今までと同じ見た目です。<a href="pc-a-entry-free.jpg" class="gold">未購読の実物を見る</a></p>
+      </figure>
+      <figure data-plan="b">
+        <figcaption><span class="kind">見本</span><b>案B</b> アバターと小見出しに月のバッジ・残り通数を満ち欠けで</figcaption>
+        <div class="shot"><img src="pc-b-entry.jpg" alt="案B の入口カード。アバター右上と小見出しに月のバッジ、満ち欠けの丸で残り通数" width="750" height="614" loading="lazy"></div>
+      </figure>
+      <figure data-plan="c">
+        <figcaption><span class="kind">見本</span><b>案C</b> 中を便箋色の箱に・小見出しの前に封蝋</figcaption>
+        <div class="shot"><img src="pc-c-entry.jpg" alt="案C の入口カード。便箋色の箱と封蝋" width="750" height="600" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 2 購入シート -->
+  <section class="place" aria-labelledby="p2">
+    <div class="place-head"><h2 id="p2"><span class="num">2</span>購入シート</h2><span class="note">約束 3 つ。価格の箱・ボタン・注意書き・リンクはどの案も同じ</span></div>
+    <div class="grid">
+      <figure data-plan="a">
+        <figcaption><span class="kind real">実物</span><b>案A</b> アバターに「ともる前の輪」（金 40%）・上辺の光の線</figcaption>
+        <div class="shot"><img src="pc-a-paywall.jpg" alt="案A の購入シート（375×812 の画面全体）" width="750" height="1624" loading="lazy"></div>
+      </figure>
+      <figure data-plan="b">
+        <figcaption><span class="kind">見本</span><b>案B</b> アバターの上に大きめの月</figcaption>
+        <div class="shot"><img src="pc-b-paywall.jpg" alt="案B の購入シート" width="750" height="1300" loading="lazy"></div>
+      </figure>
+      <figure data-plan="c">
+        <figcaption><span class="kind">見本</span><b>案C</b> 約束 3 つを便箋の箱にまとめる</figcaption>
+        <div class="shot"><img src="pc-c-paywall.jpg" alt="案C の購入シート" width="750" height="1300" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 3 歓迎 -->
+  <section class="place" aria-labelledby="p3">
+    <div class="place-head"><h2 id="p3"><span class="num">3</span>購入直後の歓迎（チャット欄の最初に 1 回だけ）</h2><span class="note">無料期間・更新日を自分から知らせる</span></div>
+    <div class="grid">
+      <figure data-plan="a">
+        <figcaption><span class="kind real">実物</span><b>案A</b> 「灯りがともりました」・輪がふわっとともるアバター</figcaption>
+        <div class="shot"><img src="pc-a-welcome.jpg" alt="案A の歓迎。灯りがともりました、と Kiri のひとこと、無料期間の日付" width="750" height="1624" loading="lazy"></div>
+      </figure>
+      <figure data-plan="b">
+        <figcaption><span class="kind">見本</span><b>案B</b> 「月がのぼりました」</figcaption>
+        <div class="shot"><img src="pc-b-welcome.jpg" alt="案B の歓迎" width="750" height="680" loading="lazy"></div>
+      </figure>
+      <figure data-plan="c">
+        <figcaption><span class="kind">見本</span><b>案C</b> 封を開けた手紙の形のカード</figcaption>
+        <div class="shot"><img src="pc-c-welcome.jpg" alt="案C の歓迎" width="750" height="664" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 4 チャット欄 -->
+  <section class="place" aria-labelledby="p4">
+    <div class="place-head"><h2 id="p4"><span class="num">4</span>チャット欄</h2><span class="note">見出しの印・今日の残り通数</span></div>
+    <div class="grid">
+      <figure data-plan="a">
+        <figcaption><span class="kind real">実物</span><b>案A</b> 見出しの横に金の点・見出しの下を金の細い線に・「今日はあと42通」</figcaption>
+        <div class="shot"><img src="pc-a-chat.jpg" alt="案A のチャット欄。1 通送ったあと、今日はあと42通" width="750" height="1624" loading="lazy"></div>
+      </figure>
+      <figure data-plan="b">
+        <figcaption><span class="kind">見本</span><b>案B</b> 見出しに月のバッジ・残り通数を 5 段階の満ち欠けで</figcaption>
+        <div class="shot"><img src="pc-b-chat.jpg" alt="案B のチャット欄" width="750" height="760" loading="lazy"></div>
+      </figure>
+      <figure data-plan="c">
+        <figcaption><span class="kind">見本</span><b>案C</b> 見出しの横に封蝋・数字は文字だけ</figcaption>
+        <div class="shot"><img src="pc-c-chat.jpg" alt="案C のチャット欄" width="750" height="760" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 5 設定 -->
+  <section class="place" aria-labelledby="p5">
+    <div class="place-head"><h2 id="p5"><span class="num">5</span>設定の「Kiriと話す」欄</h2><span class="note">状態・購読中にできること・更新日・管理</span></div>
+    <div class="grid">
+      <figure data-plan="a">
+        <figcaption><span class="kind real">実物</span><b>案A</b> 縁を金 28%・バッジに金の点</figcaption>
+        <div class="shot"><img src="pc-a-settings.jpg" alt="案A の設定の欄。無料期間中のバッジ、購読中にできること 3 行、次の更新" width="750" height="1624" loading="lazy"></div>
+      </figure>
+      <figure data-plan="b">
+        <figcaption><span class="kind">見本</span><b>案B</b> 同じ構成で、バッジを月に</figcaption>
+        <div class="shot"><img src="pc-b-settings.jpg" alt="案B の設定の欄" width="750" height="600" loading="lazy"></div>
+      </figure>
+      <figure data-plan="c">
+        <figcaption><span class="kind">見本</span><b>案C</b> 封蝋・欄の中を便箋色に</figcaption>
+        <div class="shot"><img src="pc-c-settings.jpg" alt="案C の設定の欄" width="750" height="620" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 6 入力画面 -->
+  <section class="place" aria-labelledby="p6">
+    <div class="place-head"><h2 id="p6"><span class="num">6</span>入力画面（毎日）</h2><span class="note">書き出しの問い。画面の組み方は変えない（D-26）</span></div>
+    <div class="grid">
+      <figure data-plan="a">
+        <figcaption><span class="kind real">実物</span><b>案A</b> 右上の霧に金の小さな光をひとつ・欄に Kiri からの問い</figcaption>
+        <div class="shot"><img src="pc-a-input.jpg" alt="案A の入力画面。右上に淡い金の光、記録の欄に Kiri からの問い" width="750" height="1624" loading="lazy"></div>
+      </figure>
+      <figure data-plan="b">
+        <figcaption><span class="kind">見本</span><b>案B</b> 設定ボタンの横に月のバッジ</figcaption>
+        <div class="shot"><img src="pc-b-input.jpg" alt="案B の入力画面（上の部分）" width="750" height="806" loading="lazy"></div>
+      </figure>
+      <figure data-plan="c">
+        <figcaption><span class="kind">見本</span><b>案C</b> 書き出しの問いだけ（印は足さない）</figcaption>
+        <div class="shot"><img src="pc-c-input.jpg" alt="案C の入力画面（上の部分）" width="750" height="806" loading="lazy"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 7 手紙 -->
+  <section class="place" aria-labelledby="p7">
+    <div class="place-head"><h2 id="p7"><span class="num">7</span>月の手紙（振り返りの中）</h2><span class="note">受け取った手紙は解約後も読める。文はモック（実 AI の文体は未確認）</span></div>
+    <div class="grid">
+      <figure data-plan="a">
+        <figcaption><span class="kind real">実物</span><b>案A</b> 手紙のカードにも金の縁と光の線</figcaption>
+        <div class="shot"><img src="pc-a-letter.jpg" alt="案A の 10月の手紙。振り返りの中のカード" width="750" height="1624" loading="lazy"></div>
+      </figure>
+      <figure data-plan="b">
+        <figcaption><span class="kind">見本</span><b>案B</b> 見出しに月のバッジ</figcaption>
+        <div class="shot"><img src="pc-b-letter.jpg" alt="案B の手紙" width="750" height="820" loading="lazy"></div>
+      </figure>
+      <figure data-plan="c">
+        <figcaption><span class="kind">見本</span><b>案C</b> 便箋の面と、上に封蝋</figcaption>
+        <div class="shot"><img src="pc-c-letter.jpg" alt="案C の手紙" width="750" height="880" loading="lazy"></div>
+      </figure>
+    </div>
+    <p class="note" style="margin-top:12px">撮影の注意: 設定と振り返りのシートは、撮影したブラウザ（ヘッドレスの WebKit）では背景のぼかしが描かれず、後ろの画面が透けて写っています。実機ではぼかしが効く見込みですが、実機ではまだ確かめていません。</p>
+  </section>
+
+  <!-- 中身 -->
+  <section class="block" aria-labelledby="h-what">
+    <h2 id="h-what">無料と購読中で何が変わるか</h2>
+    <p class="lead">無料の価値（日記・読み解き・振り返り・バックアップ・ロック）には鍵を 1 つも足していません。</p>
+    <div class="scroll-x">
+      <table class="compare-table">
+        <thead><tr><th scope="col"></th><th scope="col">無料（今と同じ）</th><th scope="col">「Kiriと話す」購読中・無料期間中</th></tr></thead>
+        <tbody>
+          <tr><td>日記・読み解き・振り返り・バックアップ・ロック</td><td>○</td><td>○</td></tr>
+          <tr><td>Kiri と話す</td><td>残っている会話を読むだけ</td><td>1 日 60 通まで・「今日はあと◯通」</td></tr>
+          <tr><td>月の手紙</td><td>受け取った手紙は読める</td><td>記録が 3 日以上ある月の手紙を、月が明けてから（ひと月に 3 通まで）</td></tr>
+          <tr><td>書き出しの問い</td><td>—</td><td>記録の欄に Kiri からの問いが毎日ひとつ</td></tr>
+          <tr><td>見た目</td><td>今と同じ</td><td>灯りの印・購入直後の歓迎・無料期間と更新日のお知らせ</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:8px">価格 480 円・1 週間の無料期間・1 日 60 通・商品名「Kiriと話す」は変えていません（D-27・D-28・D-30）。</p>
+  </section>
+
+  <section class="block" aria-labelledby="h-in">
+    <h2 id="h-in">付加価値 — 今回入れたもの</h2>
+    <p class="lead">費用は「1 人あたり・ひと月の最悪」。1 ドル 150 円で計算。AI を新しく使うのは月の手紙だけです。</p>
+    <div class="items three">
+      <article class="item in">
+        <h3>月の手紙</h3>
+        <p>振り返り（月の暦）で過ぎた月を開くと、Kiri がその月の記録をふまえて 300〜500 字の手紙を 1 通。送る前に毎回、何をどこへ送るかを見せる確認画面。端末に残り、解約後も読める。</p>
+        <p class="why">裏付け: muute の週次レター・Awarefy の AI レター・Rosebud の週次レポート・Day One Highlights。</p>
+        <div class="cost"><span class="ai">AI あり（Sonnet 5.5）</span><span>ふつう 約 5 円</span><span>最悪 約 28 円（3 通）</span><span>途中で拒否されて代わりのモデルが書いた場合の最悪 約 60 円</span></div>
+      </article>
+      <article class="item in">
+        <h3>今日の残り通数</h3>
+        <p>チャット欄に「今日はあと◯通」。最初の返事までは「1日60通まで」。上限を先に数字で見せる。</p>
+        <p class="why">裏付け: Rosebud の使用量表示。国内の不満「上限が後から厳しくなる」の裏返し。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span><span>数字だけ返す</span></div>
+      </article>
+      <article class="item in">
+        <h3>書き出しの問い</h3>
+        <p>購読中は記録の欄の例文が Kiri からの問いに変わる（固定の 31 個・同じ日は同じ問い）。直近が寄り添いの日なら出さない。</p>
+        <p class="why">裏付け: muute のガイド付きジャーナル・Reflectly の毎日の質問（有料側）。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span><span>端末の中だけ</span></div>
+      </article>
+      <article class="item in">
+        <h3>灯りの見た目（案A）</h3>
+        <p>入口カード・チャット・設定・購入シート・入力画面・手紙に金の光の輪と線。状態は必ず文字でも出す。</p>
+        <p class="why">裏付け: Finch の「育てた感」。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span><span>CSS だけ</span></div>
+      </article>
+      <article class="item in">
+        <h3>歓迎のひとこと＋無料期間・更新日のお知らせ</h3>
+        <p>購入・復元の直後、チャット欄の最初に 1 回だけ。無料期間の終わりの 3 日前から入口カードにも日付を出す。</p>
+        <p class="why">裏付け: 海外の不満の定番「更新の説明不足」の裏返し。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span><span>保存しない</span></div>
+      </article>
+      <article class="item in">
+        <h3>チャットの人格部分のキャッシュ（守り）</h3>
+        <p>利用者には見えない守り。変わらない人格の部分を AI 側で使い回し、毎日 60 通使い切る人の費用を下げる。止めるスイッチあり。</p>
+        <p class="why">効いているかは実 AI で未確認（課金を有効にする前のサンドボックスで確かめる）。</p>
+        <div class="cost"><span class="zero">費用が下がる</span><span>使い切る人 351 円 → 約 216 円の見込み</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-later">
+    <h2 id="h-later">付加価値 — あとに回したもの</h2>
+    <p class="lead">上から次に進める順。費用は同じく「1 人あたり・ひと月の最悪」の見積もりです。</p>
+    <div class="items three">
+      <article class="item">
+        <h3>会話のしおり<span class="note">次の第 1 候補</span></h3>
+        <p>Kiri の言葉に印をつけて、あとで読み返せる。保存のキー・消し方・バックアップ・ポリシーの 4 つを決めてから。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span></div>
+      </article>
+      <article class="item">
+        <h3>Kiri が話を覚える</h3>
+        <p>しおりで選んだ言葉を、次の会話の背景に。国内でいちばん多い不満（前の会話を忘れる）への答え。「覚える」と約束しすぎない言い方を先に決める。</p>
+        <div class="cost"><span class="ai">AI あり</span><span>＋約 $0.18（約 27 円）</span></div>
+      </article>
+      <article class="item">
+        <h3>過去の記録に問いかける</h3>
+        <p>「先月の私は何に疲れていた？」のように記録に聞く。送信の同意（5.1.2）の整理が要る。</p>
+        <div class="cost"><span class="ai">AI あり</span><span>60 通の枠の中（追加 0 円）</span></div>
+      </article>
+      <article class="item">
+        <h3>朝・夜のひとこと通知</h3>
+        <p>通知の許可と新しいプラグインが要る。煽らない頻度を決めてから。</p>
+        <div class="cost"><span class="ai">AI ありなら</span><span>0〜約 $0.03（〜5 円）</span></div>
+      </article>
+      <article class="item">
+        <h3>今月のまとめカード・続けた記念</h3>
+        <p>依存を煽らない言い方が決まってから。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span></div>
+      </article>
+      <article class="item">
+        <h3>週の手紙</h3>
+        <p>月の暦（D-44）と噛み合うのは月。月の手紙の反応を見てから。</p>
+        <div class="cost"><span class="ai">AI あり</span><span>週 1 通で 約 $0.25〜0.32（38〜47 円）</span></div>
+      </article>
+      <article class="item">
+        <h3>色の着せ替え・アイコンの切り替え</h3>
+        <p>新しい色が要るので、今夜の「色は仕様に従う」に合わない。前の比較ページの末尾に色の見本あり。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span></div>
+      </article>
+      <article class="item">
+        <h3>気持ちの移ろいグラフ</h3>
+        <p>D-44「良し悪しを付けない」と緊張する。無料の振り返りで足りる。見送り。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span></div>
+      </article>
+      <article class="item">
+        <h3>読み解きの深い版・追加枠</h3>
+        <p>審査 4.3(b) で同じ種類のアプリの深掘りに見えやすい。費用も重い。見送り。</p>
+        <div class="cost"><span class="ai">AI あり</span><span>$0.4〜$3.7（60〜555 円）</span></div>
+      </article>
+      <article class="item">
+        <h3>眠る前の音声</h3>
+        <p>ヘルスケアの棚で医療効果の言い回しに注意。制作費がかかる。見送り。</p>
+        <div class="cost"><span>制作費（AI 費用ではない）</span></div>
+      </article>
+      <article class="item">
+        <h3>書き出し（PDF）・製本</h3>
+        <p>バックアップは無料のまま（D-09・D-11）。データを鍵にしない。見送り。</p>
+        <div class="cost"><span class="zero">AI 費用 0 円</span></div>
+      </article>
+      <article class="item">
+        <h3>年額プラン<span class="note">提案</span></h3>
+        <p>同じグループ・同じ権利で年額を併設（月額の 8〜10 倍＝3,980〜4,800 円が目安）。App Store Connect と RevenueCat の設定が要るので今夜は触っていない。</p>
+        <div class="cost"><span class="zero">AI 費用は月額と同じ</span><span>手取りの前払いで定着に効く</span></div>
+      </article>
+      <article class="item">
+        <h3>上位プラン・追加パック・贈り物</h3>
+        <p>仕組みが重く、購入画面の約束が増える。見送り。</p>
+        <div class="cost"><span>—</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-cost">
+    <h2 id="h-cost">費用の見積もり（1 人あたり・ひと月）</h2>
+    <p class="lead">手取りは 1 人 408 円（Small Business Program・手数料 15%）または 336 円（30%）。</p>
+    <div class="scroll-x">
+      <table class="money">
+        <thead><tr><th scope="col"></th><th scope="col">ふつう<small>1 日 10 通</small></th><th scope="col">毎日 60 通使い切る人</th><th scope="col">理論上の最悪<small>毎回 上限まで送って返事も最大</small></th></tr></thead>
+        <tbody>
+          <tr><td>チャット（キャッシュの守りのあと）</td><td>約 36 円</td><td>約 216 円</td><td>約 891 円</td></tr>
+          <tr><td>月の手紙</td><td>約 5 円</td><td>約 28 円</td><td>約 28 円<small>拒否の代わりが動くと 約 60 円</small></td></tr>
+          <tr><td>残り通数・問い・見た目・歓迎</td><td>0 円</td><td>0 円</td><td>0 円</td></tr>
+          <tr class="total"><td>合計</td><td>約 41 円<small>手取りの 10%</small></td><td>約 244 円<small>手取りの 60%（336 円なら 73%）</small></td><td>約 919 円<small>手取りを超える</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="plain">
+      <li>理論上の最悪（チャットが手取りを超える点）は今夜の前からある穴です。返事が毎回最大になることは指示の上ではありません。<b class="gold">公開前にもう一度見てほしい判断</b>です。</li>
+      <li>日本語 1 字≒1 トークンの換算は未確認です。公開後 1 週間のログ（<code>[kiri-usage]</code>）の実測で置き換えます。</li>
+      <li>キャッシュは 5 分で切れます。利用者が少ない時間は読み出しが起きず、少しだけ今より高くなります。</li>
+      <li>無料期間の 7 日だけ使って解約する人の最悪: 現実的には約 80 円、理論上は約 240 円（1 人 1 回）。</li>
+      <li>ファミリー共有は OFF のまま（ON にすると家族それぞれが 60 通＝費用が人数倍）。</li>
+    </ul>
+    <h3 style="margin-top:20px">運営全体の歯止め（自腹の上限）</h3>
+    <div class="guards">
+      <div class="panel"><b>$60 / 月</b><p>分析（無料の読み解き）のワークスペースの月上限。ひとみうさの答え。止まっても、有料の機能はチャット用のキーで動くので止まらない。</p></div>
+      <div class="panel"><b>チャット 1 日 500 通</b><p>全体の上限。最悪 月 約 $57。チャット用のワークスペースの月上限は Console で決める（最初は $30 ほどでも届かない見込み）。</p></div>
+      <div class="panel"><b>手紙 1 日 20 通</b><p>全体の上限。最悪 月 約 $38。購読者が 200 人を超えたら上げる。</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>案A は実装済み（<code>src/app/globals.css</code> の「購読中の見た目」のブロック・<code>src/lib/kiriTalk.js</code> の <code>TALK_LOOK</code>）。案B・案C に替えるときは、このブロックと <code>TALK_LOOK</code> を差し替えます。</p>
+    <p>実物の画像: WebKit・幅 375px・モック購入・API は差し替え（実 AI は呼んでいません）。撮影 2026-11-16 早朝、ブランチ <code>agent/premium-20261116</code>（第 1 周の監査の直しのあと）。案B・案C は同じ文言で HTML/CSS を組んで同じ幅で撮ったものです。</p>
+    <p>出典: <code>docs/plans/2026-11-16/premium/10-design.md</code>（1 章 候補と採否・2-5 費用・3 章 UI の 3 案・7 章 朝に決めること）、<code>40-fix-1.md</code>（R-P2-9）。前の版の比較ページ: <a class="gold" href="premium-ui-compare.html">premium-ui-compare.html</a>（第 1 周の直しの前の文言）。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var KEY = 'kiri-premium-compare-pick';
+  var NAMES = { a: '案A ともしび', b: '案B 月', c: '案C 手紙' };
+  var buttons = document.querySelectorAll('[data-choose]');
+  var picked = document.getElementById('picked');
+  var current = null;
+  function render(view) {
+    document.body.setAttribute('data-view', view);
+    buttons.forEach(function (b) {
+      var v = b.getAttribute('data-choose');
+      b.setAttribute('aria-pressed', String(v === view));
+      b.classList.toggle('is-picked', v === current);
+    });
+    if (current) {
+      picked.innerHTML = '選んだ案: <b>' + NAMES[current] + '</b>。く！ちゃんに「' + NAMES[current].split(' ')[0] + 'で」と伝えてね。';
+    }
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-choose');
+      if (v !== 'all') {
+        current = v;
+        try { localStorage.setItem(KEY, v); } catch (e) { /* 保存できなくても表示は変わる */ }
+      }
+      render(v);
+    });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) { saved = null; }
+  if (saved && /^(a|b|c)$/.test(saved)) { current = saved; render('all'); }
+})();
+</script>
+</body>
+</html>
