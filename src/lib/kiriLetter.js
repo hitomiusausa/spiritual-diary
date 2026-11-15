@@ -14,8 +14,14 @@ import { compareMonth, groupRecordsByDay, kiriLineOf, monthOf, shiftMonth } from
 // 切り方（2-2）。"off" にすると約束は 2 つに戻り、手紙のカードも入口カードの 1 行も出さない。
 export const LETTER_FEATURE = "on";
 
-export function letterFeatureOn() {
-  return LETTER_FEATURE === "on";
+export function letterFeatureOn(feature = LETTER_FEATURE) {
+  return feature === "on";
+}
+
+// 購読者ごとのひと月の上限（サーバーの apiGuard.js の LETTER_USER_MONTHLY_LIMIT_DEFAULT と同じ数字。テストで照合）。
+// 画面の約束・設定の「購読中にできること」はここから作る（数字を直書きしない）。
+export function letterMonthlyLimit() {
+  return 3;
 }
 
 // 入口カードの 1 行を探す範囲（今月を除いて、さかのぼる月の数）。
@@ -153,6 +159,36 @@ export function latestWaitingMonth(history, letters, now = new Date()) {
     if (letterEligibility(history, letters, target, now) === "available") return target;
   }
   return null;
+}
+
+// 振り返りの手紙のカードの出し分け（4-5・Ruling 3）。null なら何も出さない。
+//   received  受け取り済み（購読していなくても読める）
+//   available 受け取りのボタン（購読中だけ）
+//   current   今月（「月が明けたら」。購読中だけ）
+// 未購読の人には、受け取りのボタンも誘いも出さない。切り替えが off なら何も出さない。
+export function letterCardView({ history, letters, month, entitled, now = new Date(), feature = LETTER_FEATURE }) {
+  if (!letterFeatureOn(feature) || !month) return null;
+  const status = letterEligibility(history, letters, month, now);
+  if (status === "received") {
+    return { mode: "received", title: letterTitle(month), content: findLetter(letters, letterMonthKey(month)).content };
+  }
+  if (!entitled) return null;
+  if (status === "available") return { mode: "available", title: LETTER_CARD_TITLE, buttonLabel: letterReceiveLabel(month) };
+  if (status === "current") return { mode: "current", note: letterCurrentMonthNote(month) };
+  return null;
+}
+
+// /api/letter に送る本文。抜き書き（buildLetterDigest）と匿名の ID だけ。
+export function letterRequestBody({ digest, appUserId }) {
+  return { ...(typeof appUserId === "string" && appUserId ? { appUserId } : {}), digest };
+}
+
+// /api/letter の返事を読む。手紙／危機（固定の文と窓口カード）／失敗（エラーコード）。
+export function letterOutcome(ok, data) {
+  if (ok && data?.success && data.support) return { kind: "support" };
+  const content = typeof data?.letter === "string" ? data.letter.trim() : "";
+  if (ok && data?.success && content) return { kind: "letter", content };
+  return { kind: "error", code: data?.code };
 }
 
 // ---- 画面の文言（4-5） ----

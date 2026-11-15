@@ -6,8 +6,9 @@ import {
   LETTER_CONSENT_REVOKED, LETTER_FEATURE, LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CANCEL,
   buildLetterDigest, findLetter, latestWaitingMonth, letterConfirmTitle, letterCurrentMonthNote,
   letterEligibility, letterErrorMessage, letterFeatureOn, letterMonthKey, letterReceiveLabel, letterTitle,
-  letterWaitingLine, parseLetterMonth,
+  letterWaitingLine, parseLetterMonth, letterCardView, letterMonthlyLimit, letterOutcome, letterRequestBody,
 } from "@/lib/kiriLetter";
+import { LETTER_USER_MONTHLY_LIMIT_DEFAULT } from "@/lib/apiGuard";
 import { CRISIS_LETTER_MESSAGE } from "@/lib/kiriSafety";
 
 // 端末の地域の暦で数えるので、テストの日時も端末の地域の時刻で作る（TZ に依らない）。
@@ -254,5 +255,63 @@ describe("文言", () => {
     const topLevel = source.split("\n").filter((line) => /^(export )?(const|let|var) /.test(line));
     expect(topLevel.length).toBeGreaterThan(0);
     for (const line of topLevel) expect(line).toMatch(/^(export )?const \w+ = "[^"`$]*";$/);
+  });
+});
+
+// T5: 画面の出し分け・送る形・返事の読み方（D-46 4-5・Ruling 3）
+
+describe("letterCardView（振り返りの手紙のカード）", () => {
+  const letters = [{ month: "2026-10", content: "霧の朝に。", createdAt: at(2026, 11, 2) }];
+
+  it("受け取り済みは、購読していなくても読める", () => {
+    for (const entitled of [true, false]) {
+      expect(letterCardView({ history: [], letters, month: OCT, entitled, now: NOW }))
+        .toEqual({ mode: "received", title: "10月の手紙", content: "霧の朝に。" });
+    }
+  });
+
+  it("未購読には受け取りのボタンも誘いも出さない", () => {
+    expect(letterCardView({ history: octDays(3), letters: [], month: OCT, entitled: false, now: NOW })).toBeNull();
+    expect(letterCardView({ history: [], letters: [], month: { year: 2026, month: 11 }, entitled: false, now: NOW })).toBeNull();
+  });
+
+  it("購読中: 過ぎた月は受け取りのボタン、今月は「月が明けたら」、日数不足と来月以降は何も出さない", () => {
+    expect(letterCardView({ history: octDays(3), letters: [], month: OCT, entitled: true, now: NOW }))
+      .toEqual({ mode: "available", title: "Kiriからの手紙", buttonLabel: "10月の手紙を受け取る" });
+    expect(letterCardView({ history: [], letters: [], month: { year: 2026, month: 11 }, entitled: true, now: NOW }))
+      .toEqual({ mode: "current", note: "11月の手紙は、月が明けたら受け取れます。" });
+    expect(letterCardView({ history: octDays(2), letters: [], month: OCT, entitled: true, now: NOW })).toBeNull();
+    expect(letterCardView({ history: [], letters: [], month: { year: 2026, month: 12 }, entitled: true, now: NOW })).toBeNull();
+  });
+
+  it("切り替えが off なら何も出さない", () => {
+    expect(letterCardView({ history: octDays(3), letters, month: OCT, entitled: true, now: NOW, feature: "off" })).toBeNull();
+    expect(letterCardView({ history: octDays(3), letters: [], month: OCT, entitled: true, now: NOW, feature: "off" })).toBeNull();
+  });
+});
+
+describe("letterRequestBody・letterOutcome（/api/letter とのやりとり）", () => {
+  const digest = buildLetterDigest(octDays(3), { ...OCT, nickname: "うさ" });
+
+  it("送るのは抜き書きと匿名の ID だけ", () => {
+    expect(letterRequestBody({ digest, appUserId: "$RCAnonymousID:abc" })).toEqual({ appUserId: "$RCAnonymousID:abc", digest });
+    expect(letterRequestBody({ digest, appUserId: null })).toEqual({ digest });
+  });
+
+  it("手紙・危機・失敗を読み分ける", () => {
+    expect(letterOutcome(true, { success: true, letter: "  霧の谷から。  ", quota: { used: 1, limit: 3 } }))
+      .toEqual({ kind: "letter", content: "霧の谷から。" });
+    expect(letterOutcome(true, { success: true, support: true, letter: null })).toEqual({ kind: "support" });
+    expect(letterOutcome(false, { success: false, code: "user_monthly_limit" })).toEqual({ kind: "error", code: "user_monthly_limit" });
+    expect(letterOutcome(true, { success: true, letter: "   " })).toEqual({ kind: "error", code: undefined });
+    expect(letterOutcome(true, null)).toEqual({ kind: "error", code: undefined });
+    expect(letterOutcome(false, { success: true, letter: "x" })).toEqual({ kind: "error", code: undefined });
+  });
+});
+
+describe("ひと月の上限の数字", () => {
+  it("画面の数字はサーバーの LETTER_USER_MONTHLY_LIMIT_DEFAULT と同じ", () => {
+    expect(letterMonthlyLimit()).toBe(LETTER_USER_MONTHLY_LIMIT_DEFAULT);
+    expect(LETTER_CONFIRM_NOTE).toContain(`ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで`);
   });
 });

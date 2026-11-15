@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
+import { LETTER_USER_MONTHLY_LIMIT_DEFAULT, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
 import { MAX_CHAT_MESSAGES } from "@/lib/chatHistory";
 
 // 法務・サポートページの文言規律（DECISIONS.md D-25 の禁止語、D-28/D-30 の有料機能の約束、設計書 Ruling 11）。
@@ -87,7 +87,8 @@ describe("法務の数字とコード定数", () => {
   const numbersBefore = (text, unit) => [...text.matchAll(new RegExp(`([0-9,]+)${unit}`, "g"))].map((m) => Number(m[1].replace(/,/g, "")));
 
   it.each(["terms", "support"])("%s の「1日N通」は USER_DAILY_LIMIT_DEFAULT と同じ", (name) => {
-    const found = numbersBefore(TEXT[name], "通まで");
+    // 手紙の「ひと月にN通まで」は下の「月の手紙の法務」で見る。
+    const found = [...TEXT[name].matchAll(/1日([0-9,]+)通/g)].map((m) => Number(m[1].replace(/,/g, "")));
     expect(found.length).toBeGreaterThan(0);
     for (const n of found) expect(n).toBe(USER_DAILY_LIMIT_DEFAULT);
     expect(TEXT[name]).toContain(`1日${USER_DAILY_LIMIT_DEFAULT}通`);
@@ -177,5 +178,69 @@ describe("/legal 特商法表記（D-45）", () => {
     }
     expect(TEXT.legal).toContain("ご請求があれば、遅滞なく開示します。");
     expect(TEXT.legal).not.toContain("要記入");
+  });
+});
+
+// 月の手紙（D-46 T5・Ruling 5/7/15）。数字はコード定数と結ぶ。
+describe("月の手紙の法務", () => {
+  const monthlyNumbers = (text) => [...text.matchAll(/ひと月に([0-9,]+)通/g)].map((m) => Number(m[1].replace(/,/g, "")));
+
+  it.each(["terms", "support"])("%s の「ひと月にN通」は LETTER_USER_MONTHLY_LIMIT_DEFAULT と同じ", (name) => {
+    const found = monthlyNumbers(TEXT[name]);
+    expect(found.length).toBeGreaterThan(0);
+    for (const n of found) expect(n).toBe(LETTER_USER_MONTHLY_LIMIT_DEFAULT);
+  });
+
+  it("「通まで」の数字は、1日の上限かひと月の上限のどちらか", () => {
+    for (const name of ["terms", "support"]) {
+      for (const m of TEXT[name].matchAll(/(1日|ひと月に)([0-9,]+)通まで/g)) {
+        expect(Number(m[2])).toBe(m[1] === "1日" ? USER_DAILY_LIMIT_DEFAULT : LETTER_USER_MONTHLY_LIMIT_DEFAULT);
+      }
+      const all = [...TEXT[name].matchAll(/([0-9,]+)通まで/g)].length;
+      const known = [...TEXT[name].matchAll(/(1日|ひと月に)[0-9,]+通まで/g)].length;
+      expect(all).toBe(known);
+    }
+  });
+
+  it("privacy: 第3節に手紙の送信とその都度の確認・送らないもの", () => {
+    const t = TEXT.privacy;
+    expect(t).toContain("月の手紙");
+    expect(t).toContain("その都度");
+    expect(t).toMatch(/寄り添いの案内が出た日の記録[^。]*送りません/);
+    expect(t).toMatch(/会話[^。]*手紙[^。]*送りません|手紙[^。]*会話は送りません/);
+  });
+
+  it("privacy: Upstash の一覧に購読者ごとの月の手紙の回数（最長35日で自動消去）", () => {
+    expect(TEXT.privacy).toContain("購読者ごとの月の手紙の回数");
+    expect(TEXT.privacy).toContain("最長35日で自動消去");
+  });
+
+  it("privacy: 保存場所と削除に手紙", () => {
+    expect(TEXT.privacy).toMatch(/月の手紙（[^）]*最大36通/);
+    expect(TEXT.privacy).toMatch(/「すべて削除」[^。]*手紙/);
+  });
+
+  it("terms: 手紙の上限・受け取れる月・保存・解約後も読める", () => {
+    const t = TEXT.terms;
+    expect(t).toContain("月の手紙");
+    expect(t).toContain("記録が3日以上ある月");
+    expect(t).toContain("月が明けてから");
+    expect(t).toMatch(/手紙[^。]*この端末に[^。]*残ります/);
+    expect(t).toMatch(/解約したあとも[^。]*手紙/);
+  });
+
+  it("support: 手紙の Q&A", () => {
+    const t = TEXT.support;
+    expect(t).toContain("Q.月の手紙");
+    expect(t).toContain("振り返り");
+    expect(t).toContain("月が明けてから");
+  });
+
+  it("手紙の確認画面と手紙の文を、法務ページでも「占い」と言わない・価格の数字を書かない", () => {
+    for (const name of ["terms", "support"]) expect(TEXT[name]).not.toMatch(/480|[¥￥]|[0-9,]+円/);
+  });
+
+  it("Web のバンドル検査の目印（手紙を受け取る）を法務ページに書かない", () => {
+    for (const name of Object.keys(PAGES)) expect(TEXT[name]).not.toContain("手紙を受け取る");
   });
 });

@@ -5,6 +5,7 @@
 // 文字列リテラルと関数だけを置く（配列・オブジェクト・変数を埋め込んだ文字列は、使われていなくても Web の
 // バンドルに残る＝next 16 の本番ビルドで確認。Object.freeze も同じ）。scripts/check-web-bundle.mjs が検査する。
 import { deviceTimeZone } from "./localTime";
+import { LETTER_FEATURE, letterFeatureOn, letterMonthlyLimit } from "./kiriLetter";
 
 export const KIRI_TALK_NAME = "Kiriと話す";
 export const KIRI_TALK_KIND = "月額の自動更新サブスクリプション";
@@ -20,10 +21,17 @@ function talkDailyLimit() {
   return 60;
 }
 
-export function kiriTalkPromises() {
+// 購入画面の約束（D-46 4-1）。icon は PaywallSheet の PROMISE_ICONS の名前。
+// 月の手紙の切り替え（kiriLetter.js の LETTER_FEATURE）が "off" なら、今までの 2 つに戻る。
+export function kiriTalkPromises(letterFeature = LETTER_FEATURE) {
+  const talk = { icon: "talk", title: `Kiriと話せる（1日${talkDailyLimit()}通まで）`, detail: "今日の読み解きと記録をふまえて返事をします" };
+  if (!letterFeatureOn(letterFeature)) {
+    return [talk, { icon: "keep", title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" }];
+  }
   return [
-    { title: `Kiriと話せる（1日${talkDailyLimit()}通まで）`, detail: "今日の読み解きと記録をふまえて返事をします" },
-    { title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" },
+    talk,
+    { icon: "letter", title: `月ごとに、Kiriから手紙（ひと月に${letterMonthlyLimit()}通まで）`, detail: "記録が3日以上ある月の手紙を、月が明けてから受け取れます" },
+    { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
   ];
 }
 
@@ -34,7 +42,13 @@ export const KIRI_TALK_START_LABEL = "Kiriと話すを始める";
 export const KIRI_TALK_AI_GENERATED_NOTE = "Kiriの言葉はAIがつくる読みものです。未来を約束するものではありません。";
 
 // 購入前に知らせる AI 送信の告知（Ruling 7。購入は同意の対価にしない＝同意が無くても購入画面は開ける）。
-export const KIRI_TALK_AI_NOTICE = "対話の言葉は Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。";
+// 月の手紙があるときは、手紙のための記録の抜き書きも送ることを書く（D-46 4-1）。
+export const KIRI_TALK_AI_NOTICE = "対話の言葉と、手紙のための記録の抜き書きは Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。";
+export const KIRI_TALK_AI_NOTICE_TALK_ONLY = "対話の言葉は Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。";
+
+export function talkAiNotice(letterFeature = LETTER_FEATURE) {
+  return letterFeatureOn(letterFeature) ? KIRI_TALK_AI_NOTICE : KIRI_TALK_AI_NOTICE_TALK_ONLY;
+}
 
 const FREE_NOTE = "読み解きと日記はこれまでどおり無料です。";
 const CANCEL_NOTE = "解約は iPhone の「設定」からいつでもできます。";
@@ -99,9 +113,13 @@ export function entryCardView({ entitled, offering, hasLog, isTrial = false, wil
   };
 }
 
-// 設定の欄の「購読中にできること」（D-46 4-3）。月の手紙の行は手紙の機能が入るとき（T5）に足す。
-export function talkBenefits() {
-  return [`Kiriと話す（1日${talkDailyLimit()}通まで）`, "書き出しの問い（毎日ひとつ）"];
+// 設定の欄の「購読中にできること」（D-46 4-3）。月の手紙の行は切り替えが "on" のときだけ。
+export function talkBenefits(letterFeature = LETTER_FEATURE) {
+  return [
+    `Kiriと話す（1日${talkDailyLimit()}通まで）`,
+    ...(letterFeatureOn(letterFeature) ? [`月の手紙（ひと月に${letterMonthlyLimit()}通まで）`] : []),
+    "書き出しの問い（毎日ひとつ）",
+  ];
 }
 
 // /api/chat の成功の返事の quota（{ used, limit }。数字だけ）を確かめる。形が違えば null。

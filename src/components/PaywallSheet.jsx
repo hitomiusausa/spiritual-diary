@@ -3,19 +3,19 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { BookOpen, MessageCircle, RotateCw, X } from 'lucide-react';
+import { BookOpen, Mail, MessageCircle, RotateCw, X } from 'lucide-react';
 import ModalFrame from '@/components/ModalFrame';
-import { KIRI_TALK_AI_NOTICE, KIRI_TALK_NAME, TALK_LOOK, kiriTalkPromises, paywallView, talkLitAttr } from '@/lib/kiriTalk';
+import { KIRI_TALK_NAME, TALK_LOOK, kiriTalkPromises, paywallView, talkAiNotice, talkLitAttr } from '@/lib/kiriTalk';
 
 // 購入画面「Kiriと話す」（D-30 案A: 結果画面の上に下から出るシート）。
-// 上から: アバター → 商品名と「月額の自動更新サブスクリプション」→ 約束2つ → 価格の箱（月額をいちばん大きく）→ ボタン →
+// 上から: アバター → 商品名と「月額の自動更新サブスクリプション」→ 約束3つ（手紙の切り替えが off なら2つ）→ 価格の箱（月額をいちばん大きく）→ ボタン →
 // 注意書き → AI 送信の告知（Ruling 7）→ 購入を復元・利用規約・プライバシーポリシー（購読中はサブスクリプションを管理も）。
 // 価格は StoreKit の文字列（offering.priceString）。ここに数字を書かない。
 // offering: undefined（読み込み中）／null（取れなかった）／{ priceString, productId, trial }
 // onPurchase / onRestore: Promise<string | null>（画面に出す案内。null なら何も出さない）を返す。
 // 見た目（D-46 案A「ともしび」）: 上辺に金の細い光の線、アバターに「ともる前の輪」。購読中に開いたときは輪がともる。
 // 実体は globals.css の「購読中の見た目」のブロック（data-kiri-look / data-kiri-lit）。
-const PROMISE_ICONS = [MessageCircle, BookOpen];
+const PROMISE_ICONS = { talk: MessageCircle, letter: Mail, keep: BookOpen };
 
 export default function PaywallSheet({ open, offering, entitled = false, onPurchase, onRestore, onRetry, onManage, onClose }) {
   const [busy, setBusy] = useState(null); // null | 'purchase' | 'restore'
@@ -71,8 +71,8 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
         </div>
 
         <ul className="mt-5 space-y-3">
-          {kiriTalkPromises().map((promise, index) => {
-            const Icon = PROMISE_ICONS[index] ?? MessageCircle;
+          {kiriTalkPromises().map((promise) => {
+            const Icon = PROMISE_ICONS[promise.icon] ?? MessageCircle;
             return (
               <li key={promise.title} className="flex items-start gap-3">
                 <span className="w-8 h-8 shrink-0 grid place-items-center rounded-full border border-kiri-gold/25 text-kiri-gold" aria-hidden="true">
@@ -127,7 +127,7 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
         {notice && <div className="mt-3 text-center" role="status"><p className="text-sm leading-relaxed text-kiri-gold">{notice}</p>{onRetry && <button type="button" onClick={onRetry} disabled={busy !== null} className="min-h-11 text-sm text-kiri-gold underline">価格を再読み込み</button>}</div>}
 
         {view.fine && <p className="mt-3 text-center text-[0.75rem] leading-relaxed text-kiri-lilac-ink">{view.fine}</p>}
-        <p className="mt-1 text-center text-[0.75rem] leading-relaxed text-kiri-lilac-ink">{KIRI_TALK_AI_NOTICE}</p>
+        <p className="mt-1 text-center text-[0.75rem] leading-relaxed text-kiri-lilac-ink">{talkAiNotice()}</p>
 
         <div className="mt-2 flex flex-wrap justify-center gap-x-1">
           <button

@@ -24,8 +24,10 @@ import {
   chatQuotaOf,
   remainingLabel,
   exhaustedQuota,
+  KIRI_TALK_AI_NOTICE_TALK_ONLY,
+  talkAiNotice,
 } from "@/lib/kiriTalk";
-import { USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
+import { LETTER_USER_MONTHLY_LIMIT_DEFAULT, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
 import { questionPlaceholder } from "@/lib/kiriQuestions";
 
 const eligible = { priceString: "¥480", productId: "p", trial: { eligible: true, periodLabel: "1週間" } };
@@ -40,15 +42,37 @@ describe("商品名と約束（D-30）", () => {
     expect(KIRI_TALK_NAME).toBe("Kiriと話す");
   });
 
-  it("約束は2つだけ", () => {
+  it("約束は3つ（話す・月の手紙・端末に残る。D-46 4-1）", () => {
     expect(kiriTalkPromises()).toEqual([
-      { title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
-      { title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" },
+      { icon: "talk", title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
+      { icon: "letter", title: "月ごとに、Kiriから手紙（ひと月に3通まで）", detail: "記録が3日以上ある月の手紙を、月が明けてから受け取れます" },
+      { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
     ]);
   });
 
-  it("AI 送信の告知（Ruling 7）", () => {
-    expect(KIRI_TALK_AI_NOTICE).toContain("Anthropic社のAI（Claude）");
+  it("手紙の切り替えが off なら、約束は今までの2つ", () => {
+    expect(kiriTalkPromises("off")).toEqual([
+      { icon: "talk", title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
+      { icon: "keep", title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" },
+    ]);
+  });
+
+  it("約束の手紙の数字はサーバーの LETTER_USER_MONTHLY_LIMIT_DEFAULT と同じ", () => {
+    expect(kiriTalkPromises()[1].title).toContain(`ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで`);
+    expect(talkBenefits()[1]).toBe(`月の手紙（ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで）`);
+  });
+
+  it("AI 送信の告知（Ruling 7）。手紙があるときは抜き書きの送信も書く（4-1）", () => {
+    expect(KIRI_TALK_AI_NOTICE).toBe("対話の言葉と、手紙のための記録の抜き書きは Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。");
+    expect(KIRI_TALK_AI_NOTICE_TALK_ONLY).toBe("対話の言葉は Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。");
+    expect(talkAiNotice()).toBe(KIRI_TALK_AI_NOTICE);
+    expect(talkAiNotice("off")).toBe(KIRI_TALK_AI_NOTICE_TALK_ONLY);
+  });
+
+  it("購入画面の約束のアイコンに Mail（手紙）がある", () => {
+    const source = readFileSync(join(process.cwd(), "src/components/PaywallSheet.jsx"), "utf8");
+    expect(source).toMatch(/PROMISE_ICONS[^\n]*letter: Mail/);
+    expect(source).toContain("talkAiNotice()");
   });
 });
 
@@ -160,7 +184,8 @@ describe("entryCardView（結果画面の入口カード）", () => {
 describe("購読中にできること・残り通数（D-46 2-4・4-3）", () => {
   it("上限の数字はサーバーの既定（USER_DAILY_LIMIT_DEFAULT）と同じ", () => {
     expect(kiriTalkPromises()[0].title).toBe(`Kiriと話せる（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`);
-    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "書き出しの問い（毎日ひとつ）"]);
+    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, `月の手紙（ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで）`, "書き出しの問い（毎日ひとつ）"]);
+    expect(talkBenefits("off")).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "書き出しの問い（毎日ひとつ）"]);
     expect(remainingLabel(null)).toBe(`1日${USER_DAILY_LIMIT_DEFAULT}通まで`);
   });
 
@@ -352,11 +377,13 @@ describe("文言の規律", () => {
     const views = [
       KIRI_TALK_NAME,
       KIRI_TALK_AI_NOTICE,
+      KIRI_TALK_AI_NOTICE_TALK_ONLY,
       KIRI_TALK_READ_ONLY_NOTE,
       KIRI_TALK_START_LABEL,
       ...[undefined, "not_entitled", "user_daily_limit", "daily_limit", "chat_unavailable"].map(chatErrorMessage),
       ...[{ error: "not_reflected" }, { error: "already_purchased" }, { error: "pending" }, {}].map(purchaseNotice),
       ...kiriTalkPromises().flatMap((p) => [p.title, p.detail]),
+      ...kiriTalkPromises("off").flatMap((p) => [p.title, p.detail]),
       ...[undefined, null, eligible, ineligible, noTrial].flatMap((o) => Object.values(paywallView(o)).filter((v) => typeof v === "string")),
       ...[
         { entitled: true, isTrial: true, willRenew: true, expiresAt: "2026-11-16T20:00:00Z" },
@@ -371,6 +398,7 @@ describe("文言の規律", () => {
         { entitled: false, offering: eligible },
       ].flatMap((args) => Object.values(entryCardView(args)).filter((v) => typeof v === "string")),
       ...talkBenefits(),
+      ...talkBenefits("off"),
       remainingLabel(null),
       remainingLabel({ used: 3, limit: 60 }),
       questionPlaceholder(new Date("2026-11-16T12:00:00+09:00"), "Asia/Tokyo"),
@@ -378,7 +406,7 @@ describe("文言の規律", () => {
     for (const text of views) expect(text).not.toMatch(FORBIDDEN);
   });
 
-  it.each(["src/components/PaywallSheet.jsx", "src/components/KiriChatPanel.jsx", "src/lib/kiriTalk.js", "src/lib/kiriQuestions.js"])("%s の画面の文字に禁止語が無い", (file) => {
+  it.each(["src/components/PaywallSheet.jsx", "src/components/KiriChatPanel.jsx", "src/components/LetterCard.jsx", "src/lib/kiriTalk.js", "src/lib/kiriQuestions.js"])("%s の画面の文字に禁止語が無い", (file) => {
     const source = stripComments(readFileSync(join(process.cwd(), file), "utf8"));
     expect(source).not.toMatch(FORBIDDEN);
   });
@@ -397,7 +425,7 @@ describe("文言の規律", () => {
 
   it("購入画面は必須要素を持つ（3.1.2: 名前と期間・価格・自動更新・復元・規約・プライバシー）", () => {
     const source = readFileSync(join(process.cwd(), "src/components/PaywallSheet.jsx"), "utf8");
-    for (const text of ["KIRI_TALK_NAME", "月額の自動更新サブスクリプション", "kiriTalkPromises", "priceLabel", "購入を復元", 'href="/terms"', 'href="/privacy"', "KIRI_TALK_AI_NOTICE", "サブスクリプションを管理", 'aria-modal="true"']) {
+    for (const text of ["KIRI_TALK_NAME", "月額の自動更新サブスクリプション", "kiriTalkPromises", "priceLabel", "購入を復元", 'href="/terms"', 'href="/privacy"', "talkAiNotice", "サブスクリプションを管理", 'aria-modal="true"']) {
       expect(source).toContain(text);
     }
   });

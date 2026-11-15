@@ -4,14 +4,16 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { Sparkles, Lock, AlertCircle, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, HelpCircle, Heart, Smile, Frown, Meh, Angry, Star, Sun, Moon, Cloud, Zap, CloudFog, Palette, Download, Upload, Settings, History, Laugh, Leaf, CloudRain, Droplet, Music, ShieldOff, Timer, EyeOff } from 'lucide-react';
+import { Sparkles, Lock, AlertCircle, Mail, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, HelpCircle, Heart, Smile, Frown, Meh, Angry, Star, Sun, Moon, Cloud, Zap, CloudFog, Palette, Download, Upload, Settings, History, Laugh, Leaf, CloudRain, Droplet, Music, ShieldOff, Timer, EyeOff } from 'lucide-react';
 import { HISTORY_QUARANTINE_KEY, HISTORY_STORAGE_KEY, MAX_HISTORY_ITEMS, PROFILE_STORAGE_KEY, deleteHistoryItem, hasQuarantinedHistory, loadHistory, saveHistoryKeepingUnreadable, toHistoryRecord, loadProfile, saveProfile, initialStepFor, formatBirthDateJa, isSameReading } from '@/lib/history';
 import { buildBackup, buildRecoveryBackup, backupFileName, parseBackup, applyBackup } from '@/lib/backup';
 import KiriChatPanel from '@/components/KiriChatPanel';
 import PaywallSheet from '@/components/PaywallSheet';
+import LetterCard from '@/components/LetterCard';
 import { CHAT_HISTORY_STORAGE_KEY, loadChatHistory } from '@/lib/chatHistory';
 import { clearAllRecords, hasAnyRecords, keepsDraftAfterDeleteAll } from '@/lib/deleteAll';
-import { LETTERS_STORAGE_KEY } from '@/lib/letterStore';
+import { LETTERS_STORAGE_KEY, loadLetters } from '@/lib/letterStore';
+import { latestWaitingMonth, letterFeatureOn, letterWaitingLine } from '@/lib/kiriLetter';
 import {
   APPLE_SUBSCRIPTIONS_URL,
   configurePurchases,
@@ -298,6 +300,13 @@ export default function SpiritualDiary() {
   // 振り返り（月の暦。D-44）で見ている月と選んだ日。開くたびに、いちばん新しい記録の月・日から始める。
   const [lookbackMonth, setLookbackMonth] = useState(() => monthOf(new Date()));
   const [lookbackDay, setLookbackDay] = useState(null);
+  // 端末に残っている月の手紙（D-46 2-2）。購入機能のあるビルドだけで読む（Web 本番は空のまま）。
+  const [letters, setLetters] = useState([]);
+  // 記録を端末から読み直すときに、手紙も一緒に読み直す（起動・取り込み・すべて削除・保存の立て直し）。
+  const reloadLetters = () => {
+    if (!CHAT_UI_BUILD) return;
+    try { setLetters(loadLetters(getStorage())); } catch { setLetters([]); }
+  };
   const [confirmDelete, setConfirmDelete] = useState(null); // null | { type: 'one', id } | { type: 'all' }
   const [deleteNotice, setDeleteNotice] = useState(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
@@ -479,6 +488,7 @@ export default function SpiritualDiary() {
       const summary = applyBackup(getStorage(), parseBackup(await file.text()));
       await flushStorageWrites({ keys: [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY, LETTERS_STORAGE_KEY] });
       setHistory(loadHistory(getStorage()));
+      reloadLetters();
       if (summary.profileApplied) {
         const restored = loadProfile(getStorage());
         setNickname(restored?.nickname || '');
@@ -486,7 +496,12 @@ export default function SpiritualDiary() {
         setBirthTime(restored?.birthTime || '');
         setGender(restored?.gender || '');
       }
-      setBackupNotice({ type: 'ok', text: `読み込みました（追加 ${summary.historyAdded}件・全${summary.historyTotal}件）${summary.historySkipped ? `。上限のため${summary.historySkipped}件は追加していません。元のファイルは保管してください。` : ''}` });
+      // 手紙（D-46 T4）は、足したときと上限で足せなかったときだけ書く（手紙の無いバックアップは今までどおりの文）。
+      // 手紙を読めない Web では書かない（取り込み自体は T4 のとおり端末に足す）。
+      const letterNote = CHAT_UI_BUILD && (summary.lettersAdded || summary.lettersSkipped)
+        ? `。手紙を${summary.lettersAdded}通追加しました${summary.lettersSkipped ? `（上限のため${summary.lettersSkipped}通は追加していません）` : ''}`
+        : '';
+      setBackupNotice({ type: 'ok', text: `読み込みました（追加 ${summary.historyAdded}件・全${summary.historyTotal}件）${letterNote}${summary.historySkipped ? `。上限のため${summary.historySkipped}件は追加していません。元のファイルは保管してください。` : ''}` });
     } catch {
       const partialProfile = loadProfile(getStorage());
       setNickname(partialProfile?.nickname || '');
@@ -494,6 +509,7 @@ export default function SpiritualDiary() {
       setBirthTime(partialProfile?.birthTime || '');
       setGender(partialProfile?.gender || '');
       setHistory(loadHistory(getStorage()));
+      reloadLetters();
       setDataIssues(getDataIssues(getStorage()));
       setBackupNotice({ type: 'error', text: '読み込みを完了できませんでした。一部が反映された場合もあるため、元のファイルを保管し、保存状態を確かめてください。' });
     } finally {
@@ -567,6 +583,7 @@ export default function SpiritualDiary() {
         }
         setHistory(loadHistory(storage));
         loadChatHistory(storage);
+        reloadLetters();
         setDataIssues(getDataIssues(storage));
         setAiConsent(hasConsent(storage));
         const initialStep = initialStepFor(storedProfile);
@@ -593,6 +610,7 @@ export default function SpiritualDiary() {
   }, [bootAttempt]);
 
   useEffect(() => subscribeStorageStatus(setStorageStatus), []);
+
 
   useEffect(() => () => {
     consentFlow.cancel({ revoke: () => revokeConsent(getStorage()), flush: () => flushStorageWrites({ keys: [CONSENT_STORAGE_KEY] }) });
@@ -1335,6 +1353,7 @@ export default function SpiritualDiary() {
       setAiConsent(hasConsent(storage));
       setHistory(loadHistory(storage));
       loadChatHistory(storage);
+      reloadLetters();
       setDataIssues(getDataIssues(storage));
       setStorageNotice(null);
       setLockNotice(null);
@@ -1361,6 +1380,7 @@ export default function SpiritualDiary() {
     try {
       if (all) {
         clearAllRecords(getStorage());
+        reloadLetters();
         setShowChat(false);
         setTalkWelcome(false);
         setError(null); // 消したあとに古いお知らせを残さない（独立検収 P2-5）
@@ -1426,7 +1446,11 @@ export default function SpiritualDiary() {
   // 「すべて削除」は閉じる×の隣から離し、一覧の下に44pxの高さで置く。
   const openLookback = () => {
     const newest = history.find((item) => recordDayKey(item?.createdAt));
-    const month = newest ? monthOf(new Date(newest.createdAt)) : monthOf(new Date());
+    openLookbackAt(newest ? monthOf(new Date(newest.createdAt)) : monthOf(new Date()));
+  };
+
+  // 振り返りを決まった月で開く（入口カードの「◯月の手紙を受け取れます」から。D-46 4-2）。
+  const openLookbackAt = (month) => {
     setLookbackMonth(month);
     setLookbackDay(initialSelectedDay(groupRecordsByDay(history), month));
     setShowHistoryList(true);
@@ -1550,6 +1574,19 @@ export default function SpiritualDiary() {
                     </ul>
                   </div>
                 )}
+                {/* 月の手紙（D-46 T5）。購入機能のあるビルドだけ。未購読には受け取りのボタンも誘いも出さず、受け取り済みだけ読める。 */}
+                {CHAT_UI_BUILD && (
+                  <LetterCard
+                    month={lookbackMonth}
+                    history={history}
+                    letters={letters}
+                    entitled={talkEntitled}
+                    nickname={nickname}
+                    getAppUserId={getAppUserId}
+                    onLettersChange={setLetters}
+                    onNotEntitled={refreshTalkState}
+                  />
+                )}
                 {dayRecords.length > 0 && (
                   <div className="space-y-2">
                     <h3 className="text-xs text-kiri-lilac-ink">{formatDayJa(lookbackDay)}の記録</h3>
@@ -1596,7 +1633,7 @@ export default function SpiritualDiary() {
             {isAll ? '記録と会話をすべて削除しますか？' : 'この記録を削除しますか？'}
           </h3>
           <p className="text-sm text-kiri-lilac-ink leading-relaxed mb-4">
-            {isAll ? '日記の記録・読み解き・Kiriとの会話がすべて消え、元に戻せません。' : '削除した記録は元に戻せません。'}残しておきたいときは、先に右上の設定（歯車）を開き、「書き出す」でバックアップを保存してください。
+            {isAll ? (CHAT_UI_BUILD ? '日記の記録・読み解き・Kiriとの会話と手紙がすべて消え、元に戻せません。' : '日記の記録・読み解き・Kiriとの会話がすべて消え、元に戻せません。') : '削除した記録は元に戻せません。'}残しておきたいときは、先に右上の設定（歯車）を開き、「書き出す」でバックアップを保存してください。
           </p>
           <div className="flex gap-2">
             <button
@@ -2504,6 +2541,8 @@ export default function SpiritualDiary() {
                     ...(talk.entitled ? { isTrial: talk.isTrial, willRenew: talk.willRenew, expiresAt: talk.expiresAt } : {}),
                   });
                   // 購読中だけ data-kiri-lit（金の縁・上辺の光の線・アバターの輪・小見出しの点）。未購読は今の見た目のまま（D-46 Ruling 12）。
+                  // 購読中で、受け取れる月の手紙があれば 1 行（押すと振り返りがその月で開く。D-46 4-2）。
+                  const waitingMonth = talkEntitled && letterFeatureOn() ? latestWaitingMonth(history, letters) : null;
                   return (
                     <div data-kiri-lit={talkLitAttr(talkEntitled)} className="kiri-card-strong kiri-lit-card relative rounded-xl p-4">
                       <span className="kiri-lit-topline" aria-hidden="true" />
@@ -2524,6 +2563,17 @@ export default function SpiritualDiary() {
                       </button>
                       {card.note && <p className="text-xs text-kiri-lilac-ink text-center mt-2">{card.note}</p>}
                       {card.trialNote && <p className="text-xs leading-relaxed text-kiri-lilac-ink text-center mt-2">{card.trialNote}</p>}
+                      {waitingMonth && (
+                        <button
+                          type="button"
+                          onClick={(event) => { event.currentTarget.focus(); openLookbackAt(waitingMonth); }}
+                          className="mt-2 w-full min-h-11 flex items-center justify-center gap-1.5 rounded-full px-4 text-sm text-kiri-gold hover:bg-kiri-gold/10 transition-colors"
+                        >
+                          <Mail className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                          {letterWaitingLine(waitingMonth)}
+                          <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        </button>
+                      )}
                       {card.showReadLog && (
                         <button
                           type="button"

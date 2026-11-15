@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function SupportPage() {
   return (
-    <DocPage title="サポート" updatedAt="2026-11-14">
+    <DocPage title="サポート" updatedAt="2026-11-16">
       <section>
         <h2>よくある質問</h2>
         <div className="space-y-4 mt-2">
@@ -21,7 +21,7 @@ export default function SupportPage() {
           <div>
             <p className="font-bold text-white mb-1">Q. 記録を自分で削除するには？</p>
             <p>
-              「振り返り」の「すべて削除」から、この端末の日記・読み解き・会話をまとめて削除できます。iOSアプリは、アプリそのものを端末から削除しても、アプリ内の保存領域のデータが消えます。ウェブ版は、ブラウザのサイトデータを削除すると消えます。
+              「振り返り」の「すべて削除」から、この端末の日記・読み解き・会話・月の手紙をまとめて削除できます。iOSアプリは、アプリそのものを端末から削除しても、アプリ内の保存領域のデータが消えます。ウェブ版は、ブラウザのサイトデータを削除すると消えます。
             </p>
           </div>
           <div>
@@ -49,6 +49,15 @@ export default function SupportPage() {
             <p className="font-bold text-white mb-1">Q. Kiriとの対話（Kiriと話す）はどこで使えますか？</p>
             <p>
               iOSアプリで購読すると使えます。ウェブ版では対話は提供していません。料金は、アプリ内の購入画面に表示されます。初めての方には、1週間の無料トライアルがあります（Appleの規定により、初回のみです）。
+            </p>
+          </div>
+          <div>
+            <p className="font-bold text-white mb-1">Q. 月の手紙とは？（iOSアプリ・購読中）</p>
+            <p>
+              「Kiriと話す」の購読中と無料トライアル中は、記録が3日以上ある月について、その月の記録を読んだKiriから手紙を受け取れます。「振り返り」の暦で過ぎた月を開くと、受け取りのボタンが出ます。今月の手紙は、月が明けてから受け取れます。受け取れるのは日本時間のひと月に3通まで、1つの月に1通です。
+            </p>
+            <p className="mt-2">
+              お願いする前に、記録のどの部分をAnthropic社のAI（Claude）へ送るかを確認画面でお知らせします。寄り添いの案内が出た日の記録は送りません。届いた手紙はこの端末に残り、解約したあとも読めます。「振り返り」の「すべて削除」で消えます。
             </p>
           </div>
           <div>
