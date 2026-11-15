@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { preflightResponse, withCors } from "@/lib/cors";
 import { KIRI_PERSONA } from "@/lib/kiriPersonality";
-import { createRateLimiter, createDailyQuota, createUserDailyQuota, clientKeyFromHeaders, positiveIntEnv, rateLimitPerMin, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
+import { createRateLimiter, createDailyQuota, createUserDailyQuota, clientKeyFromHeaders, positiveIntEnv, promisedLimit, rateLimitPerMin, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
 import { storeReadiness } from "@/lib/kiriStore";
 import { checkChatEntitlement } from "@/lib/entitlement";
 import { extractReplyText } from "@/lib/claudeResponse";
@@ -26,10 +26,21 @@ const DAILY_QUOTA = createDailyQuota({
   route: "chat",
   limit: () => positiveIntEnv("DAILY_LIMIT_CHAT", DAILY_LIMIT_CHAT_DEFAULT),
 });
-// 環境変数の上書きはリクエスト時に読む。
+// 環境変数の上書きはリクエスト時に読む。本番では約束（60 通）より小さい値を無視する（Ruling 24）。
 const USER_DAILY_QUOTA = createUserDailyQuota({
-  limit: () => positiveIntEnv("KIRI_CHAT_USER_DAILY_LIMIT", USER_DAILY_LIMIT_DEFAULT),
+  limit: () => promisedLimit("KIRI_CHAT_USER_DAILY_LIMIT", USER_DAILY_LIMIT_DEFAULT),
 });
+
+// 本番でチャット用のキーが無いことをログで知らせる。止めはしない（D-31・S-P2-5）。
+// isolate ごとに最初の 1 回だけ出す（Ruling 21）。キーの値は出さない。
+let chatKeyWarned = false;
+function warnIfChatKeyMissing(entitlement, env = process.env) {
+  if (chatKeyWarned) return;
+  if (env.NODE_ENV === "production" && entitlement?.mode !== "preview" && !env.CLAUDE_API_KEY_CHAT) {
+    chatKeyWarned = true;
+    console.warn("[kiri-config] chat workspace key missing; using analyze key");
+  }
+}
 
 const CHAT_MODE = `
 これは読み解きのあとに続く、Kiriとの短い対話です。
@@ -146,10 +157,7 @@ async function handlePost(request) {
     if (!apiKey) {
       return NextResponse.json({ success: false, error: "Chat is not configured" }, { status: 503 });
     }
-    // 本番でチャット用のキーが無いことをログで知らせる。止めはしない（D-31・S-P2-5）。
-    if (process.env.NODE_ENV === "production" && entitlement.mode !== "preview" && !process.env.CLAUDE_API_KEY_CHAT) {
-      console.warn("[kiri-config] chat workspace key missing; using analyze key");
-    }
+    warnIfChatKeyMissing(entitlement);
 
     const userQuota = await USER_DAILY_QUOTA.consume(entitlement.userHash);
     if (!userQuota.allowed) {

@@ -85,6 +85,21 @@ const RC_ID = "$RCAnonymousID:0123456789abcdef0123456789abcdef";
 const RC_ID_2 = "$RCAnonymousID:fedcba9876543210fedcba9876543210";
 const FUTURE = () => new Date(Date.now() + 86_400_000).toISOString();
 
+// 開発の環境（公開環境でない・プレビューのバイパスなし）で、権利は RC のスタブに聞く。
+// 約束より小さい上限（KIRI_*_LIMIT=1 など）は本番では無視されるので（Ruling 24）、小さい上限を使う試験はこの環境で行う。
+function asDevWithRevenueCat() {
+  vi.stubEnv("KIRI_DEPLOY_ENV", "");
+  vi.stubEnv("VERCEL_ENV", "");
+  vi.stubEnv("KIRI_CHAT_PREVIEW", "");
+}
+
+// モジュールの変数（isolate ごとに 1 回の警告）を初期化した、新しいルートを読み込む（Ruling 21）。
+async function freshRoute(path) {
+  vi.resetModules();
+  if (path === "chat") return import("@/app/api/chat/route.api");
+  return import("@/app/api/letter/route.api");
+}
+
 function chatRequest(content, extra = {}, headers = {}) {
   return jsonRequest({ messages: [{ role: "user", content }], ...extra }, headers);
 }
@@ -182,6 +197,7 @@ describe("チャットの判定順と上限", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fetchMock = routedFetch();
     vi.stubGlobal("fetch", fetchMock);
+    const { POST: chatPOST } = await freshRoute("chat");
     const response = await chatPOST(chatRequest("やあ", { appUserId: RC_ID }));
     expect(response.status).toBe(200);
     expect((await response.json()).success).toBe(true);
@@ -195,8 +211,48 @@ describe("チャットの判定順と上限", () => {
     expect(warn.mock.calls.map((args) => args.join(" "))).not.toContain("[kiri-config] chat workspace key missing; using analyze key");
   });
 
+  it("キー無しの警告は isolate ごとに最初の 1 回だけ。2 回お願いしても 1 回（Ruling 21）", async () => {
+    stubProdChatEnv();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CLAUDE_API_KEY_CHAT", "");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", routedFetch());
+    const { POST: chatPOST } = await freshRoute("chat");
+    expect((await chatPOST(chatRequest("やあ", { appUserId: RC_ID }))).status).toBe(200);
+    expect((await chatPOST(chatRequest("もう少し", { appUserId: RC_ID }))).status).toBe(200);
+    const lines = warn.mock.calls.map((args) => args.join(" ")).filter((line) => line.includes("chat workspace key missing"));
+    expect(lines).toHaveLength(1);
+  });
+
+  it("本番では、約束（60 通）より小さい KIRI_CHAT_USER_DAILY_LIMIT を無視する。大きい値はそのまま（Ruling 24）", async () => {
+    stubProdChatEnv();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", routedFetch());
+    vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "1");
+    const small = await (await chatPOST(chatRequest("やあ", { appUserId: "$RCAnonymousID:cccccccccccccccccccccccccccccc10" }))).json();
+    expect(small.quota).toEqual({ used: 1, limit: 60 });
+    vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "80");
+    const large = await (await chatPOST(chatRequest("やあ", { appUserId: "$RCAnonymousID:cccccccccccccccccccccccccccccc11" }))).json();
+    expect(large.quota).toEqual({ used: 1, limit: 80 });
+  });
+
+  it("開発では小さい KIRI_CHAT_USER_DAILY_LIMIT も効く（Ruling 24）", async () => {
+    stubProdChatEnv();
+    asDevWithRevenueCat();
+    vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "1");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", routedFetch());
+    const id = "$RCAnonymousID:cccccccccccccccccccccccccccccc12";
+    expect((await (await chatPOST(chatRequest("やあ", { appUserId: id }))).json()).quota).toEqual({ used: 1, limit: 1 });
+    expect((await chatPOST(chatRequest("やあ", { appUserId: id }))).status).toBe(429);
+  });
+
   it("本番: 成功の返事に今日の回数（quota）を数字だけで返す（D-46 2-4）", async () => {
     stubProdChatEnv();
+    asDevWithRevenueCat(); // 小さい上限を使う（Ruling 24）
     vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "5");
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.stubGlobal("fetch", routedFetch());
@@ -221,6 +277,7 @@ describe("チャットの判定順と上限", () => {
 
   it("失敗の返事（権利なし・上限）には quota を付けない", async () => {
     stubProdChatEnv();
+    asDevWithRevenueCat(); // 小さい上限を使う（Ruling 24）
     vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "1");
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -293,6 +350,7 @@ describe("チャットの判定順と上限", () => {
 
   it("購読者ごとの日次上限を超えると 429 user_daily_limit。AI は呼ばず、別の購読者は通る", async () => {
     stubProdChatEnv();
+    asDevWithRevenueCat(); // 小さい上限を使う（Ruling 24）
     vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "2");
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -1017,6 +1075,7 @@ describe("月の手紙 /api/letter（D-46 2-2・T3）", () => {
 
   it("途中の例外（上流への通信が落ちた）でも月の回数を戻す", async () => {
     stubProd();
+    asDevWithRevenueCat(); // 小さい上限を使う（Ruling 24）
     vi.stubEnv("KIRI_LETTER_USER_MONTHLY_LIMIT", "1");
     let fail = true;
     vi.stubGlobal("fetch", routedFetch({ upstream: () => { if (fail) throw new TypeError("network"); return anthropicLetter(); } }));
@@ -1052,6 +1111,7 @@ describe("月の手紙 /api/letter（D-46 2-2・T3）", () => {
     text = LETTER_TEXT;
     const ok = await letterPOST(letterRequest({ appUserId: id, digest: digest() }));
     expect(ok.status).toBe(200);
+    expect((await ok.json()).quota).toEqual({ used: 1, limit: 3 }); // 受け取れなかった 1 回は数えていない
     expect(anthropicCalls(fetchMock)).toHaveLength(2);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith("https://api.anthropic.com/")).length).toBe(2);
   });
@@ -1093,12 +1153,98 @@ describe("月の手紙 /api/letter（D-46 2-2・T3）", () => {
     const { warn } = stubProd();
     vi.stubEnv("NODE_ENV", "production");
     vi.stubGlobal("fetch", routedFetch());
+    const { POST: letterPOST } = await freshRoute("letter");
     const response = await letterPOST(letterRequest({ appUserId: nextId(), digest: digest() }));
     expect(response.status).toBe(200);
     expect((await response.json()).letter).toBe(LETTER_TEXT);
     const lines = warn.mock.calls.map((args) => args.join(" "));
     expect(lines).toContain("[kiri-config] chat workspace key missing; using analyze key");
     expect(lines.join("\n")).not.toContain("analyze-key");
+  });
+
+  it("キー無しの警告は isolate ごとに最初の 1 回だけ。2 回お願いしても 1 回（Ruling 21）", async () => {
+    const { warn } = stubProd();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubGlobal("fetch", routedFetch());
+    const { POST: letterPOST } = await freshRoute("letter");
+    expect((await letterPOST(letterRequest({ appUserId: nextId(), digest: digest() }))).status).toBe(200);
+    expect((await letterPOST(letterRequest({ appUserId: nextId(), digest: digest() }))).status).toBe(200);
+    const lines = warn.mock.calls.map((args) => args.join(" ")).filter((line) => line.includes("chat workspace key missing"));
+    expect(lines).toHaveLength(1);
+  });
+
+  it("本番では、約束（3 通）より小さい KIRI_LETTER_USER_MONTHLY_LIMIT を無視する。開発では 1 が効く（Ruling 24）", async () => {
+    stubProd();
+    vi.stubEnv("KIRI_LETTER_USER_MONTHLY_LIMIT", "1");
+    vi.stubGlobal("fetch", routedFetch());
+    const prod = await (await letterPOST(letterRequest({ appUserId: nextId(), digest: digest() }))).json();
+    expect(prod.quota).toEqual({ used: 1, limit: 3 });
+    asDevWithRevenueCat();
+    const id = nextId();
+    const dev = await (await letterPOST(letterRequest({ appUserId: id, digest: digest() }))).json();
+    expect(dev.quota).toEqual({ used: 1, limit: 1 });
+    expect((await letterPOST(letterRequest({ appUserId: id, digest: digest() }))).status).toBe(429);
+  });
+
+  it("試みはひと月に 6 回まで: 同じ購読者が 20 回お願いしても AI は 6 回。7 回目からは 429 で全体の日の枠を使わない。別の購読者は 200（Ruling 16）", async () => {
+    const { warn } = stubProd();
+    // 利用者の日記に「占い」があり、手紙がそれを「」で引いた（監査の再現 audit2/letterRetryLoop）
+    const QUOTED = "霧の谷では朝の白さが長くなってきました。あなたが書いた「朝の占いで背中を押された」という一行が、心に残っています。".repeat(3);
+    let text = QUOTED;
+    const fetchMock = routedFetch({ upstream: () => anthropicLetter(text) });
+    vi.stubGlobal("fetch", fetchMock);
+    const d = digest(3);
+    d.days.forEach((day) => { day.event = "朝の占いで背中を押された"; });
+    const id = nextId();
+    storeCalls.length = 0;
+    const codes = [];
+    for (let i = 0; i < 20; i += 1) {
+      const response = await letterPOST(letterRequest({ appUserId: id, digest: d }));
+      codes.push(`${response.status}:${(await response.json()).code}`);
+    }
+    expect(codes.slice(0, 6)).toEqual(Array(6).fill("502:upstream_unusable"));
+    expect(codes.slice(6)).toEqual(Array(14).fill("429:user_monthly_limit"));
+    expect(anthropicCalls(fetchMock)).toHaveLength(6);
+    // 全体の日の枠を使ったのは AI を呼んだ 6 回だけ
+    expect(storeCalls.filter((key) => key.startsWith("kiri:q:letter:"))).toHaveLength(6);
+    // 試みは AI を呼んだあとは戻さない。断った 14 回は月の回数を戻す
+    expect(storeCalls.filter((key) => key.startsWith("decr kiri:cm:letter-try:")).length).toBe(14); // 上限超えの巻き戻し（Ruling 17）だけ
+    expect(storeCalls.filter((key) => key.startsWith("decr kiri:cm:letter:")).length).toBe(20);
+    const lines = warn.mock.calls.map((args) => args.join(" "));
+    expect(lines).toContain("[kiri-usage] letter user monthly attempts reached 6");
+    expect(lines.join("\n")).not.toContain("RCAnonymousID");
+    text = LETTER_TEXT;
+    const other = await letterPOST(letterRequest({ appUserId: nextId(), digest: d }));
+    expect(other.status).toBe(200);
+  });
+
+  it("全体の日の上限で断ったときは、月の回数と一緒に試みも戻す（AI を呼んでいないため。Ruling 16）", async () => {
+    stubProd();
+    const fetchMock = routedFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await letterPOST(letterRequest({ appUserId: nextId(), digest: digest() }))).status).toBe(200);
+    vi.stubEnv("DAILY_LIMIT_LETTER", "1");
+    storeCalls.length = 0;
+    const id = nextId();
+    for (let i = 0; i < 8; i += 1) {
+      const denied = await letterPOST(letterRequest({ appUserId: id, digest: digest() }));
+      expect((await denied.json()).code).toBe("daily_limit");
+    }
+    expect(storeCalls.filter((key) => key.startsWith("decr kiri:cm:letter-try:"))).toHaveLength(8);
+    expect(storeCalls.filter((key) => key.startsWith("decr kiri:cm:letter:"))).toHaveLength(8);
+    vi.stubEnv("DAILY_LIMIT_LETTER", "100000");
+    const ok = await letterPOST(letterRequest({ appUserId: id, digest: digest() }));
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).quota).toEqual({ used: 1, limit: 3 });
+  });
+
+  it("手紙の指示に、その人の言葉を引くときも「占い」などを含むところは引かない 1 行がある（Ruling 16）", async () => {
+    stubProd();
+    const fetchMock = routedFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await letterPOST(letterRequest({ appUserId: nextId(), digest: digest() }))).status).toBe(200);
+    const sent = JSON.parse(anthropicCalls(fetchMock)[0][1].body);
+    expect(sent.system).toContain("その人の言葉を引くときも、「占い」「運勢」「〇〇運」「吉凶」を含むところは引かず、言いかえる");
   });
 
   it.each([
@@ -1184,6 +1330,7 @@ describe("月の手紙 /api/letter（D-46 2-2・T3）", () => {
 
   it("appUserId・そのハッシュ・抜き書きの本文・手紙の本文をログに出さない", async () => {
     const { log, warn, error } = stubProd();
+    asDevWithRevenueCat(); // 小さい上限を使う（Ruling 24）
     vi.stubEnv("KIRI_LETTER_USER_MONTHLY_LIMIT", "1");
     vi.stubGlobal("fetch", routedFetch());
     const id = nextId();

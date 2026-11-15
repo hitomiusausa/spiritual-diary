@@ -1,7 +1,7 @@
 // API保護ユーティリティ。カウンタは共有ストア（Upstash Redis／未設定時はメモリ）に置く。
 // IPは平文で保存せず、秘密鍵つきのハッシュにしてキーに使う（DECISIONS.md D-08, D-18）。
 
-import { getKiriStore, getStoreSecret } from "@/lib/kiriStore";
+import { getKiriStore, getStoreSecret, isGuardedDeployEnv } from "@/lib/kiriStore";
 import { hashClientIp } from "@/lib/kiriCrypto";
 
 const RATE_LIMIT_TTL_WINDOWS = 2; // 窓の長さの2倍で消える（最長2分）
@@ -128,10 +128,22 @@ export function createUserMonthlyQuota({ route, limit, timeZone = "Asia/Tokyo", 
 
   const keyFor = (userHash, now) => `kiri:cm:${route}:${userHash}:${formatter.format(now)}`;
 
+  // 上限を超えて断るときは、その 1 回を同じキーで戻してから断る（Ruling 17）。
+  // 断ったお願いが月の数に積もって、あとで 1 通ぶん戻しても通れなくなることを防ぐ。
   async function consume(userHash, now = Date.now()) {
     const max = typeof limit === "function" ? limit() : limit;
-    const count = await resolveStore().incr(keyFor(userHash, now), MONTHLY_QUOTA_TTL_SECONDS);
-    if (count > max) return { allowed: false, used: max, limit: max };
+    const key = keyFor(userHash, now);
+    const store = resolveStore();
+    const count = await store.incr(key, MONTHLY_QUOTA_TTL_SECONDS);
+    if (count > max) {
+      try {
+        await store.decr(key);
+      } catch (error) {
+        // 購読者を特定できる値（ハッシュ含む）は出さない。
+        console.warn("[kiri-usage] monthly over-limit rollback failed", route, error?.name ?? "Error");
+      }
+      return { allowed: false, used: max, limit: max };
+    }
     return { allowed: true, used: count, limit: max };
   }
 
@@ -202,9 +214,28 @@ export const USER_DAILY_LIMIT_DEFAULT = 60;
 // KIRI_LETTER_USER_MONTHLY_LIMIT での上書きは開発・検証用。本番では設定しない。
 export const LETTER_USER_MONTHLY_LIMIT_DEFAULT = 3;
 
-export function positiveIntEnv(name, fallback) {
-  const value = Number.parseInt(process.env[name] ?? "", 10);
+// 月の手紙の「試み」の上限（Ruling 16）。受け取れた数（3 通）とは別に、AI を呼べるのはひと月に 6 回まで。
+// 規約・サポートの「ひと月に6回まで」と同じ数字。環境変数では変えない。
+export const LETTER_USER_MONTHLY_ATTEMPT_LIMIT = 6;
+
+export function positiveIntEnv(name, fallback, env = process.env) {
+  const value = Number.parseInt(env[name] ?? "", 10);
   return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
+let promisedLimitWarned = false;
+
+// 購入画面・規約で約束した上限（60 通・3 通）を読む（Ruling 24）。
+// 本番・プレビュー（isGuardedDeployEnv）では、約束より小さい値は無視して約束の数字を使う。大きい値はそのまま。
+// 開発では今までどおり小さい値も効く（試験用）。無視したことは isolate ごとに 1 回だけ警告する（値は出さない）。
+export function promisedLimit(name, promised, env = process.env) {
+  const value = positiveIntEnv(name, promised, env);
+  if (value >= promised || !isGuardedDeployEnv(env)) return value;
+  if (!promisedLimitWarned) {
+    promisedLimitWarned = true;
+    console.warn("[kiri-config] user limit below the promised number ignored");
+  }
+  return promised;
 }
 
 export function rateLimitPerMin(route) {

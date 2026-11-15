@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { createRateLimiter, createDailyQuota, createUserDailyQuota, createUserMonthlyQuota, createIpDailyQuota, LETTER_USER_MONTHLY_LIMIT_DEFAULT, clientKeyFromHeaders, ipLimitKey, rateLimitPerMin, IP_DAILY_LIMIT_ANALYZE_DEFAULT } from "../apiGuard";
+import { createRateLimiter, createDailyQuota, createUserDailyQuota, createUserMonthlyQuota, createIpDailyQuota, LETTER_USER_MONTHLY_LIMIT_DEFAULT, LETTER_USER_MONTHLY_ATTEMPT_LIMIT, promisedLimit, USER_DAILY_LIMIT_DEFAULT, clientKeyFromHeaders, ipLimitKey, rateLimitPerMin, IP_DAILY_LIMIT_ANALYZE_DEFAULT } from "../apiGuard";
 import { createMemoryStore } from "../kiriStore";
 
 const T0 = Date.UTC(2026, 6, 28, 3, 0, 0); // 2026-07-28 12:00 JST（分の境界ちょうど）
@@ -289,6 +289,35 @@ describe("createUserMonthlyQuota（月の手紙。D-46 Ruling 7）", () => {
     expect((await quota.consume("u1", T0)).allowed).toBe(false);
   });
 
+  it("断ったお願いは月の数に積まない: 上限 3 で 3 回通し、さらに 3 回断られても、1 回戻せば次は通る（Ruling 17）", async () => {
+    const store = recordingStore();
+    const quota = createUserMonthlyQuota({ route: "letter", limit: 3, store });
+    for (let i = 1; i <= 3; i += 1) expect((await quota.consume("u1", T0)).allowed).toBe(true);
+    for (let i = 0; i < 3; i += 1) expect(await quota.consume("u1", T0)).toEqual({ allowed: false, used: 3, limit: 3 });
+    // 断るたびに、同じキーを decr で戻している
+    expect(store.calls.filter(([, op]) => op === "decr")).toEqual(Array(3).fill(["kiri:cm:letter:u1:2026-07", "decr"]));
+    await quota.refund("u1", T0);
+    expect(await quota.consume("u1", T0)).toEqual({ allowed: true, used: 3, limit: 3 });
+  });
+
+  it("断るときの戻しの失敗は握って警告だけ。ハッシュは出さない（Ruling 17）", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const store = { incr: async () => 9, decr: async () => { throw new Error("boom"); } };
+    const quota = createUserMonthlyQuota({ route: "letter-try", limit: 6, store });
+    expect(await quota.consume("secret-hash", T0)).toEqual({ allowed: false, used: 6, limit: 6 });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.flat().join(" ")).not.toContain("secret-hash");
+    warn.mockRestore();
+  });
+
+  it("試みのカウンターは別のキー kiri:cm:letter-try:{ハッシュ}:{年月} に置く（Ruling 16）", async () => {
+    const store = recordingStore();
+    const quota = createUserMonthlyQuota({ route: "letter-try", limit: LETTER_USER_MONTHLY_ATTEMPT_LIMIT, store });
+    expect(LETTER_USER_MONTHLY_ATTEMPT_LIMIT).toBe(6);
+    expect((await quota.consume("u1", T0)).limit).toBe(6);
+    expect(store.calls[0][0]).toBe("kiri:cm:letter-try:u1:2026-07");
+  });
+
   it("refund はストアの失敗を握り、警告にハッシュを出さない", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const store = { incr: async () => 1, decr: async () => { throw new Error("boom"); } };
@@ -313,7 +342,8 @@ describe("createUserMonthlyQuota（月の手紙。D-46 Ruling 7）", () => {
     expect((await quota.consume("u", beforeJst)).allowed).toBe(true);
     expect((await quota.consume("u", beforeJst)).allowed).toBe(false);
     expect((await quota.consume("u", afterJst)).allowed).toBe(true);
-    expect(store.calls.map(([key]) => key)).toEqual([
+    // 断った 1 回は同じ月のキーで戻す（Ruling 17）。数えたキーだけを見る。
+    expect(store.calls.filter(([, op]) => op !== "decr").map(([key]) => key)).toEqual([
       "kiri:cm:letter:u:2026-07", "kiri:cm:letter:u:2026-07", "kiri:cm:letter:u:2026-08",
     ]);
   });
@@ -340,5 +370,35 @@ describe("createUserMonthlyQuota（月の手紙。D-46 Ruling 7）", () => {
     vi.stubEnv("RATE_LIMIT_LETTER_PER_MIN", "9");
     expect(rateLimitPerMin("letter")).toBe(9);
     vi.unstubAllEnvs();
+  });
+});
+
+describe("promisedLimit（本番では約束より小さい上限を使わない。Ruling 24）", () => {
+  const PROD = { KIRI_DEPLOY_ENV: "production" };
+  it("本番（production・preview）では約束より小さい値を無視し、約束の数字を使う。大きい値はそのまま", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(promisedLimit("KIRI_LETTER_USER_MONTHLY_LIMIT", LETTER_USER_MONTHLY_LIMIT_DEFAULT, { ...PROD, KIRI_LETTER_USER_MONTHLY_LIMIT: "1" })).toBe(3);
+    expect(promisedLimit("KIRI_CHAT_USER_DAILY_LIMIT", USER_DAILY_LIMIT_DEFAULT, { VERCEL_ENV: "preview", KIRI_CHAT_USER_DAILY_LIMIT: "1" })).toBe(60);
+    expect(promisedLimit("KIRI_CHAT_USER_DAILY_LIMIT", USER_DAILY_LIMIT_DEFAULT, { ...PROD, KIRI_CHAT_USER_DAILY_LIMIT: "80" })).toBe(80);
+    expect(promisedLimit("KIRI_CHAT_USER_DAILY_LIMIT", USER_DAILY_LIMIT_DEFAULT, { ...PROD })).toBe(60);
+    warn.mockRestore();
+  });
+
+  it("開発では小さい値も効く", () => {
+    expect(promisedLimit("KIRI_LETTER_USER_MONTHLY_LIMIT", LETTER_USER_MONTHLY_LIMIT_DEFAULT, { KIRI_LETTER_USER_MONTHLY_LIMIT: "1" })).toBe(1);
+    expect(promisedLimit("KIRI_CHAT_USER_DAILY_LIMIT", USER_DAILY_LIMIT_DEFAULT, { KIRI_CHAT_USER_DAILY_LIMIT: "2" })).toBe(2);
+  });
+
+  it("小さい値を無視したことは、isolate ごとに 1 回だけ警告する（値は出さない）", async () => {
+    vi.resetModules();
+    const fresh = await import("../apiGuard");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (let i = 0; i < 3; i += 1) {
+      fresh.promisedLimit("KIRI_LETTER_USER_MONTHLY_LIMIT", 3, { ...PROD, KIRI_LETTER_USER_MONTHLY_LIMIT: "1" });
+      fresh.promisedLimit("KIRI_CHAT_USER_DAILY_LIMIT", 60, { ...PROD, KIRI_CHAT_USER_DAILY_LIMIT: "1" });
+    }
+    const lines = warn.mock.calls.map((args) => args.join(" "));
+    expect(lines).toEqual(["[kiri-config] user limit below the promised number ignored"]);
+    warn.mockRestore();
   });
 });
