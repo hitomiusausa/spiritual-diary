@@ -122,6 +122,8 @@ describe("迷わない導線（05-ux）", () => {
 // 月の手紙の画面（D-46 T5）。送るまでの順番と、Web 本番から消える置き方をソースで固定する。
 describe("月の手紙のカード（D-46 T5）", () => {
   const card = stripComments(read("src/components/LetterCard.jsx"));
+  // 送信・保存はカードの外（letterDelivery.js）に持つ（D-46 Ruling 1・2）。
+  const delivery = stripComments(read("src/lib/letterDelivery.js"));
 
   it("振り返りの中で CHAT_UI_BUILD の内側に置き、未購読かどうかは talkEntitled で渡す", () => {
     expect(diary).toMatch(/\{CHAT_UI_BUILD && \(\s*<LetterCard[\s\S]*?entitled=\{talkEntitled\}/);
@@ -131,31 +133,40 @@ describe("月の手紙のカード（D-46 T5）", () => {
 
   it("確認画面は alertdialog。送る前と確認のあとの両方で同意を確かめる", () => {
     expect(card).toContain('role="alertdialog"');
-    expect(card.match(/hasConsent\(getStorage\(\)\)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(card).toContain("hasConsent(getStorage())");
+    expect(delivery).toContain("hasConsent(storage())");
     expect(card).toContain("LETTER_CONSENT_REVOKED");
+    expect(delivery).toContain("LETTER_CONSENT_REVOKED");
   });
 
   it("送受信はチャットと同じ型（取りやめ・打ち切り・古い応答を採用しない）で、匿名の ID を付ける", () => {
-    expect(card).toContain("createChatRequestSession(");
-    expect(card).toContain("withChatAbort(getAppUserId()");
-    expect(card).toContain("request.current()");
-    expect(card).toContain("apiUrl('/api/letter')");
+    expect(delivery).toContain("createChatRequestSession(");
+    expect(delivery).toContain("withChatAbort(getAppUserId()");
+    expect(delivery).toContain("request.current()");
+    expect(delivery).toContain('apiUrl("/api/letter")');
   });
 
   it("保存の完了は手紙のキーの flush を待ち、失敗を隠さない", () => {
-    expect(card).toContain("flushStorageWrites({ keys: [LETTERS_STORAGE_KEY] })");
+    expect(delivery).toContain("flush({ keys: [LETTERS_STORAGE_KEY] })");
+    expect(delivery).toContain("flush = flushStorageWrites");
     expect(card).toContain("LETTER_SAVE_FAILED");
     expect(card).toContain("保存をもう一度試す");
   });
 
   it("危機の返事は固定の文と相談窓口カード", () => {
-    expect(card).toContain("CRISIS_LETTER_MESSAGE");
+    expect(delivery).toContain("CRISIS_LETTER_MESSAGE");
     expect(card).toContain("<SupportCard compact />");
   });
 
   it("入口カードの 1 行は購読中で、受け取れる月があるときだけ。振り返りをその月で開く", () => {
-    expect(diary).toContain("talkEntitled && letterFeatureOn() ? latestWaitingMonth(history, letters) : null");
+    expect(diary).toContain("entryLetterMonth({ entitled: talkEntitled, support: supportResult, history, letters })");
+    expect(diary).toContain("const supportResult = Boolean(result?.support);");
+    expect(diary).toContain("{!supportResult && <span className=\"kiri-lit-topline\"");
     expect(diary).toContain("openLookbackAt(waitingMonth)");
+  });
+
+  it("「すべて削除」では、送信中の手紙の依頼を取りやめてから消す（R-P2-1）", () => {
+    expect(diary).toMatch(/if \(CHAT_UI_BUILD\) resetLetterDelivery\(\);\s*clearAllRecords\(getStorage\(\)\);/);
   });
 
   it("「すべて削除」の確認は、購入機能のあるビルドで手紙も消えると書く", () => {

@@ -163,6 +163,13 @@ html[data-kiri-large-text] .kiri-dt-section-head {
 html[data-kiri-large-text] .kiri-dt-section-head > h2 {
   white-space: nowrap;
 }
+/* 入口カードの「◯月の手紙を受け取れます」: 大きい文字では左寄せにし、2 行でも 44px 以上を保つ（A1-12） */
+html[data-kiri-large-text] .kiri-dt-letterline {
+  justify-content: flex-start;
+  text-align: left;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
 html[data-kiri-large-text] .kiri-dt-hint-grid {
   grid-template-columns: minmax(0, 1fr);
 }

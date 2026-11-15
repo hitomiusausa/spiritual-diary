@@ -453,9 +453,9 @@ describe("shouldRefreshEntitlement（D-46 Ruling 5）", () => {
     }
   });
 
-  it("チャット欄と手紙のカードは、この関数で出し分ける", () => {
-    for (const file of ["KiriChatPanel.jsx", "LetterCard.jsx"]) {
-      const source = readFileSync(join(process.cwd(), "src/components", file), "utf8");
+  it("チャット欄と手紙の送信（letterDelivery）は、この関数で出し分ける", () => {
+    for (const file of ["src/components/KiriChatPanel.jsx", "src/lib/letterDelivery.js"]) {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
       expect(source).toContain("shouldRefreshEntitlement(");
       expect(source).not.toMatch(/=== ['"]not_entitled['"]\) onNotEntitled/);
     }

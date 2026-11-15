@@ -13,7 +13,8 @@ import LetterCard from '@/components/LetterCard';
 import { CHAT_HISTORY_STORAGE_KEY, loadChatHistory } from '@/lib/chatHistory';
 import { clearAllRecords, hasAnyRecords, keepsDraftAfterDeleteAll } from '@/lib/deleteAll';
 import { LETTERS_STORAGE_KEY, loadLetters } from '@/lib/letterStore';
-import { latestWaitingMonth, letterFeatureOn, letterWaitingLine } from '@/lib/kiriLetter';
+import { entryLetterMonth, letterWaitingLine } from '@/lib/kiriLetter';
+import { resetLetterDelivery } from '@/lib/letterDelivery';
 import {
   APPLE_SUBSCRIPTIONS_URL,
   configurePurchases,
@@ -1379,6 +1380,8 @@ export default function SpiritualDiary() {
     setDeleteFailed(false);
     try {
       if (all) {
+        // 送信中の手紙の依頼を取りやめ、保存できなかった手紙も捨てる（削除のあとに手紙が書き込まれないように。R-P2-1）。
+        if (CHAT_UI_BUILD) resetLetterDelivery();
         clearAllRecords(getStorage());
         reloadLetters();
         setShowChat(false);
@@ -2542,10 +2545,14 @@ export default function SpiritualDiary() {
                   });
                   // 購読中だけ data-kiri-lit（金の縁・上辺の光の線・アバターの輪・小見出しの点）。未購読は今の見た目のまま（D-46 Ruling 12）。
                   // 購読中で、受け取れる月の手紙があれば 1 行（押すと振り返りがその月で開く。D-46 4-2）。
-                  const waitingMonth = talkEntitled && letterFeatureOn() ? latestWaitingMonth(history, letters) : null;
+                  // 寄り添いの結果画面（result.support）では、手紙の 1 行も灯りの飾りも出さない。書き出しの問いを
+                  // history[0].result.support で止めるのと同じ規律にそろえる（R-P2-2）。入口カード自体の出し方は前のまま。
+                  const supportResult = Boolean(result?.support);
+                  const waitingMonth = entryLetterMonth({ entitled: talkEntitled, support: supportResult, history, letters });
+                  const waitingLine = waitingMonth ? letterWaitingLine(waitingMonth) : '';
                   return (
-                    <div data-kiri-lit={talkLitAttr(talkEntitled)} className="kiri-card-strong kiri-lit-card relative rounded-xl p-4">
-                      <span className="kiri-lit-topline" aria-hidden="true" />
+                    <div data-kiri-lit={talkLitAttr(talkEntitled && !supportResult)} className="kiri-card-strong kiri-lit-card relative rounded-xl p-4">
+                      {!supportResult && <span className="kiri-lit-topline" aria-hidden="true" />}
                       <div className="flex items-center gap-3 mb-3">
                         <Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="kiri-lit-avatar w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" />
                         <div className="min-w-0">
@@ -2567,11 +2574,17 @@ export default function SpiritualDiary() {
                         <button
                           type="button"
                           onClick={(event) => { event.currentTarget.focus(); openLookbackAt(waitingMonth); }}
-                          className="mt-2 w-full min-h-11 flex items-center justify-center gap-1.5 rounded-full px-4 text-sm text-kiri-gold hover:bg-kiri-gold/10 transition-colors"
+                          className="kiri-dt-letterline mt-2 w-full min-h-11 flex items-center justify-center gap-1.5 rounded-full px-4 text-sm text-kiri-gold hover:bg-kiri-gold/10 transition-colors"
                         >
                           <Mail className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                          {letterWaitingLine(waitingMonth)}
-                          <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          {/* 矢印は文の最後の字に付ける（文は折り返してよいが、矢印だけ次の行へ離さない。A1-12） */}
+                          <span className="min-w-0">
+                            {waitingLine.slice(0, -1)}
+                            <span className="whitespace-nowrap">
+                              {waitingLine.slice(-1)}
+                              <ChevronRight className="inline-block w-4 h-4 align-[-0.2em]" aria-hidden="true" />
+                            </span>
+                          </span>
                         </button>
                       )}
                       {card.showReadLog && (

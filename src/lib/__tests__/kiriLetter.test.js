@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  LETTER_CARD_TITLE, LETTER_CONFIRM_ACCEPT, LETTER_CONFIRM_BODY, LETTER_CONFIRM_DECLINE, LETTER_CONFIRM_NOTE,
-  LETTER_CONSENT_REVOKED, LETTER_FEATURE, LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CANCEL,
-  buildLetterDigest, findLetter, latestWaitingMonth, letterConfirmTitle, letterCurrentMonthNote,
+  LETTER_CARD_TITLE, LETTER_CONFIRM_ACCEPT, LETTER_CONFIRM_DECLINE,
+  LETTER_CONSENT_REVOKED, LETTER_FEATURE, LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CLOSE_NOTE,
+  letterConfirmParagraphs, letterConfirmNote, letterTooFewNote,
+  buildLetterDigest, entryLetterMonth, findLetter, latestWaitingMonth, letterConfirmTitle, letterCurrentMonthNote,
   letterEligibility, letterErrorMessage, letterFeatureOn, letterMonthKey, letterReceiveLabel, letterTitle,
   letterWaitingLine, parseLetterMonth, letterCardView, letterMonthlyLimit, letterOutcome, letterRequestBody,
 } from "@/lib/kiriLetter";
@@ -214,8 +215,8 @@ describe("letterEligibility・latestWaitingMonth", () => {
 describe("文言", () => {
   const FORBIDDEN = /暗号化|パスワード|占い|無制限|パターン分析|開発プレビュー|StoreKit|プレミアム|運勢|吉凶/;
   const all = [
-    LETTER_CARD_TITLE, LETTER_CONFIRM_ACCEPT, LETTER_CONFIRM_BODY, LETTER_CONFIRM_DECLINE, LETTER_CONFIRM_NOTE,
-    LETTER_CONSENT_REVOKED, LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CANCEL,
+    LETTER_CARD_TITLE, LETTER_CONFIRM_ACCEPT, ...letterConfirmParagraphs(), LETTER_CONFIRM_DECLINE, letterConfirmNote(),
+    LETTER_CONSENT_REVOKED, LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CLOSE_NOTE, letterTooFewNote(),
     letterReceiveLabel(OCT), letterCurrentMonthNote(OCT), letterTitle(OCT), letterConfirmTitle(OCT), letterWaitingLine(OCT),
     ...["not_entitled", "user_monthly_limit", "daily_limit", "chat_unavailable", "x"].map(letterErrorMessage),
   ];
@@ -226,10 +227,30 @@ describe("文言", () => {
     expect(letterCurrentMonthNote({ year: 2026, month: 11 })).toBe("11月の手紙は、月が明けたら受け取れます。");
     expect(letterTitle(OCT)).toBe("10月の手紙");
     expect(letterConfirmTitle(OCT)).toBe("10月の手紙をお願いしますか？");
-    expect(LETTER_CONFIRM_BODY).toContain("Anthropic社のAI（Claude）");
-    expect(LETTER_CONFIRM_BODY).toContain("寄り添いの案内が出た日の記録は送りません");
-    expect(LETTER_CONFIRM_BODY).toContain("運営者のサーバーには保存しません");
-    expect(LETTER_CONFIRM_NOTE).toContain("ひと月に3通まで");
+    const body = letterConfirmParagraphs().join("");
+    expect(letterConfirmParagraphs()).toHaveLength(3);
+    expect(body).toContain("Anthropic社のAI（Claude）");
+    expect(body).toContain("くうが株式会社のサーバーを経由して");
+    expect(body).toContain("寄り添いの案内が出た日と、つらい気持ちを表す言葉のある日の記録は送りません");
+    expect(body).toContain("運営者のサーバーには保存しません");
+    expect(body).toContain("通常30日以内に削除");
+    expect(body).toContain("最大20日分");
+    expect(letterConfirmNote()).toBe("手紙は、1つの月に1通です。お願いできるのは、ひと月に3通まで。受け取った手紙は、この端末に残ります。");
+    expect(LETTER_WRITING_CLOSE_NOTE).toBe("画面を閉じても、届いたら残しておくね。");
+    expect(LETTER_SAVE_FAILED).toContain("アプリを閉じる前に");
+    expect(letterTooFewNote()).toBe("記録が3日以上ある月に、手紙を書けるよ。");
+  });
+
+  it("確認画面の文は、抜き書きの項目と一致する（項目が増えたら落ちる。S-P1-3）", () => {
+    const digest = buildLetterDigest(octDays(3), { ...OCT, nickname: "うさ" });
+    // 抜き書きの項目 → 確認画面で知らせる語。項目を足したら、ここと letterConfirmParagraphs を両方直す。
+    const DIGEST_FIELDS = { month: "この月の記録", nickname: "ニックネーム", dayCount: "書いた日数", topMoods: "よく選んだ気分の数", days: "日ごとの" };
+    const DAY_FIELDS = { day: "日ごとの", mood: "気分", event: "出来事", intuition: "直感", kiriLine: "Kiriのひとこと" };
+    expect(Object.keys(digest).sort()).toEqual(Object.keys(DIGEST_FIELDS).sort());
+    expect(Object.keys(digest.days[0]).sort()).toEqual(Object.keys(DAY_FIELDS).sort());
+    expect(Object.keys(digest.topMoods[0]).sort()).toEqual(["count", "label"]);
+    const body = letterConfirmParagraphs().join("");
+    for (const word of [...Object.values(DIGEST_FIELDS), ...Object.values(DAY_FIELDS)]) expect(body).toContain(word);
   });
 
   it("エラーコードごとに Kiri の口調で出し分け、知らないコードは「そのほか」", () => {
@@ -280,13 +301,32 @@ describe("letterCardView（振り返りの手紙のカード）", () => {
       .toEqual({ mode: "available", title: "Kiriからの手紙", buttonLabel: "10月の手紙を受け取る" });
     expect(letterCardView({ history: [], letters: [], month: { year: 2026, month: 11 }, entitled: true, now: NOW }))
       .toEqual({ mode: "current", note: "11月の手紙は、月が明けたら受け取れます。" });
-    expect(letterCardView({ history: octDays(2), letters: [], month: OCT, entitled: true, now: NOW })).toBeNull();
     expect(letterCardView({ history: [], letters: [], month: { year: 2026, month: 12 }, entitled: true, now: NOW })).toBeNull();
+  });
+
+  it("購読中で、記録が 1〜2 日の過ぎた月には「記録が3日以上ある月に…」の 1 行（A1-05）。未購読・記録 0 日には出さない", () => {
+    const note = { mode: "too_few", note: "記録が3日以上ある月に、手紙を書けるよ。" };
+    expect(letterCardView({ history: octDays(2), letters: [], month: OCT, entitled: true, now: NOW })).toEqual(note);
+    expect(letterCardView({ history: octDays(1), letters: [], month: OCT, entitled: true, now: NOW })).toEqual(note);
+    expect(letterCardView({ history: octDays(2), letters: [], month: OCT, entitled: false, now: NOW })).toBeNull();
+    expect(letterCardView({ history: [], letters: [], month: OCT, entitled: true, now: NOW })).toBeNull();
+    // 寄り添いの日だけの月（手紙に使える日が 0 日）にも出さない。
+    const supportOnly = octDays(2).map((record) => ({ ...record, result: { support: true } }));
+    expect(letterCardView({ history: supportOnly, letters: [], month: OCT, entitled: true, now: NOW })).toBeNull();
   });
 
   it("切り替えが off なら何も出さない", () => {
     expect(letterCardView({ history: octDays(3), letters, month: OCT, entitled: true, now: NOW, feature: "off" })).toBeNull();
     expect(letterCardView({ history: octDays(3), letters: [], month: OCT, entitled: true, now: NOW, feature: "off" })).toBeNull();
+  });
+});
+
+describe("entryLetterMonth（入口カードの手紙の 1 行。R-P2-2）", () => {
+  it("購読中で受け取れる月があれば、その月。寄り添いの結果画面・未購読・off では出さない", () => {
+    expect(entryLetterMonth({ entitled: true, support: false, history: octDays(3), letters: [], now: NOW })).toEqual(OCT);
+    expect(entryLetterMonth({ entitled: true, support: true, history: octDays(3), letters: [], now: NOW })).toBeNull();
+    expect(entryLetterMonth({ entitled: false, support: false, history: octDays(3), letters: [], now: NOW })).toBeNull();
+    expect(entryLetterMonth({ entitled: true, support: false, history: octDays(3), letters: [], now: NOW, feature: "off" })).toBeNull();
   });
 });
 
@@ -312,6 +352,6 @@ describe("letterRequestBody・letterOutcome（/api/letter とのやりとり）"
 describe("ひと月の上限の数字", () => {
   it("画面の数字はサーバーの LETTER_USER_MONTHLY_LIMIT_DEFAULT と同じ", () => {
     expect(letterMonthlyLimit()).toBe(LETTER_USER_MONTHLY_LIMIT_DEFAULT);
-    expect(LETTER_CONFIRM_NOTE).toContain(`ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで`);
+    expect(letterConfirmNote()).toContain(`ひと月に${LETTER_USER_MONTHLY_LIMIT_DEFAULT}通まで`);
   });
 });

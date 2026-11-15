@@ -1,0 +1,141 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { createLetterDelivery } from "@/lib/letterDelivery";
+import { createMemoryStorage } from "@/lib/storage";
+import { recordConsent } from "@/lib/consent";
+import { LETTERS_STORAGE_KEY, loadLetters } from "@/lib/letterStore";
+import { clearAllRecords } from "@/lib/deleteAll";
+import { LETTER_CONSENT_REVOKED } from "@/lib/kiriLetter";
+
+// 端末の地域の暦で数えるので、テストの日時も端末の地域の時刻で作る。
+const at = (day) => new Date(2026, 9, day, 12).toISOString();
+const history = [1, 2, 3].map((day) => ({ id: `r${day}`, createdAt: at(day), entry: { emoji: "😌", event: `出来事${day}`, intuition: "風" }, result: {} }));
+const OCT = { year: 2026, month: 10 };
+const LETTER = "霧の谷では、朝の白さが少しずつ長くなってきました。";
+
+function deferred() {
+  let resolve;
+  const promise = new Promise((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
+function setup({ flush = async () => {}, response } = {}) {
+  const storage = createMemoryStorage();
+  recordConsent(storage);
+  const gate = deferred();
+  const fetchImpl = vi.fn(async () => {
+    await gate.promise;
+    return response ?? new Response(JSON.stringify({ success: true, letter: LETTER, quota: { used: 1, limit: 3 } }));
+  });
+  const delivery = createLetterDelivery({ storage: () => storage, flush, retryWrites: async () => {}, fetchImpl, timeoutMs: 60_000 });
+  return { storage, delivery, fetchImpl, release: () => gate.resolve() };
+}
+
+describe("letterDelivery（手紙の送信をカードの寿命から切り離す。D-46 Ruling 1・2）", () => {
+  it("カードが消えても（購読する人がいなくても）、届いた手紙は保存まで進む", async () => {
+    const { storage, delivery, release } = setup();
+    const unsubscribe = delivery.subscribe(() => {});
+    const sending = delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().sendingKey).toBe("2026-10");
+    unsubscribe(); // カードを閉じた
+    release();
+    await sending;
+    expect(loadLetters(storage).map((letter) => letter.month)).toEqual(["2026-10"]);
+    expect(delivery.getSnapshot().sendingKey).toBeNull();
+    expect(delivery.getSnapshot().savedCount).toBe(1);
+  });
+
+  it("開き直すと、送信中の表示が続いている（状態は入れ物の中）", async () => {
+    const { delivery, release } = setup();
+    const sending = delivery.send({ target: OCT, history });
+    // 新しいカードは同じ入れ物を読む
+    expect(delivery.getSnapshot().sendingKey).toBe("2026-10");
+    const listener = vi.fn();
+    delivery.subscribe(listener);
+    release();
+    await sending;
+    expect(listener).toHaveBeenCalled();
+    expect(delivery.getSnapshot().sendingKey).toBeNull();
+  });
+
+  it("保存に失敗した手紙は入れ物に残り、開き直しても見える。もう一度試すと保存できる", async () => {
+    let fail = true;
+    const { storage, delivery, release } = setup({ flush: async () => { if (fail) throw new Error("write failed"); } });
+    release();
+    await delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().unsaved).toEqual({ month: "2026-10", content: LETTER });
+    fail = false;
+    await delivery.retrySave();
+    expect(delivery.getSnapshot().unsaved).toBeNull();
+    expect(loadLetters(storage)).toHaveLength(1);
+  });
+
+  it("同じ時に 2 通目は送らない（送信中のキーで止める）", async () => {
+    const { delivery, fetchImpl, release } = setup();
+    const first = delivery.send({ target: OCT, history });
+    await delivery.send({ target: OCT, history });
+    release();
+    await first;
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("「すべて削除」（reset）のあとに、送信中だった手紙が書き込まれない", async () => {
+    const { storage, delivery, release } = setup();
+    const sending = delivery.send({ target: OCT, history });
+    await Promise.resolve();
+    delivery.reset();
+    clearAllRecords(storage);
+    release();
+    await sending;
+    expect(storage.getItem(LETTERS_STORAGE_KEY)).toBeNull();
+    expect(delivery.getSnapshot()).toMatchObject({ sendingKey: null, notice: null, unsaved: null });
+  });
+
+  it("「すべて削除」で、保存できなかった手紙も捨てる", async () => {
+    const { delivery, release } = setup({ flush: async () => { throw new Error("write failed"); } });
+    release();
+    await delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().unsaved).not.toBeNull();
+    delivery.reset();
+    expect(delivery.getSnapshot().unsaved).toBeNull();
+  });
+
+  it("not_entitled のときだけ購読状態の取り直しを呼ぶ。chat_unavailable では呼ばない", async () => {
+    for (const [code, calls] of [["not_entitled", 1], ["chat_unavailable", 0]]) {
+      const { delivery, release } = setup({ response: new Response(JSON.stringify({ success: false, code }), { status: code === "not_entitled" ? 403 : 503 }) });
+      const onNotEntitled = vi.fn();
+      release();
+      await delivery.send({ target: OCT, history, onNotEntitled });
+      expect(onNotEntitled).toHaveBeenCalledTimes(calls);
+      expect(delivery.getSnapshot().notice?.kind).toBe("error");
+    }
+  });
+
+  it("同意が取り消されていたら送らない", async () => {
+    const storage = createMemoryStorage();
+    const fetchImpl = vi.fn();
+    const delivery = createLetterDelivery({ storage: () => storage, fetchImpl });
+    await delivery.send({ target: OCT, history });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(delivery.getSnapshot().notice).toEqual({ key: "2026-10", kind: "consent", text: LETTER_CONSENT_REVOKED });
+  });
+});
+
+describe("LetterCard と letterDelivery の置き方", () => {
+  const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  const card = strip(readFileSync(join(process.cwd(), "src/components/LetterCard.jsx"), "utf8"));
+  const delivery = strip(readFileSync(join(process.cwd(), "src/lib/letterDelivery.js"), "utf8"));
+
+  it("カードは useSyncExternalStore で入れ物を読み、アンマウントで取りやめない。取りやめのボタンは無い", () => {
+    expect(card).toContain("useSyncExternalStore(delivery.subscribe");
+    expect(card).not.toContain("requests.cancel()");
+    expect(card).not.toContain("LETTER_WRITING_CANCEL");
+    expect(card).toContain("LETTER_WRITING_CLOSE_NOTE");
+  });
+
+  it("Web の本番バンドルから消えるよう、モジュール直下は関数と null だけ", () => {
+    const topLevel = delivery.split("\n").filter((line) => /^(export )?(const|let|var) /.test(line));
+    for (const line of topLevel) expect(line).toMatch(/^let \w+ = null;$/);
+  });
+});
