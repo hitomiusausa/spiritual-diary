@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WEB_BUNDLE_FORBIDDEN, findPurchaseUiInWebBundle } from "../lib/webBundle.mjs";
-import { KIRI_TALK_NAME, kiriTalkPromises } from "../../src/lib/kiriTalk.js";
+import { KIRI_TALK_NAME, kiriTalkPromises, welcomeView } from "../../src/lib/kiriTalk.js";
 
 let dir;
 beforeEach(() => {
@@ -16,6 +16,11 @@ describe("Web の本番バンドルに購入まわりが無いこと（F-B6）",
   it("禁止文字列は購入画面・入口・RevenueCat の目印を含む", () => {
     expect(WEB_BUNDLE_FORBIDDEN).toEqual(expect.arrayContaining([KIRI_TALK_NAME, "1日60通", "購入を復元", "kiri-iap-mock", "checkTrialOrIntroductoryPriceEligibility"]));
     expect(kiriTalkPromises()[0].title).toContain("1日60通");
+  });
+
+  it("購入直後の歓迎の見出しも目印に入っている（D-46 Ruling 16）", () => {
+    expect(WEB_BUNDLE_FORBIDDEN).toContain("灯りがともりました");
+    expect(welcomeView({ entitled: true }).title).toBe("灯りがともりました");
   });
 
   it("きれいなバンドルは問題なし", () => {

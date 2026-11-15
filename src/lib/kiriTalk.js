@@ -130,6 +130,40 @@ export function talkSettingsView({ entitled, willRenew, expiresAt, isTrial } = {
   };
 }
 
+// 購読中の見た目（D-46 設計書 3 章・Ruling 12）。案の名前はここ 1 か所。案A「ともしび」＝金の細い光の輪と線。
+// 見た目の実体は globals.css の「購読中の見た目」のブロック。案を替えるときは、この文字列とそのブロックを差し替える。
+export const TALK_LOOK = "tomoshibi";
+
+// 購読中だけ各面のいちばん外の要素に付ける data-kiri-lit の値。未購読は undefined（属性を付けない＝今の見た目のまま）。
+export function talkLitAttr(entitled) {
+  return entitled ? TALK_LOOK : undefined;
+}
+
+// 購読の状態を文字でも伝える（色と光だけに頼らない）。未購読は null。
+export function talkStatusLabel(talk) {
+  if (!talk?.entitled) return null;
+  return talk.isTrial ? "無料期間中" : "利用中";
+}
+
+// 購入・復元の直後、チャット欄の最初に 1 回だけ出す歓迎（D-46 4-4・Ruling 13。保存しない）。未購読は null。
+// 日付が取れないときは日付の文を出さない（うその日付を作らない）。自動更新が止まっている購読（解約後の復元）には
+// 「更新されます」と書かない。
+export function welcomeView(talk) {
+  if (!talk?.entitled) return null;
+  const date = formatRenewalDate(talk.expiresAt);
+  let note = null;
+  if (date && talk.isTrial) {
+    note = talk.willRenew ? `無料期間は${date}まで。そのあとは月額で自動更新されます。${CANCEL_NOTE}` : `無料期間は${date}までです。`;
+  } else if (date) {
+    note = talk.willRenew ? `次の更新は${date}です。${CANCEL_NOTE}` : `${date}まで使えます。`;
+  }
+  return {
+    title: "灯りがともりました",
+    voice: "……来てくれたんだね。霧の谷の灯りを、ひとつともしておいたよ。答えを急がなくていいから、気になったことを、ここに置いていって。",
+    note,
+  };
+}
+
 // 購入・復元の直後の状態（F-B8）。読み直し（getEntitlementState）が失敗すると「権利なし」に見えるので、
 // 購入・復元が権利を返していればその結果（outcome.state）から作り、読み直しで上書きしない。
 export function talkStateAfterPurchase(fresh, outcome) {

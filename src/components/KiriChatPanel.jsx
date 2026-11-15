@@ -1,8 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, X, Trash2 } from 'lucide-react';
-import { KIRI_TALK_AI_GENERATED_NOTE, KIRI_TALK_READ_ONLY_NOTE, KIRI_TALK_START_LABEL, PURCHASE_REFLECTION_NOTICE, chatErrorMessage } from '@/lib/kiriTalk';
+import { KIRI_TALK_AI_GENERATED_NOTE, KIRI_TALK_READ_ONLY_NOTE, KIRI_TALK_START_LABEL, PURCHASE_REFLECTION_NOTICE, TALK_LOOK, chatErrorMessage } from '@/lib/kiriTalk';
 import { clearChatHistory, loadChatHistory, saveChatHistory } from '@/lib/chatHistory';
 import SupportCard from '@/components/SupportCard';
 import { apiUrl } from '@/lib/apiUrl';
@@ -15,7 +16,8 @@ import { createChatRequestSession, withChatAbort, chatRequestBody } from '@/lib/
 
 const CONSENT_REQUIRED_MESSAGE = '……ここで話した言葉は、Anthropic社のAI（Claude）に送られるの。いまは送信への同意が取り消されているから、届けられないみたい。「Kiriに読み解いてもらう」を押したときの確認画面で同意すると、また話せるよ。';
 
-export default function KiriChatPanel({ userProfile, entry, result, onClose, readOnly = false, onOpenPaywall, getAppUserId, onNotEntitled, purchasePending = false, onChatSuccess }) {
+// welcome: 購入・復元の直後だけ渡す歓迎（kiriTalk.js の welcomeView の結果）。会話の一覧の上に出すだけで、会話ログには保存しない（D-46 Ruling 13）。
+export default function KiriChatPanel({ userProfile, entry, result, onClose, readOnly = false, onOpenPaywall, getAppUserId, onNotEntitled, purchasePending = false, onChatSuccess, welcome = null }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -150,8 +152,19 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0" style={{ minHeight: 'min(12rem, 25dvh)' }}>
+          {welcome && !readOnly && (
+            <section data-kiri-lit={TALK_LOOK} aria-labelledby="kiri-chat-welcome-title" className="kiri-lit-card kiri-rise relative overflow-hidden rounded-2xl border border-kiri-gold/25 bg-white/[0.03] px-4 pt-5 pb-4 text-center">
+              <span className="kiri-lit-topline" aria-hidden="true" />
+              <span className="kiri-lit-orb left-1/2 top-2 w-28 h-28 -translate-x-1/2" aria-hidden="true" />
+              <Image src="/kiri-avatar-144.png" alt="" width={56} height={56} className="kiri-lit-avatar relative mx-auto w-14 h-14 rounded-full border border-kiri-gold/25 object-cover" />
+              <h3 id="kiri-chat-welcome-title" className="relative font-display text-base tracking-wider text-kiri-gold mt-3">{welcome.title}</h3>
+              <p className="kiri-voice relative text-sm text-kiri-fog mt-2">{welcome.voice}</p>
+              {welcome.note && <p className="relative text-xs leading-relaxed text-kiri-lilac-ink mt-3">{welcome.note}</p>}
+            </section>
+          )}
           <p className="text-xs text-kiri-lilac-ink leading-relaxed">{KIRI_TALK_AI_GENERATED_NOTE}</p>
-          {messages.length === 0 && (
+          {/* 歓迎が出ているときは、同じ誘いの言葉を重ねない */}
+          {messages.length === 0 && !(welcome && !readOnly) && (
             <p className="text-sm text-kiri-fog leading-relaxed">
               {readOnly ? 'まだ会話はありません。' : '今日のメッセージで、もう少し聞きたいところがあれば話して。ここでは答えを急がなくていいよ。'}
             </p>

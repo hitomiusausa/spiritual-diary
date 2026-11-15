@@ -16,6 +16,10 @@ import {
   restoreNotice,
   talkSettingsView,
   talkStateAfterPurchase,
+  TALK_LOOK,
+  talkLitAttr,
+  talkStatusLabel,
+  welcomeView,
 } from "@/lib/kiriTalk";
 
 const eligible = { priceString: "¥480", productId: "p", trial: { eligible: true, periodLabel: "1週間" } };
@@ -199,6 +203,60 @@ describe("talkStateAfterPurchase（購入・復元の直後の状態。F-B8）",
   });
 });
 
+describe("購読中の見た目（案A ともしび・D-46 Ruling 12）", () => {
+  it("案の名前は TALK_LOOK の1か所", () => {
+    expect(TALK_LOOK).toBe("tomoshibi");
+  });
+  it("talkLitAttr: 購読中だけ data-kiri-lit の値を返す（未購読は属性を付けない）", () => {
+    expect(talkLitAttr(true)).toBe("tomoshibi");
+    expect(talkLitAttr(false)).toBeUndefined();
+    expect(talkLitAttr(undefined)).toBeUndefined();
+  });
+  it("talkStatusLabel: 状態を文字でも伝える（色と光だけに頼らない）", () => {
+    expect(talkStatusLabel({ entitled: true, isTrial: true })).toBe("無料期間中");
+    expect(talkStatusLabel({ entitled: true, isTrial: false })).toBe("利用中");
+    expect(talkStatusLabel({ entitled: false })).toBeNull();
+    expect(talkStatusLabel(null)).toBeNull();
+  });
+});
+
+describe("welcomeView（購入・復元の直後の歓迎。D-46 4-4・Ruling 13）", () => {
+  const expiresAt = "2026-11-16T20:00:00Z"; // 日本時間 11月17日
+  const voice = "……来てくれたんだね。霧の谷の灯りを、ひとつともしておいたよ。答えを急がなくていいから、気になったことを、ここに置いていって。";
+
+  it("トライアル: 無料期間の終わりと自動更新・解約の方法", () => {
+    expect(welcomeView({ entitled: true, isTrial: true, willRenew: true, expiresAt })).toEqual({
+      title: "灯りがともりました",
+      voice,
+      note: "無料期間は11月17日まで。そのあとは月額で自動更新されます。解約は iPhone の「設定」からいつでもできます。",
+    });
+  });
+
+  it("通常: 次の更新日と解約の方法", () => {
+    expect(welcomeView({ entitled: true, isTrial: false, willRenew: true, expiresAt })).toEqual({
+      title: "灯りがともりました",
+      voice,
+      note: "次の更新は11月17日です。解約は iPhone の「設定」からいつでもできます。",
+    });
+  });
+
+  it("日付が取れないときは日付の文を出さない（うその日付を作らない）", () => {
+    expect(welcomeView({ entitled: true, isTrial: true, willRenew: true, expiresAt: null })).toEqual({ title: "灯りがともりました", voice, note: null });
+    expect(welcomeView({ entitled: true, isTrial: false, willRenew: true, expiresAt: "x" }).note).toBeNull();
+  });
+
+  it("自動更新が止まっている（解約済みの購読を復元した）ときは「更新」と書かない", () => {
+    expect(welcomeView({ entitled: true, isTrial: false, willRenew: false, expiresAt }).note).toBe("11月17日まで使えます。");
+    expect(welcomeView({ entitled: true, isTrial: true, willRenew: false, expiresAt }).note).toBe("無料期間は11月17日までです。");
+  });
+
+  it("未購読は null（出さない）", () => {
+    expect(welcomeView({ entitled: false, expiresAt })).toBeNull();
+    expect(welcomeView(null)).toBeNull();
+    expect(welcomeView(undefined)).toBeNull();
+  });
+});
+
 describe("読むだけの欄（F-B12）", () => {
   it("案内とボタン", () => {
     expect(KIRI_TALK_READ_ONLY_NOTE).toBe("これまでの会話は、いつでも読めます。続きを話すなら『Kiriと話す』で。");
@@ -223,6 +281,13 @@ describe("文言の規律", () => {
       ...[{ error: "not_reflected" }, { error: "already_purchased" }, { error: "pending" }, {}].map(purchaseNotice),
       ...kiriTalkPromises().flatMap((p) => [p.title, p.detail]),
       ...[undefined, null, eligible, ineligible, noTrial].flatMap((o) => Object.values(paywallView(o)).filter((v) => typeof v === "string")),
+      ...[
+        { entitled: true, isTrial: true, willRenew: true, expiresAt: "2026-11-16T20:00:00Z" },
+        { entitled: true, isTrial: false, willRenew: true, expiresAt: "2026-11-16T20:00:00Z" },
+        { entitled: true, isTrial: false, willRenew: false, expiresAt: "2026-11-16T20:00:00Z" },
+        { entitled: true, isTrial: true, willRenew: false, expiresAt: "2026-11-16T20:00:00Z" },
+        { entitled: true, expiresAt: null },
+      ].flatMap((talk) => [...Object.values(welcomeView(talk)).filter((v) => typeof v === "string"), talkStatusLabel(talk)]),
     ];
     for (const text of views) expect(text).not.toMatch(FORBIDDEN);
   });

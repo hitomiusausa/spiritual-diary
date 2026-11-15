@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { BookOpen, MessageCircle, RotateCw, X } from 'lucide-react';
 import ModalFrame from '@/components/ModalFrame';
-import { KIRI_TALK_AI_NOTICE, KIRI_TALK_NAME, kiriTalkPromises, paywallView } from '@/lib/kiriTalk';
+import { KIRI_TALK_AI_NOTICE, KIRI_TALK_NAME, TALK_LOOK, kiriTalkPromises, paywallView, talkLitAttr } from '@/lib/kiriTalk';
 
 // 購入画面「Kiriと話す」（D-30 案A: 結果画面の上に下から出るシート）。
 // 上から: アバター → 商品名と「月額の自動更新サブスクリプション」→ 約束2つ → 価格の箱（月額をいちばん大きく）→ ボタン →
@@ -13,14 +13,14 @@ import { KIRI_TALK_AI_NOTICE, KIRI_TALK_NAME, kiriTalkPromises, paywallView } fr
 // 価格は StoreKit の文字列（offering.priceString）。ここに数字を書かない。
 // offering: undefined（読み込み中）／null（取れなかった）／{ priceString, productId, trial }
 // onPurchase / onRestore: Promise<string | null>（画面に出す案内。null なら何も出さない）を返す。
+// 見た目（D-46 案A「ともしび」）: 上辺に金の細い光の線、アバターに「ともる前の輪」。購読中に開いたときは輪がともる。
+// 実体は globals.css の「購読中の見た目」のブロック（data-kiri-look / data-kiri-lit）。
 const PROMISE_ICONS = [MessageCircle, BookOpen];
 
 export default function PaywallSheet({ open, offering, entitled = false, onPurchase, onRestore, onRetry, onManage, onClose }) {
   const [busy, setBusy] = useState(null); // null | 'purchase' | 'restore'
   const [notice, setNotice] = useState(null);
   const busyRef = useRef(busy);
-
-
 
   if (!open) return null;
 
@@ -48,8 +48,11 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
     <ModalFrame aria-modal="true" className="fixed inset-0 z-[60] flex items-end justify-center" onClose={close} initialFocus="[data-kiri-paywall-close]" aria-labelledby="kiri-paywall-title" aria-describedby="kiri-paywall-kind">
       <div className="absolute inset-0 bg-black/60" onClick={close} aria-hidden="true" />
       <div
+        data-kiri-look={TALK_LOOK}
+        data-kiri-lit={talkLitAttr(entitled)}
         className="kiri-paywall-sheet kiri-rise relative w-full max-w-md max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-kiri-gold/25 px-6 pt-2.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]"
       >
+        <span className="kiri-lit-topline" aria-hidden="true" />
         <div className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-kiri-fog/30" aria-hidden="true" />
         <button
           data-kiri-paywall-close
@@ -62,7 +65,7 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
         </button>
 
         <div className="flex flex-col items-center text-center mt-1.5">
-          <Image src="/kiri-avatar-144.png" alt="" width={72} height={72} className="w-[4.5rem] h-[4.5rem] rounded-full border border-kiri-gold/25 object-cover" />
+          <Image src="/kiri-avatar-144.png" alt="" width={72} height={72} className="kiri-lit-avatar w-[4.5rem] h-[4.5rem] rounded-full border border-kiri-gold/25 object-cover" />
           <h2 id="kiri-paywall-title" className="font-display text-[1.375rem] tracking-wider text-kiri-text mt-3">{KIRI_TALK_NAME}</h2>
           <p id="kiri-paywall-kind" className="text-[0.8125rem] text-kiri-lilac-ink mt-1">月額の自動更新サブスクリプション</p>
         </div>

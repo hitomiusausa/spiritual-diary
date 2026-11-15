@@ -13,6 +13,8 @@ export const WEB_BUNDLE_FORBIDDEN = [
   "Kiriに続けて聞く",
   "解約したあとも",
   "kiri-iap-mock",
+  // 購入直後の歓迎の見出し（D-46 Ruling 16）
+  "灯りがともりました",
   // @revenuecat/purchases-capacitor（動的 import のチャンク）の目印
   "checkTrialOrIntroductoryPriceEligibility",
 ];

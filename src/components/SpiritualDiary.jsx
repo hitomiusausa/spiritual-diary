@@ -22,7 +22,7 @@ import {
   purchaseChat,
   restorePurchases,
 } from '@/lib/purchases';
-import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkSettingsView, talkStateAfterPurchase } from '@/lib/kiriTalk';
+import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkSettingsView, talkStateAfterPurchase, welcomeView } from '@/lib/kiriTalk';
 import SupportCard from '@/components/SupportCard';
 import { entryNeedsSupport } from '@/lib/kiriSafety';
 import { apiUrl } from '@/lib/apiUrl';
@@ -364,6 +364,8 @@ export default function SpiritualDiary() {
   const analysisController = useRef(null);
   const analysisTimers = useRef([]);
   const [purchasePending, setPurchasePending] = useState(false);
+  // 購入・復元の直後に、チャット欄の最初に 1 回だけ出す歓迎（D-46 Ruling 13）。チャット欄を閉じたら消す。保存しない。
+  const [talkWelcome, setTalkWelcome] = useState(false);
   const importInputRef = useRef(null);
 
   // アプリのロック（iOS のみ。D-25）。Web では lockNative が false のままで、ロックの UI も処理も一切動かない。
@@ -848,6 +850,7 @@ export default function SpiritualDiary() {
     const outcome = await purchaseChat(offering);
     if (outcome.entitled) {
       setPurchasePending(true);
+      setTalkWelcome(true);
       await enterTalkAfterPurchase(outcome);
       return null;
     }
@@ -858,6 +861,7 @@ export default function SpiritualDiary() {
     const outcome = await restorePurchases();
     if (outcome.entitled) {
       setPurchasePending(true);
+      setTalkWelcome(true);
       await enterTalkAfterPurchase(outcome);
       return null;
     }
@@ -877,7 +881,10 @@ export default function SpiritualDiary() {
     try {
       const outcome = await restorePurchases();
       setTalk(talkStateAfterPurchase(await getEntitlementState(), outcome));
-      if (outcome.entitled) setPurchasePending(true);
+      if (outcome.entitled) {
+        setPurchasePending(true);
+        setTalkWelcome(true); // 設定から復元したときは、次にチャット欄を開いたときに出す
+      }
       setTalkNotice(restoreNotice(outcome));
     } finally {
       setTalkBusy(false);
@@ -1340,6 +1347,7 @@ export default function SpiritualDiary() {
       if (all) {
         clearAllRecords(getStorage());
         setShowChat(false);
+        setTalkWelcome(false);
         setError(null); // 消したあとに古いお知らせを残さない（独立検収 P2-5）
       } else {
         deleteHistoryItem(getStorage(), target.id);
@@ -2034,7 +2042,8 @@ export default function SpiritualDiary() {
               onOpenPaywall={openPaywall}
               onNotEntitled={refreshTalkState}
               getAppUserId={getAppUserId}
-              onClose={() => setShowChat(false)}
+              welcome={talkWelcome && talkEntitled ? welcomeView(talk) : null}
+              onClose={() => { setShowChat(false); setTalkWelcome(false); }}
             />
           )}
           {IAP_BUILD && showPaywall && (

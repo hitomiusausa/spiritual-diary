@@ -295,6 +295,97 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 
 /*
+  購読中の見た目（案A「ともしび」。D-46 設計書 3 章・Ruling 12）
+  - 新しい色は足さない。金は gold（#e8c98e = 232, 201, 142）の濃さ違いだけ。@theme は変えない。
+  - 購読中だけ各面のいちばん外の要素に data-kiri-lit="tomoshibi"（kiriTalk.js の talkLitAttr）。属性が無ければ今の見た目のまま。
+  - 案がともる前から見せる面（購入シート）には data-kiri-look="tomoshibi"（TALK_LOOK）。輪は静かなまま、上辺に光の線。
+  - 部品は意味の名前のクラスを常に付けておく: kiri-lit-avatar・kiri-lit-card・kiri-lit-topline・kiri-lit-dot・kiri-lit-orb。
+  - 光の強さ・線の濃さはこのブロック先頭の変数で変える。案B・案C に替えるときはこのブロックごと差し替える。
+  - 動きは opacity だけ（kiri-breathe）。prefers-reduced-motion で止め、印（輪・線・点）は残す。
+*/
+:root {
+  --lit-ring: rgba(232, 201, 142, 0.7);   /* ともった輪の縁 */
+  --lit-veil: rgba(232, 201, 142, 0.12);  /* 縁の外の 4px の輪 */
+  --lit-halo: rgba(232, 201, 142, 0.22);  /* 外のにじみ */
+  --lit-line: rgba(232, 201, 142, 0.5);   /* 光の線・カードの縁 */
+  --lit-rest: rgba(232, 201, 142, 0.4);   /* ともる前の輪（購入シート） */
+}
+
+/* アバター: ともる前（案の面だけ）→ ともった（購読中） */
+[data-kiri-look="tomoshibi"] .kiri-lit-avatar {
+  border-color: var(--lit-rest);
+}
+[data-kiri-lit="tomoshibi"] .kiri-lit-avatar {
+  border-color: var(--lit-ring);
+  box-shadow: 0 0 0 4px var(--lit-veil), 0 0 18px var(--lit-halo);
+}
+
+/* カード: 縁を金に */
+[data-kiri-lit="tomoshibi"] .kiri-lit-card,
+[data-kiri-lit="tomoshibi"].kiri-lit-card {
+  border-color: var(--lit-line);
+}
+
+/* 上辺の細い光の線（両端が消える）。置き場所の要素に position:relative が要る */
+.kiri-lit-topline {
+  display: none;
+}
+[data-kiri-look="tomoshibi"] .kiri-lit-topline,
+[data-kiri-lit="tomoshibi"] .kiri-lit-topline {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--lit-line), transparent);
+  pointer-events: none;
+}
+[data-kiri-lit="tomoshibi"] .kiri-lit-topline {
+  box-shadow: 0 0 10px var(--lit-halo);
+}
+
+/* 小さな金の点（6px・ゆっくり息をする）。必ず「利用中」などの文字と一緒に使う */
+.kiri-lit-dot {
+  display: none;
+}
+[data-kiri-lit="tomoshibi"] .kiri-lit-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--kiri-gold);
+  box-shadow: 0 0 6px var(--lit-halo);
+  --fog-min: 0.55;
+  --fog-max: 1;
+  animation: kiri-breathe 4.8s ease-in-out infinite;
+}
+
+/* 金の小さな光（霧の中にひとつ）。親に position:relative と overflow の扱いが要る */
+.kiri-lit-orb {
+  display: none;
+}
+[data-kiri-lit="tomoshibi"] .kiri-lit-orb {
+  display: block;
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--lit-halo) 0%, transparent 70%);
+  pointer-events: none;
+  --fog-min: 0.45;
+  --fog-max: 0.9;
+  animation: kiri-breathe 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kiri-lit="tomoshibi"] .kiri-lit-dot,
+  [data-kiri-lit="tomoshibi"] .kiri-lit-orb {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/*
   小さなアイコンボタンの「押せる範囲」だけを 44×44px に広げる（見た目は変えない。Apple HIG の最小タップ領域）。
   透明な ::after をボタンの中心に重ねる。2026-10-09。
 */
