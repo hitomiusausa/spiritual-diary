@@ -499,9 +499,11 @@ export default function SpiritualDiary() {
       }
       // 手紙（D-46 T4）は、足したときと上限で足せなかったときだけ書く（手紙の無いバックアップは今までどおりの文）。
       // 手紙を読めない Web では書かない（取り込み自体は T4 のとおり端末に足す）。
-      const letterNote = CHAT_UI_BUILD && (summary.lettersAdded || summary.lettersSkipped)
-        ? `。手紙を${summary.lettersAdded}通追加しました${summary.lettersSkipped ? `（上限のため${summary.lettersSkipped}通は追加していません）` : ''}`
-        : '';
+      const letterNote = CHAT_UI_BUILD && summary.lettersNotImported
+        ? '。この端末の手紙の保存領域が読めないため、手紙は取り込めませんでした'
+        : CHAT_UI_BUILD && (summary.lettersAdded || summary.lettersSkipped)
+          ? `。手紙を${summary.lettersAdded}通追加しました${summary.lettersSkipped ? `（上限のため${summary.lettersSkipped}通は追加していません）` : ''}`
+          : '';
       setBackupNotice({ type: 'ok', text: `読み込みました（追加 ${summary.historyAdded}件・全${summary.historyTotal}件）${letterNote}${summary.historySkipped ? `。上限のため${summary.historySkipped}件は追加していません。元のファイルは保管してください。` : ''}` });
     } catch {
       const partialProfile = loadProfile(getStorage());

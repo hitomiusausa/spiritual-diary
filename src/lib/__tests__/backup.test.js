@@ -221,15 +221,48 @@ describe("月の手紙のバックアップ", () => {
     expect(storage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
   });
 
-  it("端末の手紙の原本が壊れている間は、取り込みで何も書かない", () => {
+  // 手紙の原本が壊れても、日記のバックアップは動かす（R-P2-7・Ruling 14）。失敗と破損原本は隠さない。
+  it("端末の手紙の原本だけ壊れているとき、取り込みで日記は足し、手紙は足さない（壊れた原本の上に書かない）", () => {
     const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: "{壊れた" });
-    expect(() => applyBackup(storage, parseBackup(oldBackup({ letters: [letter("2026-10")] })))).toThrow();
-    expect(storage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
+    const summary = applyBackup(storage, parseBackup(oldBackup({ letters: [letter("2026-10")] })));
+    expect(summary.historyAdded).toBe(1);
+    expect(JSON.parse(storage.getItem(HISTORY_STORAGE_KEY))).toHaveLength(1);
+    expect(summary.lettersAdded).toBe(0);
+    expect(summary.lettersNotImported).toBe(true);
     expect(storage.getItem(LETTERS_STORAGE_KEY)).toBe("{壊れた");
   });
 
-  it("端末の手紙の原本が壊れている間は、通常の書き出しを止める（黙って落とさない）", () => {
-    const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: "{壊れた" });
-    expect(() => buildBackup(storage)).toThrow();
+  it("端末の手紙の原本だけ壊れているとき、ふつうの書き出しは通り、日記は全部入る。手紙は目印と読めない原本を添える", () => {
+    const storage = memoryStorage({
+      [LETTERS_STORAGE_KEY]: "{壊れた",
+      [HISTORY_STORAGE_KEY]: JSON.stringify([record("a", "2026-07-01T00:00:00.000Z"), record("b", "2026-07-02T00:00:00.000Z")]),
+    });
+    const backup = buildBackup(storage);
+    expect(backup.history.map((item) => item.id).sort()).toEqual(["a", "b"]);
+    expect(backup).not.toHaveProperty("letters");
+    expect(backup.lettersUnreadable).toBe(true);
+    expect(backup.unreadableLetters).toBe("{壊れた");
+    // 読み込みは読めない原本を取り込まない
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(parsed.letters).toEqual([]);
+    expect(parsed).not.toHaveProperty("unreadableLetters");
+  });
+
+  it("日記・基本情報・会話のどれかが壊れているときは、今までどおり書き出しも取り込みも止める", () => {
+    for (const key of [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY]) {
+      const storage = memoryStorage({ [key]: "{壊れた" });
+      expect(() => buildBackup(storage)).toThrow();
+      expect(() => applyBackup(storage, parseBackup(oldBackup({ letters: [letter("2026-10")] })))).toThrow();
+      expect(storage.getItem(key)).toBe("{壊れた");
+      expect(storage.getItem(LETTERS_STORAGE_KEY)).toBeNull();
+    }
+  });
+
+  it("手紙が正常なときの結果は今までと同じ（lettersNotImported は false）", () => {
+    const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: JSON.stringify([letter("2026-09")]) });
+    expect(buildBackup(storage).letters).toEqual([letter("2026-09")]);
+    expect(buildBackup(storage)).not.toHaveProperty("lettersUnreadable");
+    const summary = applyBackup(storage, parseBackup(oldBackup({ letters: [letter("2026-10")] })));
+    expect(summary).toMatchObject({ lettersAdded: 1, lettersSkipped: 0, lettersNotImported: false });
   });
 });

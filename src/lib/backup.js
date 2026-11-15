@@ -11,6 +11,10 @@ import { deviceTimeZone, zonedDateKey } from "./localTime";
 export const BACKUP_APP_NAME = "spiritual-diary";
 export const BACKUP_SCHEMA_VERSION = 1;
 const BACKUP_KEYS = [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY, LETTERS_STORAGE_KEY];
+// 日記の守りを、付け足しの機能（月の手紙）に引きずらせない（R-P2-7・Ruling 14）。
+// 手紙のキーだけ別扱いにし、日記・基本情報・会話の 3 つは今までどおり止める。
+const DIARY_KEYS = [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY];
+const lettersIssueOf = (storage) => getDataIssues(storage).some(({ key }) => key === LETTERS_STORAGE_KEY);
 
 export function buildBackup(storage) {
   const profile = loadProfile(storage);
@@ -19,15 +23,21 @@ export function buildBackup(storage) {
   // 月の手紙（D-46）。手紙より前の版のバックアップには無い項目（取り込み側は無くてもよい）。
   const letters = loadLetters(storage);
   // A normal export must not quietly omit the quarantined original.
-  const issue = getDataIssues(storage).find(({ key }) => BACKUP_KEYS.includes(key));
+  const issue = getDataIssues(storage).find(({ key }) => DIARY_KEYS.includes(key));
   if (issue) throw new DataRecoveryRequiredError(issue.key);
+  // 手紙の原本だけが読めないときは、手紙を入れずに書き出す。黙って落とさないよう、目印と読めない原本を添える。
+  // 読み込み（parseBackup）はこの欄を使わない（壊れた原本を自動で取り込まない）。
+  const lettersUnreadable = lettersIssueOf(storage);
   // 別に保管した読み込めない記録の原本（R2-03）も、黙って落とさず書き出しに入れる。
   // 読み込み（parseBackup）はこの欄を使わない（壊れた原本を自動で取り込まない）。
   const quarantine = loadHistoryQuarantine(storage);
   if (quarantine === null) throw new DataRecoveryRequiredError(HISTORY_QUARANTINE_KEY);
   return {
     app: BACKUP_APP_NAME, schemaVersion: BACKUP_SCHEMA_VERSION,
-    exportedAt: new Date().toISOString(), profile, history, chat, letters,
+    exportedAt: new Date().toISOString(), profile, history, chat,
+    ...(lettersUnreadable
+      ? { lettersUnreadable: true, unreadableLetters: getRecoveryRaw(storage, LETTERS_STORAGE_KEY) }
+      : { letters }),
     ...(quarantine.length ? { unreadableHistory: quarantine } : {}),
   };
 }
@@ -89,12 +99,16 @@ export function applyBackup(storage, backup) {
   const profile = loadProfile(storage);
   const chat = loadChatHistory(storage);
   const letters = loadLetters(storage);
-  for (const key of BACKUP_KEYS) assertDataWritable(storage, key);
+  // 最初の書き込みの前に全部を確かめる（preflight）。止めるのは日記・基本情報・会話の 3 つだけ。
+  // 手紙の原本が壊れているときは手紙だけ足さない（壊れた原本の上に書かない。R-P2-7）。
+  for (const key of DIARY_KEYS) assertDataWritable(storage, key);
+  const lettersWritable = !lettersIssueOf(storage);
   const plan = planHistoryMerge(existingHistory, checked.history);
   const profileApplied = Boolean(checked.profile?.birthDate) && !profile?.birthDate;
   const chatRestored = checked.chat.length > 0 && chat.length === 0;
   // 手紙は端末に無い月だけ足す。端末にある月は上書きしない（D-46）。
-  const letterPlan = planLetterMerge(letters, checked.letters);
+  const letterPlan = lettersWritable ? planLetterMerge(letters, checked.letters) : { letters, lettersAdded: 0, lettersSkipped: 0 };
+  const lettersNotImported = !lettersWritable && checked.letters.length > 0;
   const writes = [];
   if (plan.historyAdded) writes.push([HISTORY_STORAGE_KEY, JSON.stringify(plan.history)]);
   if (profileApplied) writes.push([PROFILE_STORAGE_KEY, JSON.stringify(checked.profile)]);
@@ -108,5 +122,7 @@ export function applyBackup(storage, backup) {
     historyDuplicates: plan.historyDuplicates, historyTotal: plan.history.length,
     profileApplied, chatRestored,
     lettersAdded: letterPlan.lettersAdded, lettersSkipped: letterPlan.lettersSkipped,
+    // 端末の手紙の原本が壊れていて、ファイルの手紙を取り込めなかった（画面で 1 行知らせる）。
+    lettersNotImported,
   };
 }
