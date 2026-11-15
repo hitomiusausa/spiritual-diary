@@ -6,7 +6,7 @@ import { createMemoryStorage } from "@/lib/storage";
 import { recordConsent } from "@/lib/consent";
 import { LETTERS_STORAGE_KEY, loadLetters } from "@/lib/letterStore";
 import { clearAllRecords } from "@/lib/deleteAll";
-import { LETTER_CONSENT_REVOKED } from "@/lib/kiriLetter";
+import { LETTER_CONSENT_REVOKED, LETTER_UNUSABLE_TODAY, letterErrorMessage } from "@/lib/kiriLetter";
 
 // 端末の地域の暦で数えるので、テストの日時も端末の地域の時刻で作る。
 const at = (day) => new Date(2026, 9, day, 12).toISOString();
@@ -110,6 +110,34 @@ describe("letterDelivery（手紙の送信をカードの寿命から切り離�
       expect(onNotEntitled).toHaveBeenCalledTimes(calls);
       expect(delivery.getSnapshot().notice?.kind).toBe("error");
     }
+  });
+
+  it("うまく書けない（upstream_unusable）が同じ月で 2 回続いたら、今日はボタンを隠す。1 回目はボタンが残る（Ruling 16）", async () => {
+    const storage = createMemoryStorage();
+    recordConsent(storage);
+    let code = "upstream_unusable";
+    const fetchImpl = vi.fn(async () => (code
+      ? new Response(JSON.stringify({ success: false, code }), { status: 502 })
+      : new Response(JSON.stringify({ success: true, letter: LETTER }))));
+    const delivery = createLetterDelivery({ storage: () => storage, flush: async () => {}, retryWrites: async () => {}, fetchImpl, timeoutMs: 60_000 });
+    await delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().notice).toEqual({ key: "2026-10", kind: "error", text: letterErrorMessage("upstream_unusable"), final: false });
+    await delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().notice).toEqual({ key: "2026-10", kind: "error", text: LETTER_UNUSABLE_TODAY, final: true });
+    // 別の月は別に数える
+    await delivery.send({ target: { year: 2026, month: 9 }, history: history.map((r) => ({ ...r, createdAt: new Date(2026, 8, Number(r.id.slice(1)), 12).toISOString() })) });
+    expect(delivery.getSnapshot().notice.final).toBe(false);
+    // reset で数えた回数は消える
+    delivery.reset();
+    await delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().notice.final).toBe(false);
+    // 成功で消える
+    code = null;
+    await delivery.send({ target: OCT, history });
+    code = "upstream_unusable";
+    storage.removeItem?.(LETTERS_STORAGE_KEY);
+    await delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().notice.final).toBe(false);
   });
 
   it("同意が取り消されていたら送らない", async () => {

@@ -108,7 +108,9 @@ export function applyBackup(storage, backup) {
   const chatRestored = checked.chat.length > 0 && chat.length === 0;
   // 手紙は端末に無い月だけ足す。端末にある月は上書きしない（D-46）。
   const letterPlan = lettersWritable ? planLetterMerge(letters, checked.letters) : { letters, lettersAdded: 0, lettersSkipped: 0 };
-  const lettersNotImported = !lettersWritable && checked.letters.length > 0;
+  // ファイルの手紙の一覧が壊れていた（Ruling 18）。日記は取り込み、手紙は足さずに同じ 1 行で知らせる。
+  const lettersFileInvalid = Boolean(checked.lettersInvalid);
+  const lettersNotImported = lettersFileInvalid || (!lettersWritable && checked.letters.length > 0);
   const writes = [];
   if (plan.historyAdded) writes.push([HISTORY_STORAGE_KEY, JSON.stringify(plan.history)]);
   if (profileApplied) writes.push([PROFILE_STORAGE_KEY, JSON.stringify(checked.profile)]);
@@ -124,5 +126,7 @@ export function applyBackup(storage, backup) {
     lettersAdded: letterPlan.lettersAdded, lettersSkipped: letterPlan.lettersSkipped,
     // 端末の手紙の原本が壊れていて、ファイルの手紙を取り込めなかった（画面で 1 行知らせる）。
     lettersNotImported,
+    // そのうち、ファイルの側の手紙が壊れていたとき（画面の文を分けるため）。
+    lettersFileInvalid,
   };
 }

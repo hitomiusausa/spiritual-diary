@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   LETTER_CARD_TITLE, LETTER_CONFIRM_ACCEPT, LETTER_CONFIRM_DECLINE,
-  LETTER_CONSENT_REVOKED, LETTER_FEATURE, LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CLOSE_NOTE,
+  LETTER_CONSENT_REVOKED, LETTER_FEATURE, LETTER_SAVE_FAILED, LETTER_UNUSABLE_TODAY, LETTER_WRITING, LETTER_WRITING_CLOSE_NOTE,
   letterConfirmParagraphs, letterConfirmNote, letterTooFewNote,
   buildLetterDigest, entryLetterMonth, findLetter, latestWaitingMonth, letterConfirmTitle, letterCurrentMonthNote,
   letterEligibility, letterErrorMessage, letterFeatureOn, letterMonthKey, letterReceiveLabel, letterTitle,
@@ -216,7 +216,7 @@ describe("文言", () => {
   const FORBIDDEN = /暗号化|パスワード|占い|無制限|パターン分析|開発プレビュー|StoreKit|プレミアム|運勢|吉凶/;
   const all = [
     LETTER_CARD_TITLE, LETTER_CONFIRM_ACCEPT, ...letterConfirmParagraphs(), LETTER_CONFIRM_DECLINE, letterConfirmNote(),
-    LETTER_CONSENT_REVOKED, LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CLOSE_NOTE, letterTooFewNote(),
+    LETTER_CONSENT_REVOKED, LETTER_SAVE_FAILED, LETTER_UNUSABLE_TODAY, LETTER_WRITING, LETTER_WRITING_CLOSE_NOTE, letterTooFewNote(),
     letterReceiveLabel(OCT), letterCurrentMonthNote(OCT), letterTitle(OCT), letterConfirmTitle(OCT), letterWaitingLine(OCT),
     ...["not_entitled", "user_monthly_limit", "daily_limit", "chat_unavailable", "x"].map(letterErrorMessage),
   ];
@@ -234,9 +234,14 @@ describe("文言", () => {
     expect(body).toContain("寄り添いの案内が出た日と、つらい気持ちを表す言葉のある日の記録は送りません");
     expect(body).toContain("運営者のサーバーには保存しません");
     expect(body).toContain("通常30日以内に削除");
+    // 例外があることも書く（Ruling 23）
+    expect(letterConfirmParagraphs()[2]).toMatch(/Anthropic社では、通常30日以内に削除されます（例外はプライバシーポリシーをご覧ください）。$/);
+    expect(body).toContain("例外");
     expect(body).toContain("最大20日分");
     expect(letterConfirmNote()).toBe("手紙は、1つの月に1通です。お願いできるのは、ひと月に3通まで。受け取った手紙は、この端末に残ります。");
-    expect(LETTER_WRITING_CLOSE_NOTE).toBe("画面を閉じても、届いたら残しておくね。");
+    // アプリを閉じると届かないことがあるので、開いたままにしてと書く（Ruling 20）。
+    expect(LETTER_WRITING_CLOSE_NOTE).toBe("この画面を閉じても、届いたら残しておくね。アプリは開いたままにしていてね。");
+    expect(LETTER_UNUSABLE_TODAY).toBe("……この月の手紙は、今日はうまく書けないみたい。また明日、お願いしてみて。");
     expect(LETTER_SAVE_FAILED).toContain("アプリを閉じる前に");
     expect(letterTooFewNote()).toBe("記録が3日以上ある月に、手紙を書けるよ。");
   });
@@ -313,6 +318,17 @@ describe("letterCardView（振り返りの手紙のカード）", () => {
     // 寄り添いの日だけの月（手紙に使える日が 0 日）にも出さない。
     const supportOnly = octDays(2).map((record) => ({ ...record, result: { support: true } }));
     expect(letterCardView({ history: supportOnly, letters: [], month: OCT, entitled: true, now: NOW })).toBeNull();
+  });
+
+  it("寄り添いの日のあと（supportRecent）は、受け取りのボタンと記録不足の 1 行を出さない。受け取り済みと今月の 1 行はそのまま（Ruling 19）", () => {
+    expect(letterCardView({ history: octDays(3), letters: [], month: OCT, entitled: true, now: NOW, supportRecent: true })).toBeNull();
+    expect(letterCardView({ history: octDays(2), letters: [], month: OCT, entitled: true, now: NOW, supportRecent: true })).toBeNull();
+    expect(letterCardView({ history: [], letters, month: OCT, entitled: true, now: NOW, supportRecent: true }))
+      .toEqual({ mode: "received", title: "10月の手紙", content: "霧の朝に。" });
+    expect(letterCardView({ history: [], letters: [], month: { year: 2026, month: 11 }, entitled: true, now: NOW, supportRecent: true }))
+      .toEqual({ mode: "current", note: "11月の手紙は、月が明けたら受け取れます。" });
+    // 既定は false（今までどおり）
+    expect(letterCardView({ history: octDays(3), letters: [], month: OCT, entitled: true, now: NOW }).mode).toBe("available");
   });
 
   it("切り替えが off なら何も出さない", () => {

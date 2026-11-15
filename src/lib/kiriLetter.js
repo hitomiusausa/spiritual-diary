@@ -174,13 +174,16 @@ export function entryLetterMonth({ entitled, support, history, letters, now = ne
 //   current   今月（「月が明けたら」。購読中だけ）
 //   too_few   過ぎた月で、手紙に使える日が 1〜2 日（「記録が3日以上ある月に…」。購読中だけ。A1-05）
 // 未購読の人には、受け取りのボタンも誘いも出さない。切り替えが off なら何も出さない。
-export function letterCardView({ history, letters, month, entitled, now = new Date(), feature = LETTER_FEATURE }) {
+// supportRecent: 直近の記録が寄り添いの結果（history[0].result.support）。次の記録を書くまで、受け取りのボタンと
+// 記録不足の 1 行は出さない（重い日には次の誘いを置かない。入口カードと同じ規律。Ruling 19）。受け取り済みと今月の 1 行はそのまま。
+export function letterCardView({ history, letters, month, entitled, supportRecent = false, now = new Date(), feature = LETTER_FEATURE }) {
   if (!letterFeatureOn(feature) || !month) return null;
   const status = letterEligibility(history, letters, month, now);
   if (status === "received") {
     return { mode: "received", title: letterTitle(month), content: findLetter(letters, letterMonthKey(month)).content };
   }
   if (!entitled) return null;
+  if (supportRecent && (status === "available" || status === "too_few")) return null;
   if (status === "available") return { mode: "available", title: LETTER_CARD_TITLE, buttonLabel: letterReceiveLabel(month) };
   if (status === "current") return { mode: "current", note: letterCurrentMonthNote(month) };
   // 記録が 1 件も無い過ぎた月には出さない（その月に手紙に使える日が 1 日以上あるときだけ）。
@@ -207,8 +210,11 @@ export const LETTER_CONFIRM_ACCEPT = "お願いする";
 export const LETTER_CONFIRM_DECLINE = "やめておく";
 export const LETTER_WRITING = "Kiriが手紙を書いています…";
 // 書いている間の行の下に小さく出す（取りやめのボタンは無い。D-46 Ruling 1）。
-export const LETTER_WRITING_CLOSE_NOTE = "画面を閉じても、届いたら残しておくね。";
+// Ruling 20 の推奨案（言い回しはひとみうさが替えてよい）。アプリを閉じると届かないことがあるため、開いたままにしてと添える。
+export const LETTER_WRITING_CLOSE_NOTE = "この画面を閉じても、届いたら残しておくね。アプリは開いたままにしていてね。";
 export const LETTER_CONSENT_REVOKED = "……いまは、AIへの送信の同意が取り消されているから、手紙をお願いできないみたい。「Kiriに読み解いてもらう」を押したときの確認画面で同意すると、またお願いできるよ。";
+// 同じ月で、うまく書けないことが 2 回続いたとき（Ruling 16 の推奨案。言い回しはひとみうさが替えてよい）。
+export const LETTER_UNUSABLE_TODAY = "……この月の手紙は、今日はうまく書けないみたい。また明日、お願いしてみて。";
 export const LETTER_SAVE_FAILED = "手紙は届きましたが、端末に保存できていません。アプリを閉じる前に「保存をもう一度試す」から保存してください。";
 
 // 確認画面の本文（S-P1-3・Ruling 8）。実際に送る項目（buildLetterDigest の nickname・dayCount・topMoods・days の
@@ -217,7 +223,7 @@ export function letterConfirmParagraphs() {
   return [
     `この月の記録から、日ごとの気分・出来事と直感の書き出し（先頭の一部）・そのときのKiriのひとことと、ニックネーム・書いた日数・よく選んだ気分の数を抜き書きします。送るのは最大${LETTER_MAX_DAYS}日分です。`,
     "寄り添いの案内が出た日と、つらい気持ちを表す言葉のある日の記録は送りません。",
-    "くうが株式会社のサーバーを経由して、米国の会社 Anthropic社のAI（Claude）に送り、手紙を書いてもらいます。運営者のサーバーには保存しません。Anthropic社では、通常30日以内に削除されます。",
+    "くうが株式会社のサーバーを経由して、米国の会社 Anthropic社のAI（Claude）に送り、手紙を書いてもらいます。運営者のサーバーには保存しません。Anthropic社では、通常30日以内に削除されます（例外はプライバシーポリシーをご覧ください）。",
   ];
 }
 

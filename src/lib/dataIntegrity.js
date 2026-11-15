@@ -173,12 +173,15 @@ export function validateBackupData(data) {
   const history = data.history ?? [];
   const chat = data.chat ?? [];
   const profile = data.profile ?? null;
-  // 手紙は無くてもよい（手紙より前の古いバックアップはそのまま読む）。あれば 1 通ずつ検証し、壊れていれば全体を止める。
-  const letters = data.letters ?? [];
-  if (!validLetterList(letters)) throw new Error("invalid backup data");
+  // 手紙は無くてもよい（手紙より前の古いバックアップはそのまま読む）。あれば 1 通ずつ検証する。
+  // 手紙の一覧だけが壊れているときは止めず、手紙を空にして目印を返す（日記は取り込む。Ruling 18・Ruling 14 と同じ考え方）。
+  const rawLetters = data.letters ?? [];
+  // 読み込み（parseBackup）で付けた目印は、取り込み（applyBackup）で確かめ直しても残す。
+  const lettersInvalid = data.lettersInvalid === true || !validLetterList(rawLetters);
+  const letters = lettersInvalid ? [] : rawLetters;
   if (!Array.isArray(history) || history.length > 10_000 || !history.every(validHistoryRecord)
     || !Array.isArray(chat) || chat.length > 1000 || !chat.every(validChatMessage)
     || (profile !== null && !validProfile(profile))) throw new Error("invalid backup data");
   if (JSON.stringify({ history, chat, profile, letters }).length > MAX_DATA_JSON_CHARS) throw new Error("backup is too large");
-  return { history, chat, profile, letters };
+  return { history, chat, profile, letters, ...(lettersInvalid ? { lettersInvalid: true } : {}) };
 }

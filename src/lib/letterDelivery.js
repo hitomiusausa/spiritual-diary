@@ -11,7 +11,7 @@ import { LETTER_UPSTREAM_TIMEOUT_MS } from "./inputContract";
 import { CRISIS_LETTER_MESSAGE } from "./kiriSafety";
 import { shouldRefreshEntitlement } from "./kiriTalk";
 import {
-  LETTER_CONSENT_REVOKED, buildLetterDigest, findLetter, letterErrorMessage, letterMonthKey, letterOutcome, letterRequestBody,
+  LETTER_CONSENT_REVOKED, LETTER_UNUSABLE_TODAY, buildLetterDigest, findLetter, letterErrorMessage, letterMonthKey, letterOutcome, letterRequestBody,
 } from "./kiriLetter";
 import { LETTERS_STORAGE_KEY, loadLetters, saveLetter } from "./letterStore";
 import { flushStorageWrites, getStorage, retryStorageWrites } from "./storage";
@@ -24,6 +24,11 @@ export function letterClientTimeoutMs() {
 // この月はもう一度お願いしても同じ返事になるコード（受け取りのボタンを隠す。開き直すとまた出る）。
 function isFinalCode(code) {
   return code === "not_entitled" || code === "user_monthly_limit" || code === "daily_limit";
+}
+
+// 同じ月で「うまく書けない」（upstream_unusable）が続いたら、今日はその月の受け取りのボタンを隠す回数（Ruling 16）。
+function unusableStreakLimit() {
+  return 2;
 }
 
 function emptyState() {
@@ -45,6 +50,8 @@ export function createLetterDelivery({
   const requests = createChatRequestSession(timeoutMs);
   const listeners = new Set();
   let state = emptyState();
+  // 月のキーごとの upstream_unusable の続いた回数。保存しない（入れ物の中だけ）。成功・ほかの返事・reset で消える。
+  const unusableStreak = new Map();
 
   const update = (patch) => {
     state = { ...state, ...patch };
@@ -92,8 +99,14 @@ export function createLetterDelivery({
         const data = await withChatAbort(response.json().catch(() => null), request.signal);
         if (!request.current()) return;
         const outcome = letterOutcome(response.ok, data);
+        const streak = outcome.kind === "error" && outcome.code === "upstream_unusable" ? (unusableStreak.get(targetKey) ?? 0) + 1 : 0;
+        if (streak) unusableStreak.set(targetKey, streak);
+        else unusableStreak.delete(targetKey);
         if (outcome.kind === "support") {
           update({ notice: { key: targetKey, kind: "support", text: CRISIS_LETTER_MESSAGE, final: true } });
+        } else if (streak >= unusableStreakLimit()) {
+          // 同じ月で続けてうまく書けなかった。今日はボタンを隠す（開き直すとまた出る。明日またお願いできる）。
+          update({ notice: { key: targetKey, kind: "error", text: LETTER_UNUSABLE_TODAY, final: true } });
         } else if (outcome.kind === "error") {
           update({ notice: { key: targetKey, kind: "error", text: letterErrorMessage(outcome.code), final: isFinalCode(outcome.code) } });
           if (shouldRefreshEntitlement(outcome.code)) onNotEntitled?.();
@@ -130,6 +143,7 @@ export function createLetterDelivery({
     // 「すべて削除」: 送信中の依頼を取りやめ、保存できなかった手紙とお知らせも捨てる。
     reset() {
       requests.cancel();
+      unusableStreak.clear();
       update({ ...emptyState(), savedCount: state.savedCount + 1 });
     },
   };

@@ -34,7 +34,8 @@ export default function ModalFrame({ children, onClose, className = '', initialF
     const unlockScroll = lockScroll();
     activeDialogs.push(dialog);
     const target = initialFocus ? dialog.querySelector(initialFocus) : null;
-    target?.focus();
+    // 最初のフォーカスでスクロールさせない（下の方のボタンに合わせて、見出しが上に隠れたまま開くのを防ぐ。A2-03・Ruling 27）。
+    target?.focus({ preventScroll: true });
     const cancel = (event) => {
       event.preventDefault();
       closeRef.current?.();

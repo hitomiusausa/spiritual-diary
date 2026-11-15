@@ -22,7 +22,7 @@ import {
 // 送信・保存・状態はカードの外（letterDelivery.js）に持つ（D-46 Ruling 1・2）。カードを閉じても、届いた手紙は保存まで進む。
 // 取りやめのボタンは置かない（押しても費用と回数は使われ、手紙だけ捨てられていたため）。
 // 購入機能のあるビルドにだけ入れる（SpiritualDiary 側で CHAT_UI_BUILD の内側に置く。Web 本番のバンドルから消える）。
-export default function LetterCard({ month, history, letters, entitled, nickname = '', getAppUserId, onLettersChange, onNotEntitled }) {
+export default function LetterCard({ month, history, letters, entitled, supportRecent = false, nickname = '', getAppUserId, onLettersChange, onNotEntitled }) {
   const [delivery] = useState(getLetterDelivery);
   const { sendingKey, notice, unsaved, retrying, savedCount } = useSyncExternalStore(delivery.subscribe, delivery.getSnapshot, delivery.getSnapshot);
   const [confirming, setConfirming] = useState(null); // 確認画面を出している月 { year, month } | null
@@ -33,7 +33,7 @@ export default function LetterCard({ month, history, letters, entitled, nickname
   }, [savedCount, onLettersChange]);
 
   const key = letterMonthKey(month);
-  const view = letterCardView({ history, letters, month, entitled });
+  const view = letterCardView({ history, letters, month, entitled, supportRecent });
   const unsavedHere = unsaved?.month === key && !findLetter(letters, key) ? unsaved : null;
   const noticeHere = notice?.key === key ? notice : null;
   const sendingHere = sendingKey === key;

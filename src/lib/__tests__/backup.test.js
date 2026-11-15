@@ -214,11 +214,28 @@ describe("月の手紙のバックアップ", () => {
     ["1,200 字を超える", [letter("2026-10", "あ".repeat(1201))]],
     ["同じ月が 2 通", [letter("2026-10"), letter("2026-10")]],
     ["37 通", Array.from({ length: 37 }, (_, i) => letter(`${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`))],
-  ])("壊れた letters（%s）は取り込み全体を止める", (_, letters) => {
-    expect(() => parseBackup(oldBackup({ letters }))).toThrow();
-    const storage = memoryStorage();
-    expect(() => applyBackup(storage, { history: [record("z", "2026-07-01T00:00:00.000Z")], profile: null, chat: [], letters })).toThrow();
-    expect(storage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
+    ["createdAt が読めない", [{ month: "2026-10", content: "手紙", createdAt: "いつか" }]],
+  ])("ファイルの letters だけが壊れている（%s）ときは、日記は取り込み、手紙は足さずに知らせる（Ruling 18）", (_, letters) => {
+    const parsed = parseBackup(oldBackup({ letters }));
+    expect(parsed.letters).toEqual([]);
+    expect(parsed.lettersInvalid).toBe(true);
+    const existing = JSON.stringify([letter("2026-08", "端末の8月")]);
+    const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: existing });
+    const summary = applyBackup(storage, parsed);
+    expect(summary.historyAdded).toBe(1);
+    expect(JSON.parse(storage.getItem(HISTORY_STORAGE_KEY)).map((item) => item.id)).toEqual(["a"]);
+    expect(summary).toMatchObject({ lettersAdded: 0, lettersNotImported: true, lettersFileInvalid: true });
+    expect(storage.getItem(LETTERS_STORAGE_KEY)).toBe(existing);
+    // parse を通さずに渡しても同じ（取り込みの前に確かめ直す）
+    const direct = memoryStorage();
+    const directSummary = applyBackup(direct, { history: [record("z", "2026-07-01T00:00:00.000Z")], profile: null, chat: [], letters });
+    expect(directSummary).toMatchObject({ historyAdded: 1, lettersAdded: 0, lettersNotImported: true });
+    expect(direct.getItem(LETTERS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("手紙が壊れていても、日記・基本情報・会話の検証は今までどおり全体を止める（Ruling 18）", () => {
+    expect(() => parseBackup(oldBackup({ letters: "x", history: "x" }))).toThrow();
+    expect(() => parseBackup(oldBackup({ letters: "x", chat: "x" }))).toThrow();
   });
 
   // 手紙の原本が壊れても、日記のバックアップは動かす（R-P2-7・Ruling 14）。失敗と破損原本は隠さない。
@@ -263,6 +280,7 @@ describe("月の手紙のバックアップ", () => {
     expect(buildBackup(storage).letters).toEqual([letter("2026-09")]);
     expect(buildBackup(storage)).not.toHaveProperty("lettersUnreadable");
     const summary = applyBackup(storage, parseBackup(oldBackup({ letters: [letter("2026-10")] })));
-    expect(summary).toMatchObject({ lettersAdded: 1, lettersSkipped: 0, lettersNotImported: false });
+    expect(summary).toMatchObject({ lettersAdded: 1, lettersSkipped: 0, lettersNotImported: false, lettersFileInvalid: false });
+    expect(parseBackup(oldBackup({ letters: [letter("2026-10")] }))).not.toHaveProperty("lettersInvalid");
   });
 });

@@ -149,7 +149,9 @@ describe("letters validation", () => {
   it("validateBackupData treats letters as optional and validates each one", () => {
     expect(validateBackupData({ history: [], chat: [] }).letters).toEqual([]);
     expect(validateBackupData({ history: [], chat: [], letters: [letter("2026-10")] }).letters).toHaveLength(1);
-    expect(() => validateBackupData({ history: [], chat: [], letters: [letter("2026-10"), { month: "2026-11" }] })).toThrow();
-    expect(() => validateBackupData({ history: [], chat: [], letters: "x" })).toThrow();
+    // 手紙だけが壊れているときは止めず、手紙を空にして目印を返す（Ruling 18）
+    expect(validateBackupData({ history: [], chat: [], letters: [letter("2026-10"), { month: "2026-11" }] })).toEqual({ history: [], chat: [], profile: null, letters: [], lettersInvalid: true });
+    expect(validateBackupData({ history: [], chat: [], letters: "x" }).lettersInvalid).toBe(true);
+    expect(() => validateBackupData({ history: "x", chat: [], letters: "x" })).toThrow();
   });
 });

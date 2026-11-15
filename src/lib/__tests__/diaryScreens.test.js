@@ -173,3 +173,11 @@ describe("月の手紙のカード（D-46 T5）", () => {
     expect(diary).toContain("CHAT_UI_BUILD ? '日記の記録・読み解き・Kiriとの会話と手紙がすべて消え");
   });
 });
+
+describe("A2-03 確認画面は上端から開く（Ruling 27）", () => {
+  it("ModalFrame の最初のフォーカスはスクロールさせない", () => {
+    const modal = stripComments(read("src/components/ModalFrame.jsx"));
+    expect(modal).toContain("target?.focus({ preventScroll: true });");
+    expect(modal).not.toMatch(/target\?\.focus\(\);/);
+  });
+});
