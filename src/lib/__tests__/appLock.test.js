@@ -115,7 +115,7 @@ describe("backup never carries the lock settings (device-only, like consent)", (
       lock: { version: 1, enabled: false },
     });
     const parsed = parseBackup(text);
-    expect(Object.keys(parsed).sort()).toEqual(["chat", "history", "profile"]);
+    expect(Object.keys(parsed).sort()).toEqual(["chat", "history", "letters", "profile"]);
     applyBackup(storage, parsed);
     expect(storage.getItem(LOCK_STORAGE_KEY)).toBe(lockValue);
     expect(storage.getItem(PROFILE_STORAGE_KEY)).toContain("1999-06-07");

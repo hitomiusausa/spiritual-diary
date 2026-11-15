@@ -41,3 +41,18 @@
 - **既存のチャットのテスト 3 つの書き方だけ直した**（`sent.system` を文字列として `toContain` していたもの）。system が 2 ブロックになったので、つなげた文字列で確かめる `systemText()` を通すようにした。確かめている中身は同じ。うち「普通の記録では危機の追記を足さない」は、配列のままだと必ず通ってしまう（空振り）ため、直さないと意味がなかった。
 - `chatSystem()` は route ファイルの中だけの関数（export しない）。Next の route は決まった名前以外の export を嫌うため、テストは fetch のモックで上流に送った body を見る。
 - 未確認（実 AI を呼んでいない）: キャッシュが実際に効くか（`cache_read_input_tokens` が 0 でないか）、`fallbacks: "default"` 付きの Sonnet 5.5 で手紙が返るか、手紙の文体。どれも 7 章の公開前の確認に残す。
+
+## T4 月の手紙・端末の保存
+
+- **寄り添いの案内・危機の言葉の記録があった日は、その日まるごと抜き書きから外した**（設計書 2-2 は「その記録を送らない」）。同じ日の別の記録から、その日の重さが手紙に入らないようにするため。確認画面の文「寄り添いの案内が出た日の記録は送りません」とも合う。危機の判定は送る欄（出来事・直感・Kiri のひとこと）と古い自由記述の気分欄。
+- **抜き書きの「日ごとに新しい 1 件」は、気分・出来事・直感のどれかがある記録の中で選ぶ**。空の記録がいちばん新しいと、サーバーが 400（T3 のきまり）で断るため。
+- **`dayCount`・`topMoods` は、外したあとの「手紙に使える日」から数えた**（外した日の気分を数で漏らさないため）。`topMoods` は使った日の気分のラベルの数。
+- **`buildLetterDigest` の 2 つ目の引数に `nickname` を足した**（`{ year, month, nickname }`）。サーバーの形に入っているため。端末でも 40 字で切る。
+- **`letterEligibility` の戻り値は文字列**: `"received"`／`"current"`／`"future"`／`"too_few"`／`"available"`。受け取り済みは記録が消えても `"received"`（読める）。今月は記録の数に関係なく `"current"`。
+- **検証関数 `validLetter`・`validLetterList`・上限 `MAX_LETTERS` は `dataIntegrity.js` に置いた**（保存とバックアップの両方で使うため。ほかの検証と同じ場所）。字数の上限は `inputContract.js` の `LETTER_MAX_CHARS` を読む。
+- **同じ月が 2 通ある原本・37 通以上の原本は「壊れた原本」とみなし、上書きを止める**。重複は項目ごとの検証で見つからないので、`dataIntegrity.js` に `reportDataIssue(storage, key)` を足して印を付けられるようにした（黙って 1 通を捨てない）。
+- **`saveLetter` は、36 通あるときにそれより古い月の手紙を入れない**（`added: false`。新しい月を押し出さない）。37 通目が新しい月なら、いちばん古い月が落ちる。
+- **バックアップの取り込みは「空き枠だけ」**（`planLetterMerge`）。端末の手紙を置きかえず押し出しもしない。空き枠より多いときは新しい月から。返り値に `lettersAdded`・`lettersSkipped` を足した（画面の表示は T5）。
+- **`BACKUP_KEYS` に手紙のキーを入れた**ので、手紙の原本が壊れている間は通常の書き出しと取り込みが止まり、救出用の書き出し（`buildRecoveryBackup`）に手紙の原本が入る。これに合わせて既存のテスト 2 つ（`appLock.test.js` のバックアップの項目名、`dataIntegrity.test.js` の救出のキー）の期待値に `letters` を足した。
+- **触るファイルの外: `SpiritualDiary.jsx` の 2 行**。バックアップの取り込みと「すべて削除」の完了を出す前に待つ `flushStorageWrites({ keys })` に `LETTERS_STORAGE_KEY` を足した。足さないと、手紙の保存・削除が終わる前に「完了」を出してしまう（CLAUDE.md の約束）。画面の見た目は変えていない。
+- 確認: `npm run build` の `.next/static` に手紙の文言（「Kiriからの手紙」「月が明けたら」「手紙」）は 0 件。キー名 `spiritual-diary.letters.v1` は `storage.js` の起動時読み込みの一覧に入るので Web にも残る（ほかのキーと同じ）。`scripts/check-web-bundle.mjs` は OpenNext のビルドが要るので T6 の総合確認に回す。

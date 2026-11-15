@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createMemoryStorage, getStorage, initStorage, resetStorageForTests, retryStorageWrites } from "../storage";
 import { HISTORY_STORAGE_KEY, MAX_HISTORY_ITEMS, PROFILE_STORAGE_KEY, loadHistory, loadProfile, saveHistory, saveProfile, deleteHistoryItem } from "../history";
 import { CHAT_HISTORY_STORAGE_KEY, loadChatHistory, saveChatHistory } from "../chatHistory";
-import { getDataIssues } from "../dataIntegrity";
+import { MAX_LETTERS, getDataIssues, validLetter, validLetterList, validateBackupData } from "../dataIntegrity";
 import { buildBackup, buildRecoveryBackup, parseBackup, applyBackup } from "../backup";
+import { LETTERS_STORAGE_KEY } from "../letterStore";
 
 const envelope = (history = [], profile = null, chat = []) => ({ app: "spiritual-diary", schemaVersion: 1, history, profile, chat });
 const record = (id, date = "2026-01-01T00:00:00Z") => ({ id, createdAt: date, entry: { event: `entry-${id}` }, result: { deepMessage: "text" } });
@@ -40,7 +41,8 @@ describe("B-04 quarantine preserves originals", () => {
     expect(() => buildBackup(storage)).toThrow("needs recovery");
     const rescued = buildRecoveryBackup(storage);
     expect(rescued.raw[HISTORY_STORAGE_KEY]).toBe(raw);
-    expect(Object.keys(rescued.raw).sort()).toEqual([HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY].sort());
+    // 月の手紙（D-46）の原本も救出の対象（BACKUP_KEYS）
+    expect(Object.keys(rescued.raw).sort()).toEqual([HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY, LETTERS_STORAGE_KEY].sort());
     expect(() => parseBackup(JSON.stringify(rescued))).toThrow();
   });
 
@@ -116,5 +118,38 @@ describe("B-02 non-destructive merge", () => {
     const storage = createMemoryStorage();
     expect(() => applyBackup(storage, { history: [record("new")], profile: null, chat: [{ role: "user", content: {} }] })).toThrow();
     expect(storage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
+  });
+});
+
+// 月の手紙（D-46）の検証。保存とバックアップの両方で使う。
+describe("letters validation", () => {
+  const letter = (month, content = "手紙") => ({ month, content, createdAt: "2026-11-02T00:00:00.000Z" });
+
+  it("validLetter checks month, content length and createdAt", () => {
+    expect(validLetter(letter("2026-10"))).toBe(true);
+    expect(validLetter(letter("2026-10", "あ".repeat(1200)))).toBe(true);
+    expect(validLetter(letter("2026-10", "あ".repeat(1201)))).toBe(false);
+    expect(validLetter(letter("2026-10", "  "))).toBe(false);
+    expect(validLetter(letter("2026-00"))).toBe(false);
+    expect(validLetter(letter("2026-13"))).toBe(false);
+    expect(validLetter({ month: "2026-10", content: "a" })).toBe(false);
+    expect(validLetter({ ...letter("2026-10"), createdAt: "x" })).toBe(false);
+    expect(validLetter(null)).toBe(false);
+  });
+
+  it("validLetterList rejects duplicates and more than MAX_LETTERS", () => {
+    expect(MAX_LETTERS).toBe(36);
+    expect(validLetterList([])).toBe(true);
+    expect(validLetterList([letter("2026-09"), letter("2026-10")])).toBe(true);
+    expect(validLetterList([letter("2026-10"), letter("2026-10")])).toBe(false);
+    expect(validLetterList(Array.from({ length: 37 }, (_, i) => letter(`${2000 + i}-01`)))).toBe(false);
+    expect(validLetterList({})).toBe(false);
+  });
+
+  it("validateBackupData treats letters as optional and validates each one", () => {
+    expect(validateBackupData({ history: [], chat: [] }).letters).toEqual([]);
+    expect(validateBackupData({ history: [], chat: [], letters: [letter("2026-10")] }).letters).toHaveLength(1);
+    expect(() => validateBackupData({ history: [], chat: [], letters: [letter("2026-10"), { month: "2026-11" }] })).toThrow();
+    expect(() => validateBackupData({ history: [], chat: [], letters: "x" })).toThrow();
   });
 });

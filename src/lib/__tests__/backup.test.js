@@ -8,6 +8,7 @@ import {
 } from "../backup";
 import { HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, MAX_HISTORY_ITEMS } from "../history";
 import { CHAT_HISTORY_STORAGE_KEY } from "../chatHistory";
+import { LETTERS_STORAGE_KEY } from "../letterStore";
 
 function memoryStorage(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -161,5 +162,74 @@ describe("applyBackup", () => {
     const second = applyBackup(storage, { history: [], profile: null, chat: [{ role: "user", content: "other" }] });
     expect(second.chatRestored).toBe(false);
     expect(JSON.parse(storage.getItem(CHAT_HISTORY_STORAGE_KEY))[0].content).toBe("current");
+  });
+});
+
+// 月の手紙（D-46）。手紙の無い古いバックアップはそのまま読む。取り込みは端末に無い月だけ足す。
+describe("月の手紙のバックアップ", () => {
+  const letter = (month, content = `${month}の手紙`) => ({ month, content, createdAt: "2026-11-02T00:00:00.000Z" });
+  const oldBackup = (extra = {}) => JSON.stringify({
+    app: "spiritual-diary", schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: "2026-10-01T00:00:00.000Z",
+    profile: null, history: [record("a", "2026-07-01T00:00:00.000Z")], chat: [], ...extra,
+  });
+
+  it("書き出しに letters が入る（無ければ空の配列）", () => {
+    expect(buildBackup(memoryStorage()).letters).toEqual([]);
+    const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: JSON.stringify([letter("2026-10")]) });
+    expect(buildBackup(storage).letters).toEqual([letter("2026-10")]);
+  });
+
+  it("手紙の無い古いバックアップがそのまま読め、取り込める", () => {
+    const parsed = parseBackup(oldBackup());
+    expect(parsed.letters).toEqual([]);
+    const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: JSON.stringify([letter("2026-10")]) });
+    const summary = applyBackup(storage, parsed);
+    expect(summary.historyAdded).toBe(1);
+    expect(summary.lettersAdded).toBe(0);
+    expect(JSON.parse(storage.getItem(LETTERS_STORAGE_KEY))).toEqual([letter("2026-10")]);
+  });
+
+  it("書き出し→取り込みで、端末にある月は上書きされず、無い月だけ足される", () => {
+    const source = memoryStorage({ [LETTERS_STORAGE_KEY]: JSON.stringify([letter("2026-09", "ファイルの9月"), letter("2026-10", "ファイルの10月")]) });
+    const parsed = parseBackup(JSON.stringify(buildBackup(source)));
+    const target = memoryStorage({ [LETTERS_STORAGE_KEY]: JSON.stringify([letter("2026-10", "端末の10月")]) });
+    const summary = applyBackup(target, parsed);
+    expect(summary.lettersAdded).toBe(1);
+    expect(JSON.parse(target.getItem(LETTERS_STORAGE_KEY)).map((l) => [l.month, l.content])).toEqual([
+      ["2026-09", "ファイルの9月"], ["2026-10", "端末の10月"],
+    ]);
+  });
+
+  it("足す月が無ければ書かない", () => {
+    const raw = JSON.stringify([letter("2026-10", "端末")]);
+    const target = memoryStorage({ [LETTERS_STORAGE_KEY]: raw });
+    applyBackup(target, parseBackup(oldBackup({ letters: [letter("2026-10", "ファイル")] })));
+    expect(target.getItem(LETTERS_STORAGE_KEY)).toBe(raw);
+  });
+
+  it.each([
+    ["配列でない", { month: "2026-10" }],
+    ["1 通だけ壊れている", [letter("2026-09"), { month: "2026-10", content: 3, createdAt: "2026-11-02T00:00:00.000Z" }]],
+    ["月の形が違う", [letter("2026-1")]],
+    ["1,200 字を超える", [letter("2026-10", "あ".repeat(1201))]],
+    ["同じ月が 2 通", [letter("2026-10"), letter("2026-10")]],
+    ["37 通", Array.from({ length: 37 }, (_, i) => letter(`${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`))],
+  ])("壊れた letters（%s）は取り込み全体を止める", (_, letters) => {
+    expect(() => parseBackup(oldBackup({ letters }))).toThrow();
+    const storage = memoryStorage();
+    expect(() => applyBackup(storage, { history: [record("z", "2026-07-01T00:00:00.000Z")], profile: null, chat: [], letters })).toThrow();
+    expect(storage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
+  });
+
+  it("端末の手紙の原本が壊れている間は、取り込みで何も書かない", () => {
+    const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: "{壊れた" });
+    expect(() => applyBackup(storage, parseBackup(oldBackup({ letters: [letter("2026-10")] })))).toThrow();
+    expect(storage.getItem(HISTORY_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(LETTERS_STORAGE_KEY)).toBe("{壊れた");
+  });
+
+  it("端末の手紙の原本が壊れている間は、通常の書き出しを止める（黙って落とさない）", () => {
+    const storage = memoryStorage({ [LETTERS_STORAGE_KEY]: "{壊れた" });
+    expect(() => buildBackup(storage)).toThrow();
   });
 });

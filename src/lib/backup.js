@@ -1,6 +1,7 @@
 // schema 1 の非破壊バックアップ。既存IDを保持し、空き枠だけを復元する（B-02/B-04）。
 import { HISTORY_QUARANTINE_KEY, HISTORY_STORAGE_KEY, MAX_HISTORY_ITEMS, loadHistory, loadHistoryQuarantine, loadProfile, PROFILE_STORAGE_KEY } from "./history";
 import { CHAT_HISTORY_STORAGE_KEY, loadChatHistory } from "./chatHistory";
+import { LETTERS_STORAGE_KEY, loadLetters, planLetterMerge } from "./letterStore";
 import {
   MAX_DATA_JSON_CHARS, assertDataWritable, getDataIssues, getRecoveryRaw,
   DataRecoveryRequiredError, validateBackupData,
@@ -9,12 +10,14 @@ import { deviceTimeZone, zonedDateKey } from "./localTime";
 
 export const BACKUP_APP_NAME = "spiritual-diary";
 export const BACKUP_SCHEMA_VERSION = 1;
-const BACKUP_KEYS = [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY];
+const BACKUP_KEYS = [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY, LETTERS_STORAGE_KEY];
 
 export function buildBackup(storage) {
   const profile = loadProfile(storage);
   const history = loadHistory(storage);
   const chat = loadChatHistory(storage);
+  // 月の手紙（D-46）。手紙より前の版のバックアップには無い項目（取り込み側は無くてもよい）。
+  const letters = loadLetters(storage);
   // A normal export must not quietly omit the quarantined original.
   const issue = getDataIssues(storage).find(({ key }) => BACKUP_KEYS.includes(key));
   if (issue) throw new DataRecoveryRequiredError(issue.key);
@@ -24,7 +27,7 @@ export function buildBackup(storage) {
   if (quarantine === null) throw new DataRecoveryRequiredError(HISTORY_QUARANTINE_KEY);
   return {
     app: BACKUP_APP_NAME, schemaVersion: BACKUP_SCHEMA_VERSION,
-    exportedAt: new Date().toISOString(), profile, history, chat,
+    exportedAt: new Date().toISOString(), profile, history, chat, letters,
     ...(quarantine.length ? { unreadableHistory: quarantine } : {}),
   };
 }
@@ -85,14 +88,18 @@ export function applyBackup(storage, backup) {
   const existingHistory = loadHistory(storage);
   const profile = loadProfile(storage);
   const chat = loadChatHistory(storage);
+  const letters = loadLetters(storage);
   for (const key of BACKUP_KEYS) assertDataWritable(storage, key);
   const plan = planHistoryMerge(existingHistory, checked.history);
   const profileApplied = Boolean(checked.profile?.birthDate) && !profile?.birthDate;
   const chatRestored = checked.chat.length > 0 && chat.length === 0;
+  // 手紙は端末に無い月だけ足す。端末にある月は上書きしない（D-46）。
+  const letterPlan = planLetterMerge(letters, checked.letters);
   const writes = [];
   if (plan.historyAdded) writes.push([HISTORY_STORAGE_KEY, JSON.stringify(plan.history)]);
   if (profileApplied) writes.push([PROFILE_STORAGE_KEY, JSON.stringify(checked.profile)]);
   if (chatRestored) writes.push([CHAT_HISTORY_STORAGE_KEY, JSON.stringify(checked.chat)]);
+  if (letterPlan.lettersAdded) writes.push([LETTERS_STORAGE_KEY, JSON.stringify(letterPlan.letters)]);
   // Preferences has no multi-key transaction. The caller waits for flush and reports
   // any partial persistence honestly; existing records are never displaced.
   for (const [key, value] of writes) storage?.setItem(key, value);
@@ -100,5 +107,6 @@ export function applyBackup(storage, backup) {
     historyAdded: plan.historyAdded, historySkipped: plan.historySkipped,
     historyDuplicates: plan.historyDuplicates, historyTotal: plan.history.length,
     profileApplied, chatRestored,
+    lettersAdded: letterPlan.lettersAdded, lettersSkipped: letterPlan.lettersSkipped,
   };
 }

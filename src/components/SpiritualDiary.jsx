@@ -11,6 +11,7 @@ import KiriChatPanel from '@/components/KiriChatPanel';
 import PaywallSheet from '@/components/PaywallSheet';
 import { CHAT_HISTORY_STORAGE_KEY, loadChatHistory } from '@/lib/chatHistory';
 import { clearAllRecords, hasAnyRecords, keepsDraftAfterDeleteAll } from '@/lib/deleteAll';
+import { LETTERS_STORAGE_KEY } from '@/lib/letterStore';
 import {
   APPLE_SUBSCRIPTIONS_URL,
   configurePurchases,
@@ -476,7 +477,7 @@ export default function SpiritualDiary() {
     try {
       if (file.size > 16_000_000) throw new Error('backup too large');
       const summary = applyBackup(getStorage(), parseBackup(await file.text()));
-      await flushStorageWrites({ keys: [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY] });
+      await flushStorageWrites({ keys: [HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY, LETTERS_STORAGE_KEY] });
       setHistory(loadHistory(getStorage()));
       if (summary.profileApplied) {
         const restored = loadProfile(getStorage());
@@ -1368,7 +1369,7 @@ export default function SpiritualDiary() {
         clearCachedAnalyses(getStorage());
       }
       setHistory(loadHistory(getStorage()));
-      await flushStorageWrites({ keys: [HISTORY_STORAGE_KEY, HISTORY_QUARANTINE_KEY, CHAT_HISTORY_STORAGE_KEY, ANALYSIS_CACHE_STORAGE_KEY] });
+      await flushStorageWrites({ keys: [HISTORY_STORAGE_KEY, HISTORY_QUARANTINE_KEY, CHAT_HISTORY_STORAGE_KEY, ANALYSIS_CACHE_STORAGE_KEY, LETTERS_STORAGE_KEY] });
       let text = all ? '記録と会話をすべて削除しました' : '記録を削除しました';
       if (all && isNativePlatform()) {
         const cleanup = await cleanupBackupCacheNative();

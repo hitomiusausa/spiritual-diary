@@ -16,6 +16,7 @@ import { CHAT_HISTORY_STORAGE_KEY } from "@/lib/chatHistory";
 import { ANALYSIS_CACHE_STORAGE_KEY } from "@/lib/analysisCache";
 import { CONSENT_STORAGE_KEY } from "@/lib/consent";
 import { LOCK_STORAGE_KEY } from "@/lib/appLock";
+import { LETTERS_STORAGE_KEY } from "@/lib/letterStore";
 
 afterEach(() => {
   resetStorageForTests();
@@ -135,6 +136,7 @@ const ALL_KEYS = {
   [ANALYSIS_CACHE_STORAGE_KEY]: '{"k":{}}',
   [CONSENT_STORAGE_KEY]: '{"version":1,"acceptedAt":"2026-10-09T00:00:00.000Z"}',
   [LOCK_STORAGE_KEY]: '{"version":1,"enabled":true,"autoLockMinutes":5,"hideInSwitcher":true,"enabledAt":null}',
+  [LETTERS_STORAGE_KEY]: '[{"month":"2026-10","content":"手紙","createdAt":"2026-11-02T00:00:00.000Z"}]',
 };
 
 describe("native storage keys", () => {
@@ -142,6 +144,8 @@ describe("native storage keys", () => {
     expect([...NATIVE_STORAGE_KEYS].sort()).toEqual(Object.keys(ALL_KEYS).sort());
     expect(NATIVE_STORAGE_KEYS).toContain("spiritual-diary.consent.v1");
     expect(NATIVE_STORAGE_KEYS).toContain("spiritual-diary.lock.v1");
+    // 月の手紙（D-46）: iOS の起動時読み込みと localStorage からの移行の対象
+    expect(NATIVE_STORAGE_KEYS).toContain("spiritual-diary.letters.v1");
     expect(NATIVE_STORAGE_KEYS).not.toContain(MIGRATION_MARKER_KEY);
   });
 });

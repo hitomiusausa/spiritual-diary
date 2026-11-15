@@ -1,3 +1,5 @@
+import { LETTER_MAX_CHARS } from "./inputContract";
+
 // 互換性を保つ保存データ検証。読込は原本を書き換えず、破損キーへの通常保存を止める。
 // 省略された旧フィールドは許容し、値の型を勝手に文字列化・切り詰めない（B-04）。
 export const MAX_DATA_JSON_CHARS = 8_000_000;
@@ -90,10 +92,32 @@ export function validChatMessage(message) {
     && message.isSystem !== true;
 }
 
+// 月の手紙（D-46 2-2）。{ month: "2026-10", content, createdAt }。最大 36 通・1 通 LETTER_MAX_CHARS（1,200 字）まで。
+export const MAX_LETTERS = 36;
+export function validLetter(letter) {
+  if (!plain(letter) || typeof letter.month !== "string") return false;
+  const match = /^\d{4}-(\d{2})$/.exec(letter.month);
+  if (!match || Number(match[1]) < 1 || Number(match[1]) > 12) return false;
+  return typeof letter.content === "string" && letter.content.trim().length > 0 && letter.content.length <= LETTER_MAX_CHARS
+    && typeof letter.createdAt === "string" && Number.isFinite(Date.parse(letter.createdAt));
+}
+
+// 手紙の並び全体の検証（月の重複なし・上限まで）。バックアップの取り込みで使う。
+export function validLetterList(letters) {
+  return Array.isArray(letters) && letters.length <= MAX_LETTERS && letters.every(validLetter)
+    && new Set(letters.map((letter) => letter.month)).size === letters.length;
+}
+
 function markIssue(storage, key, raw, reason) {
   if (!storage || (typeof storage !== "object" && typeof storage !== "function")) return;
   if (!issues.has(storage)) issues.set(storage, new Map());
   issues.get(storage).set(key, { raw, reason });
+}
+// 項目ごとの検証では見つからない壊れ方（手紙の同じ月の重複など）を、呼び出し側から破損として記録する。
+export function reportDataIssue(storage, key, reason = "invalid_records") {
+  let raw = null;
+  try { raw = storage?.getItem(key) ?? null; } catch { raw = null; }
+  markIssue(storage, key, raw, reason);
 }
 export function getDataIssues(storage) {
   return [...(issues.get(storage)?.entries() ?? [])].map(([key, issue]) => ({ key, reason: issue.reason }));
@@ -149,9 +173,12 @@ export function validateBackupData(data) {
   const history = data.history ?? [];
   const chat = data.chat ?? [];
   const profile = data.profile ?? null;
+  // 手紙は無くてもよい（手紙より前の古いバックアップはそのまま読む）。あれば 1 通ずつ検証し、壊れていれば全体を止める。
+  const letters = data.letters ?? [];
+  if (!validLetterList(letters)) throw new Error("invalid backup data");
   if (!Array.isArray(history) || history.length > 10_000 || !history.every(validHistoryRecord)
     || !Array.isArray(chat) || chat.length > 1000 || !chat.every(validChatMessage)
     || (profile !== null && !validProfile(profile))) throw new Error("invalid backup data");
-  if (JSON.stringify({ history, chat, profile }).length > MAX_DATA_JSON_CHARS) throw new Error("backup is too large");
-  return { history, chat, profile };
+  if (JSON.stringify({ history, chat, profile, letters }).length > MAX_DATA_JSON_CHARS) throw new Error("backup is too large");
+  return { history, chat, profile, letters };
 }

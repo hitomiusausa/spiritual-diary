@@ -4,11 +4,12 @@ import { LOCK_STORAGE_KEY } from "./appLock";
 import { CHAT_HISTORY_STORAGE_KEY } from "./chatHistory";
 import { CONSENT_STORAGE_KEY } from "./consent";
 import { HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY } from "./history";
+import { LETTERS_STORAGE_KEY } from "./letterStore";
 import { isNativePlatform } from "./native";
 
 export const NATIVE_STORAGE_KEYS = Object.freeze([
   HISTORY_STORAGE_KEY, PROFILE_STORAGE_KEY, CHAT_HISTORY_STORAGE_KEY,
-  ANALYSIS_CACHE_STORAGE_KEY, CONSENT_STORAGE_KEY, LOCK_STORAGE_KEY,
+  ANALYSIS_CACHE_STORAGE_KEY, CONSENT_STORAGE_KEY, LOCK_STORAGE_KEY, LETTERS_STORAGE_KEY,
 ]);
 export const MIGRATION_MARKER_KEY = "spiritual-diary.migrated.v1";
 const MIGRATION_VERSION = 1;
