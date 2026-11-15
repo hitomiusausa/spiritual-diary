@@ -179,5 +179,7 @@ describe("A2-03 確認画面は上端から開く（Ruling 27）", () => {
     const modal = stripComments(read("src/components/ModalFrame.jsx"));
     expect(modal).toContain("target?.focus({ preventScroll: true });");
     expect(modal).not.toMatch(/target\?\.focus\(\);/);
+    // showModal のあと、中のスクロールする箱を上端へ戻す
+    expect(modal).toContain("if (element.scrollTop > 0) element.scrollTop = 0;");
   });
 });

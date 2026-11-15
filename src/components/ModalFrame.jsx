@@ -36,6 +36,15 @@ export default function ModalFrame({ children, onClose, className = '', initialF
     const target = initialFocus ? dialog.querySelector(initialFocus) : null;
     // 最初のフォーカスでスクロールさせない（下の方のボタンに合わせて、見出しが上に隠れたまま開くのを防ぐ。A2-03・Ruling 27）。
     target?.focus({ preventScroll: true });
+    // WebKit は最初の描画のときに、フォーカスのある要素まで中のスクロールする箱を送ることがある（大きい文字の確認画面）。
+    // 開いた直後と最初の描画のあとに、上端へ戻す（A2-03・Ruling 27）。
+    const scrollToTop = () => {
+      if (!dialog.open) return;
+      dialog.scrollTop = 0;
+      for (const element of dialog.querySelectorAll('*')) if (element.scrollTop > 0) element.scrollTop = 0;
+    };
+    scrollToTop();
+    const scrollFrame = requestAnimationFrame(scrollToTop);
     const cancel = (event) => {
       event.preventDefault();
       closeRef.current?.();
@@ -57,6 +66,7 @@ export default function ModalFrame({ children, onClose, className = '', initialF
     dialog.addEventListener('cancel', cancel);
     document.addEventListener('keydown', keydown, true);
     return () => {
+      cancelAnimationFrame(scrollFrame);
       dialog.removeEventListener('cancel', cancel);
       document.removeEventListener('keydown', keydown, true);
       const index = activeDialogs.indexOf(dialog);
