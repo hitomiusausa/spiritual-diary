@@ -14,9 +14,15 @@ export const KIRI_TALK_KIND = "月額の自動更新サブスクリプション"
 //   典型（Kiri の返事 300〜500字・自分 100字前後）で 1,000件 ≒ 1MB 前後、最悪（全件 1,800字）で ≒ 5.4MB。
 //   iOS では Preferences（UserDefaults）の1つの値になり、書くたびに全体を書き直す。UserDefaults は約4MBを超える値で
 //   警告が出る（tvOS では書けない）ので、最悪ケースは Filesystem への移設（D-09 第三段階）で解消する。
+// 購読者ごとの 1 日の上限の既定（サーバーの apiGuard.js の USER_DAILY_LIMIT_DEFAULT と同じ数字。テストで照合）。
+// 画面に数字を直書きしない（D-46 2-4）。サーバーの返事に quota があればそちらの limit を使う。
+function talkDailyLimit() {
+  return 60;
+}
+
 export function kiriTalkPromises() {
   return [
-    { title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
+    { title: `Kiriと話せる（1日${talkDailyLimit()}通まで）`, detail: "今日の読み解きと記録をふまえて返事をします" },
     { title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" },
   ];
 }
@@ -61,16 +67,62 @@ export function paywallView(offering) {
   };
 }
 
-// 結果画面の入口カード「Kiriに続けて聞く」。
-export function entryCardView({ entitled, offering, hasLog }) {
-  if (entitled) return { primaryLabel: "Kiriに聞く", note: null, showReadLog: false };
+// 無料期間の終わりを知らせ始める日数（D-46 4-2: 終わりの 3 日前から）。
+function trialEndingNoticeMs() {
+  return 3 * 86_400_000;
+}
+
+// 結果画面の入口カード「Kiriに続けて聞く」。購読中・トライアル中は小見出しと本文を替え、無料期間の終わり 3 日前からは
+// 注記（trialNote）を出す（D-46 4-2）。未購読の表示は今のまま。
+export function entryCardView({ entitled, offering, hasLog, isTrial = false, willRenew = false, expiresAt = null, now = Date.now() }) {
+  if (entitled) {
+    const left = Date.parse(expiresAt ?? "") - now;
+    const date = isTrial && left > 0 && left <= trialEndingNoticeMs() ? formatRenewalDate(expiresAt) : null;
+    return {
+      kicker: `${KIRI_TALK_NAME}・${isTrial ? "無料期間中" : "利用中"}`,
+      body: "今日の読み解きのつづきを、Kiriに話しかけられます。",
+      primaryLabel: "Kiriに聞く",
+      note: null,
+      trialNote: date ? (willRenew ? `無料期間は${date}まで。そのあとは月額で自動更新されます。` : `無料期間は${date}までです。`) : null,
+      showReadLog: false,
+    };
+  }
   const trial = trialOf(offering);
   const price = offering?.priceString;
   return {
+    kicker: `${KIRI_TALK_NAME}（月額）`,
+    body: "今日の読み解きと記録をふまえて、気になったところをKiriに話しかけられます。",
     primaryLabel: trial ? `最初の${trial.periodLabel}は無料で試す` : "Kiriと話してみる",
     note: price ? `${trial ? "その後 " : ""}月額${price}・いつでも解約できます` : null,
+    trialNote: null,
     showReadLog: Boolean(hasLog),
   };
+}
+
+// 設定の欄の「購読中にできること」（D-46 4-3）。月の手紙の行は手紙の機能が入るとき（T5）に足す。
+export function talkBenefits() {
+  return [`Kiriと話す（1日${talkDailyLimit()}通まで）`, "書き出しの問い（毎日ひとつ）"];
+}
+
+// /api/chat の成功の返事の quota（{ used, limit }。数字だけ）を確かめる。形が違えば null。
+export function chatQuotaOf(value) {
+  const used = value?.used;
+  const limit = value?.limit;
+  if (!Number.isInteger(used) || !Number.isInteger(limit) || used < 0 || limit <= 0) return null;
+  return { used: Math.min(used, limit), limit };
+}
+
+// チャット欄の注記の行の残り通数（D-46 2-4）。最初の返事が来るまでは上限だけを出す。
+export function remainingLabel(quota) {
+  const valid = chatQuotaOf(quota);
+  if (!valid) return `1日${talkDailyLimit()}通まで`;
+  return `今日はあと${valid.limit - valid.used}通`;
+}
+
+// 上限に達した（429 user_daily_limit）ときの quota。わかっている上限があればそれを、無ければ既定の数字を使う。
+export function exhaustedQuota(quota) {
+  const limit = chatQuotaOf(quota)?.limit ?? talkDailyLimit();
+  return { used: limit, limit };
 }
 
 // /api/chat のエラーコード → Kiri の口調の案内（Ruling 5。chat_disabled は廃止）。

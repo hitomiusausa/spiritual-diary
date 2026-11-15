@@ -22,7 +22,8 @@ import {
   purchaseChat,
   restorePurchases,
 } from '@/lib/purchases';
-import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkSettingsView, talkStateAfterPurchase, welcomeView } from '@/lib/kiriTalk';
+import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
+import { questionPlaceholder } from '@/lib/kiriQuestions';
 import SupportCard from '@/components/SupportCard';
 import { entryNeedsSupport } from '@/lib/kiriSafety';
 import { apiUrl } from '@/lib/apiUrl';
@@ -1198,20 +1199,33 @@ export default function SpiritualDiary() {
       </button>
     );
     return (
-      <div className="bg-white/[0.055] rounded-xl p-4 mb-3">
+      // 購読中は縁と「購読中にできること」（D-46 3 章・4-3）。未購読は今の見た目のまま（属性もクラスも足さない）。
+      <div data-kiri-lit={talkLitAttr(view.subscribed)} className={`bg-white/[0.055] rounded-xl p-4 mb-3${view.subscribed ? ' kiri-lit-card kiri-lit-quiet border' : ''}`}>
         <h4 className="text-sm font-bold text-kiri-gold mb-1 flex items-center gap-2">
           {KIRI_TALK_NAME}
-          {view.subscribed && <span className="rounded-full border border-kiri-gold/50 px-2 py-0.5 text-[0.75rem] font-medium text-kiri-gold">{view.status}</span>}
+          {view.subscribed && <span className="inline-flex items-center gap-1.5 rounded-full border border-kiri-gold/50 px-2 py-0.5 text-[0.75rem] font-medium text-kiri-gold"><span className="kiri-lit-dot" aria-hidden="true" />{view.status}</span>}
         </h4>
         {view.subscribed ? (
           <>
+            <div className="pt-1 pb-3">
+              <p className="text-xs text-kiri-lilac-ink mb-1.5">購読中にできること</p>
+              <ul className="space-y-1">
+                {talkBenefits().map((benefit) => (
+                  <li key={benefit} className="flex items-center gap-2 text-sm text-kiri-fog">
+                    <span className="w-1 h-1 shrink-0 rounded-full bg-kiri-gold" aria-hidden="true" />
+                    {benefit}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {/* 「購読中にできること」の下なので、最初の行にも区切りの線を引く */}
             {view.renewalDate && (
-              <div className={`${rowClass} border-t-0`}>
+              <div className={rowClass}>
                 <span>{view.renewalLabel}</span>
                 <span className="text-xs text-kiri-lilac-ink">{view.renewalDate}</span>
               </div>
             )}
-            <button type="button" onClick={manageSubscription} className={`${rowClass} hover:text-kiri-gold${view.renewalDate ? '' : ' border-t-0'}`}>
+            <button type="button" onClick={manageSubscription} className={`${rowClass} hover:text-kiri-gold`}>
               <span className="min-w-0">
                 <span className="block">サブスクリプションを管理</span>
                 <span className="block text-xs text-kiri-lilac-ink mt-0.5">解約・変更（App Store）</span>
@@ -1836,6 +1850,10 @@ export default function SpiritualDiary() {
     }
 
     if (step === 'input') {
+      // 購読中の毎日の印（D-46 2-3・3 章）: 背景の金の小さな光と、「記録する」欄の書き出しの問い。
+      // 直近の記録が寄り添いモードなら問いは出さず、今の例文のまま（Ruling 6）。画面の組み方は変えない（Ruling 14）。
+      const inputLit = CHAT_UI_BUILD && talkEntitled;
+      const eventQuestion = inputLit && !history[0]?.result?.support ? questionPlaceholder() : null;
       return (
         <>
           {renderWhiteoutTransition()}
@@ -1852,7 +1870,13 @@ export default function SpiritualDiary() {
             onDecline={declineConsent}
             onReadPolicy={() => { cancelPendingConsent(); saveEntryDraft(browserSessionStorage(), entry); }}
           />
-          <div className="min-h-screen kiri-shell p-4 pb-20">
+          <div className={`min-h-screen kiri-shell p-4 pb-20${inputLit ? ' relative isolate' : ''}`}>
+            {/* 金の小さな光は右上の隅（見出し・日付の文字に重ならない所）。文字の下に置き、触れない */}
+            {inputLit && (
+              <div data-kiri-lit={talkLitAttr(true)} className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
+                <span className="kiri-lit-orb w-36 h-36 -top-14 -right-14" />
+              </div>
+            )}
             <div className="max-w-2xl mx-auto">
               <div className="text-center mb-4 pt-2 relative kiri-dt-header">
                 <button
@@ -1928,11 +1952,14 @@ export default function SpiritualDiary() {
                           aria-invalid={entry.event.length > ENTRY_EVENT_MAX_CHARS || undefined}
                           value={entry.event}
                           onChange={(e) => setEntry({...entry, event: e.target.value})}
-                          placeholder={placeholders.event}
+                          placeholder={eventQuestion ?? placeholders.event}
                           aria-label="記録する"
+                          aria-describedby={eventQuestion ? 'kiri-event-question' : undefined}
                           className="block w-full h-full p-0 text-sm bg-transparent text-white border-0 focus:outline-none resize-none placeholder-kiri-lilac-ink"
                         />
                       </label>
+                      {/* 例文は読み上げで飛ばされることがあるので、同じ問いを見えない説明として欄に結ぶ */}
+                      {eventQuestion && <span id="kiri-event-question" className="sr-only">{eventQuestion}</span>}
                     </div>
 
                     <div>
@@ -2043,6 +2070,7 @@ export default function SpiritualDiary() {
               onNotEntitled={refreshTalkState}
               getAppUserId={getAppUserId}
               welcome={talkWelcome && talkEntitled ? welcomeView(talk) : null}
+              statusLabel={talkStatusLabel(talk)}
               onClose={() => { setShowChat(false); setTalkWelcome(false); }}
             />
           )}
@@ -2472,17 +2500,20 @@ export default function SpiritualDiary() {
                     entitled: talkEntitled,
                     offering: talkOffering,
                     hasLog: !talkEntitled && loadChatHistory(getStorage()).length > 0,
+                    ...(talk.entitled ? { isTrial: talk.isTrial, willRenew: talk.willRenew, expiresAt: talk.expiresAt } : {}),
                   });
+                  // 購読中だけ data-kiri-lit（金の縁・上辺の光の線・アバターの輪・小見出しの点）。未購読は今の見た目のまま（D-46 Ruling 12）。
                   return (
-                    <div className="kiri-card-strong rounded-xl p-4">
+                    <div data-kiri-lit={talkLitAttr(talkEntitled)} className="kiri-card-strong kiri-lit-card relative rounded-xl p-4">
+                      <span className="kiri-lit-topline" aria-hidden="true" />
                       <div className="flex items-center gap-3 mb-3">
-                        <Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" />
+                        <Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="kiri-lit-avatar w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" />
                         <div className="min-w-0">
                           <h3 className="font-display text-base font-bold text-kiri-gold">Kiriに続けて聞く</h3>
-                          <p className="text-xs text-kiri-lilac-ink mt-0.5">{KIRI_TALK_NAME}（月額）</p>
+                          <p className="flex items-center gap-1.5 text-xs text-kiri-lilac-ink mt-0.5"><span className="kiri-lit-dot" aria-hidden="true" />{card.kicker}</p>
                         </div>
                       </div>
-                      <p className="text-sm leading-relaxed text-kiri-fog mb-3">今日の読み解きと記録をふまえて、気になったところをKiriに話しかけられます。</p>
+                      <p className="text-sm leading-relaxed text-kiri-fog mb-3">{card.body}</p>
                       <button
                         type="button"
                         onClick={openTalk}
@@ -2491,6 +2522,7 @@ export default function SpiritualDiary() {
                         {card.primaryLabel}
                       </button>
                       {card.note && <p className="text-xs text-kiri-lilac-ink text-center mt-2">{card.note}</p>}
+                      {card.trialNote && <p className="text-xs leading-relaxed text-kiri-lilac-ink text-center mt-2">{card.trialNote}</p>}
                       {card.showReadLog && (
                         <button
                           type="button"

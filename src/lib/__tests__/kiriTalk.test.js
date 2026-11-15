@@ -20,7 +20,13 @@ import {
   talkLitAttr,
   talkStatusLabel,
   welcomeView,
+  talkBenefits,
+  chatQuotaOf,
+  remainingLabel,
+  exhaustedQuota,
 } from "@/lib/kiriTalk";
+import { USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
+import { questionPlaceholder } from "@/lib/kiriQuestions";
 
 const eligible = { priceString: "¥480", productId: "p", trial: { eligible: true, periodLabel: "1週間" } };
 const ineligible = { priceString: "¥480", productId: "p", trial: { eligible: false, periodLabel: "1週間" } };
@@ -80,32 +86,103 @@ describe("paywallView（購入画面の価格の箱・ボタン・注意書き�
 });
 
 describe("entryCardView（結果画面の入口カード）", () => {
-  it("購読中はそのまま聞ける", () => {
-    expect(entryCardView({ entitled: true, offering: eligible, hasLog: true })).toEqual({ primaryLabel: "Kiriに聞く", note: null, showReadLog: false });
+  const unsubscribedKicker = "Kiriと話す（月額）";
+  const unsubscribedBody = "今日の読み解きと記録をふまえて、気になったところをKiriに話しかけられます。";
+  const now = Date.parse("2026-11-16T03:00:00Z");
+  const days = (n) => new Date(now + n * 86_400_000).toISOString();
+
+  it("購読中はそのまま聞ける。小見出しは「Kiriと話す・利用中」", () => {
+    expect(entryCardView({ entitled: true, offering: eligible, hasLog: true, now })).toEqual({
+      kicker: "Kiriと話す・利用中",
+      body: "今日の読み解きのつづきを、Kiriに話しかけられます。",
+      primaryLabel: "Kiriに聞く",
+      note: null,
+      trialNote: null,
+      showReadLog: false,
+    });
   });
 
-  it("未購読・トライアル適格", () => {
+  it("トライアル中は「無料期間中」。終わりまで 3 日より先なら注記を出さない", () => {
+    const card = entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt: days(5), now });
+    expect(card.kicker).toBe("Kiriと話す・無料期間中");
+    expect(card.trialNote).toBeNull();
+  });
+
+  it("トライアルの終わり 3 日前からは、終わりの日と自動更新を知らせる（4-2）", () => {
+    const expiresAt = "2026-11-18T20:00:00Z"; // 日本時間 11月19日 05:00（残り 2 日と 17 時間）
+    expect(entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt, now }).trialNote)
+      .toBe("無料期間は11月19日まで。そのあとは月額で自動更新されます。");
+    expect(entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt: days(3), now }).trialNote).not.toBeNull();
+  });
+
+  it("自動更新が止まったトライアルには「更新されます」と書かない", () => {
+    expect(entryCardView({ entitled: true, isTrial: true, willRenew: false, expiresAt: "2026-11-18T20:00:00Z", now }).trialNote)
+      .toBe("無料期間は11月19日までです。");
+  });
+
+  it("トライアルでない購読・期限が取れない・過ぎている、は注記なし", () => {
+    expect(entryCardView({ entitled: true, isTrial: false, willRenew: true, expiresAt: days(1), now }).trialNote).toBeNull();
+    expect(entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt: null, now }).trialNote).toBeNull();
+    expect(entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt: days(-1), now }).trialNote).toBeNull();
+  });
+
+  it("未購読・トライアル適格（表示は今のまま）", () => {
     expect(entryCardView({ entitled: false, offering: eligible, hasLog: false })).toEqual({
+      kicker: unsubscribedKicker,
+      body: unsubscribedBody,
       primaryLabel: "最初の1週間は無料で試す",
       note: "その後 月額¥480・いつでも解約できます",
+      trialNote: null,
       showReadLog: false,
     });
   });
 
   it("未購読・不適格", () => {
     expect(entryCardView({ entitled: false, offering: ineligible, hasLog: false })).toEqual({
+      kicker: unsubscribedKicker,
+      body: unsubscribedBody,
       primaryLabel: "Kiriと話してみる",
       note: "月額¥480・いつでも解約できます",
+      trialNote: null,
       showReadLog: false,
     });
   });
 
   it("未購読・価格が取れていない（価格を書かない）", () => {
-    expect(entryCardView({ entitled: false, offering: null, hasLog: false })).toEqual({ primaryLabel: "Kiriと話してみる", note: null, showReadLog: false });
+    expect(entryCardView({ entitled: false, offering: null, hasLog: false })).toEqual({ kicker: unsubscribedKicker, body: unsubscribedBody, primaryLabel: "Kiriと話してみる", note: null, trialNote: null, showReadLog: false });
   });
 
   it("未購読でも会話ログがあれば「これまでの会話を読む」（D-28）", () => {
     expect(entryCardView({ entitled: false, offering: null, hasLog: true }).showReadLog).toBe(true);
+  });
+});
+
+describe("購読中にできること・残り通数（D-46 2-4・4-3）", () => {
+  it("上限の数字はサーバーの既定（USER_DAILY_LIMIT_DEFAULT）と同じ", () => {
+    expect(kiriTalkPromises()[0].title).toBe(`Kiriと話せる（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`);
+    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "書き出しの問い（毎日ひとつ）"]);
+    expect(remainingLabel(null)).toBe(`1日${USER_DAILY_LIMIT_DEFAULT}通まで`);
+  });
+
+  it("返事のあとは「今日はあと◯通」。数字は limit から作る", () => {
+    expect(remainingLabel({ used: 18, limit: 60 })).toBe("今日はあと42通");
+    expect(remainingLabel({ used: 1, limit: 5 })).toBe("今日はあと4通");
+    expect(remainingLabel({ used: 60, limit: 60 })).toBe("今日はあと0通");
+    expect(remainingLabel({ used: 70, limit: 60 })).toBe("今日はあと0通");
+  });
+
+  it("quota の形が違えば使わない（数字だけを受け取る）", () => {
+    for (const bad of [undefined, null, {}, { used: "3", limit: 60 }, { used: 3 }, { used: -1, limit: 60 }, { used: 1.5, limit: 60 }, { used: 1, limit: 0 }]) {
+      expect(chatQuotaOf(bad)).toBeNull();
+      expect(remainingLabel(bad)).toBe("1日60通まで");
+    }
+    expect(chatQuotaOf({ used: 2, limit: 60, extra: "x" })).toEqual({ used: 2, limit: 60 });
+  });
+
+  it("上限に達したら「あと0通」（わかっている上限を使う）", () => {
+    expect(remainingLabel(exhaustedQuota({ used: 40, limit: 50 }))).toBe("今日はあと0通");
+    expect(exhaustedQuota({ used: 40, limit: 50 })).toEqual({ used: 50, limit: 50 });
+    expect(exhaustedQuota(null)).toEqual({ used: 60, limit: 60 });
   });
 });
 
@@ -288,11 +365,20 @@ describe("文言の規律", () => {
         { entitled: true, isTrial: true, willRenew: false, expiresAt: "2026-11-16T20:00:00Z" },
         { entitled: true, expiresAt: null },
       ].flatMap((talk) => [...Object.values(welcomeView(talk)).filter((v) => typeof v === "string"), talkStatusLabel(talk)]),
+      ...[
+        { entitled: true, now: 0 },
+        { entitled: true, isTrial: true, willRenew: true, expiresAt: "2026-11-18T20:00:00Z", now: Date.parse("2026-11-16T03:00:00Z") },
+        { entitled: false, offering: eligible },
+      ].flatMap((args) => Object.values(entryCardView(args)).filter((v) => typeof v === "string")),
+      ...talkBenefits(),
+      remainingLabel(null),
+      remainingLabel({ used: 3, limit: 60 }),
+      questionPlaceholder(new Date("2026-11-16T12:00:00+09:00"), "Asia/Tokyo"),
     ];
     for (const text of views) expect(text).not.toMatch(FORBIDDEN);
   });
 
-  it.each(["src/components/PaywallSheet.jsx", "src/components/KiriChatPanel.jsx", "src/lib/kiriTalk.js"])("%s の画面の文字に禁止語が無い", (file) => {
+  it.each(["src/components/PaywallSheet.jsx", "src/components/KiriChatPanel.jsx", "src/lib/kiriTalk.js", "src/lib/kiriQuestions.js"])("%s の画面の文字に禁止語が無い", (file) => {
     const source = stripComments(readFileSync(join(process.cwd(), file), "utf8"));
     expect(source).not.toMatch(FORBIDDEN);
   });

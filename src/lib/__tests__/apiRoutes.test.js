@@ -159,6 +159,46 @@ describe("チャットの判定順と上限", () => {
     expect(lines.join("\n")).not.toContain("RCAnonymousID");
   });
 
+  it("本番: 成功の返事に今日の回数（quota）を数字だけで返す（D-46 2-4）", async () => {
+    stubProdChatEnv();
+    vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "5");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.stubGlobal("fetch", routedFetch());
+    const id = "$RCAnonymousID:cccccccccccccccccccccccccccccc01";
+    const first = await (await chatPOST(chatRequest("やあ", { appUserId: id }))).json();
+    expect(first.quota).toEqual({ used: 1, limit: 5 });
+    expect(Object.keys(first.quota).sort()).toEqual(["limit", "used"]);
+    expect(Object.values(first.quota).every(Number.isInteger)).toBe(true);
+    const second = await (await chatPOST(chatRequest("もう少し", { appUserId: id }))).json();
+    expect(second.quota).toEqual({ used: 2, limit: 5 });
+    expect(JSON.stringify(second)).not.toContain("RCAnonymousID");
+  });
+
+  it("危機の固定文の返事には quota を付けない（回数を使わない）", async () => {
+    stubProdChatEnv();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", routedFetch());
+    const body = await (await chatPOST(chatRequest("もう死にたい", { appUserId: RC_ID }))).json();
+    expect(body.support).toBe(true);
+    expect(body).not.toHaveProperty("quota");
+  });
+
+  it("失敗の返事（権利なし・上限）には quota を付けない", async () => {
+    stubProdChatEnv();
+    vi.stubEnv("KIRI_CHAT_USER_DAILY_LIMIT", "1");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", routedFetch());
+    const id = "$RCAnonymousID:cccccccccccccccccccccccccccccc02";
+    expect((await chatPOST(chatRequest("やあ", { appUserId: id }))).status).toBe(200);
+    const limited = await chatPOST(chatRequest("やあ", { appUserId: id }));
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).not.toHaveProperty("quota");
+    const denied = await chatPOST(chatRequest("やあ"));
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).not.toHaveProperty("quota");
+  });
+
   it("本番: Redis に入るキーに ID の平文を含めない", async () => {
     stubProdChatEnv();
     vi.spyOn(console, "log").mockImplementation(() => {});

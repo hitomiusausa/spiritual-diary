@@ -180,7 +180,8 @@ async function handlePost(request) {
     }
     // 単価の実測用（本文は出さない）。公開後1週間の値で上限を見直す。
     console.log("[kiri-usage] chat tokens", Number.isFinite(data?.usage?.input_tokens) ? data.usage.input_tokens : 0, Number.isFinite(data?.usage?.output_tokens) ? data.usage.output_tokens : 0);
-    return NextResponse.json({ success: true, reply });
+    // 今日の残り通数の表示用に、購読者ごとの回数だけを返す（数字だけ。D-46 2-4・D-18）。危機の固定文の返事には付けない（回数を使わないため）。
+    return NextResponse.json({ success: true, reply, quota: { used: userQuota.used, limit: userQuota.limit } });
   } catch (error) {
     const known = error instanceof ApiRequestError;
     const code = known ? error.code : "request_failed";

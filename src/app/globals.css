@@ -309,6 +309,7 @@ input[type="time"]::-webkit-date-and-time-value {
   --lit-halo: rgba(232, 201, 142, 0.22);  /* 外のにじみ */
   --lit-line: rgba(232, 201, 142, 0.5);   /* 光の線・カードの縁 */
   --lit-rest: rgba(232, 201, 142, 0.4);   /* ともる前の輪（購入シート） */
+  --lit-edge: rgba(232, 201, 142, 0.28);  /* 静かな面（設定の欄）の縁 */
 }
 
 /* アバター: ともる前（案の面だけ）→ ともった（購読中） */
@@ -324,6 +325,11 @@ input[type="time"]::-webkit-date-and-time-value {
 [data-kiri-lit="tomoshibi"] .kiri-lit-card,
 [data-kiri-lit="tomoshibi"].kiri-lit-card {
   border-color: var(--lit-line);
+}
+
+/* 静かな面（設定の欄）は縁を控えめに */
+[data-kiri-lit="tomoshibi"].kiri-lit-card.kiri-lit-quiet {
+  border-color: var(--lit-edge);
 }
 
 /* 上辺の細い光の線（両端が消える）。置き場所の要素に position:relative が要る */
@@ -343,6 +349,11 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 [data-kiri-lit="tomoshibi"] .kiri-lit-topline {
   box-shadow: 0 0 10px var(--lit-halo);
+}
+/* 下辺に置く光の線（チャット欄の見出しの下の線） */
+[data-kiri-lit="tomoshibi"] .kiri-lit-topline.kiri-lit-baseline {
+  top: auto;
+  bottom: -1px;
 }
 
 /* 小さな金の点（6px・ゆっくり息をする）。必ず「利用中」などの文字と一緒に使う */

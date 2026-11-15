@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WEB_BUNDLE_FORBIDDEN, findPurchaseUiInWebBundle } from "../lib/webBundle.mjs";
 import { KIRI_TALK_NAME, kiriTalkPromises, welcomeView } from "../../src/lib/kiriTalk.js";
+import { questionPlaceholder } from "../../src/lib/kiriQuestions.js";
 
 let dir;
 beforeEach(() => {
@@ -21,6 +22,11 @@ describe("Web の本番バンドルに購入まわりが無いこと（F-B6）",
   it("購入直後の歓迎の見出しも目印に入っている（D-46 Ruling 16）", () => {
     expect(WEB_BUNDLE_FORBIDDEN).toContain("灯りがともりました");
     expect(welcomeView({ entitled: true }).title).toBe("灯りがともりました");
+  });
+
+  it("書き出しの問いの例文も目印に入っている（D-46 Ruling 16）", () => {
+    expect(WEB_BUNDLE_FORBIDDEN).toContain("思いつかなければ、今日あったことを");
+    expect(questionPlaceholder(new Date("2026-11-16T12:00:00+09:00"), "Asia/Tokyo")).toContain("思いつかなければ、今日あったことを");
   });
 
   it("きれいなバンドルは問題なし", () => {

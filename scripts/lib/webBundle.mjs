@@ -15,6 +15,8 @@ export const WEB_BUNDLE_FORBIDDEN = [
   "kiri-iap-mock",
   // 購入直後の歓迎の見出し（D-46 Ruling 16）
   "灯りがともりました",
+  // 書き出しの問い（購読中だけの「記録する」欄の例文。D-46 Ruling 16）
+  "思いつかなければ、今日あったことを",
   // @revenuecat/purchases-capacitor（動的 import のチャンク）の目印
   "checkTrialOrIntroductoryPriceEligibility",
 ];
