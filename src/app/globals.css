@@ -382,6 +382,29 @@ input[type="time"]::-webkit-date-and-time-value {
   box-shadow: 0 0 0 4px var(--lit-veil), 0 0 18px var(--lit-halo);
 }
 
+/* 入口カードのアバターだけ: 輪を少し強くして、Kiri の呼吸の速さ（約5秒で1回）でふんわり明滅（2026-11-17 ひとみうさ）。
+   動きは ::after の opacity だけ。prefers-reduced-motion では止めて、強めの輪は残す。 */
+[data-kiri-lit="tomoshibi"] .kiri-lit-breath .kiri-lit-avatar {
+  box-shadow: 0 0 0 4px var(--lit-veil), 0 0 22px var(--lit-halo);
+}
+[data-kiri-lit="tomoshibi"] .kiri-lit-breath::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  box-shadow: 0 0 0 5px rgba(232, 201, 142, 0.16), 0 0 28px rgba(232, 201, 142, 0.38);
+  --fog-min: 0.15;
+  --fog-max: 1;
+  animation: kiri-breathe 5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-kiri-lit="tomoshibi"] .kiri-lit-breath::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
 /* カード: 縁を金に */
 [data-kiri-lit="tomoshibi"] .kiri-lit-card,
 [data-kiri-lit="tomoshibi"].kiri-lit-card {

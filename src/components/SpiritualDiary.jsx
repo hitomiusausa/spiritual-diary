@@ -2566,7 +2566,7 @@ export default function SpiritualDiary() {
                     <div data-kiri-lit={talkLitAttr(talkEntitled && !supportResult)} className="kiri-card-strong kiri-lit-card relative rounded-xl p-4">
                       {!supportResult && <span className="kiri-lit-topline" aria-hidden="true" />}
                       <div className="flex items-center gap-3 mb-3">
-                        <Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="kiri-lit-avatar w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" />
+                        <span className="kiri-lit-breath relative inline-flex shrink-0 rounded-full"><Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="kiri-lit-avatar w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" /></span>
                         <div className="min-w-0">
                           <h3 className="font-display text-base font-bold text-kiri-gold">Kiriに続けて聞く</h3>
                           <p className="flex items-center gap-1.5 text-xs text-kiri-lilac-ink mt-0.5"><span className="kiri-lit-dot" aria-hidden="true" />{card.kicker}</p>
