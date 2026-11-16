@@ -1,26 +1,39 @@
 // 月の手紙を端末の中だけで組み立てる（D-47・LETTER_MODE="local"）。AI もサーバーも使わない。純粋関数だけを置く。
 // 文の部品は kiriLetterTemplates.js（ひとみうさが直す場所）。ここは「どの事実を、どの部品に入れるか」だけ。
-// 使う事実は、端末の記録に実在するものだけ: 書いた日数・よく選んだ気分・読み解いた日の暦の五行・本人の言葉 1 つ。
+// 使う事実は、端末の記録に実在するものだけ: 書いた日数・よく選んだ気分・読み解いた日の暦の五行・本人の言葉、
+// それに「Kiriと話す」の会話の履歴（端末に残るもの）から、話した日数と本人の言葉 1 つ（Kiri の返事は引かない）。
 // （色・方角・数字のヒントは履歴に保存されていないので使わない。設計書 60 B-2）
-// 同じ月・同じ記録なら同じ文（シードつきの選び方＝todayHints.js の stablePicker）。
+// 同じ月・同じ記録なら同じ文。部品ごとに違う回し方で月の順番に選び、1 通の中で同じ言葉が重なるときは次の候補へずらす。
 import { detectCrisis } from "./kiriSafety";
 import { findMood } from "./moods";
 import { getElement, stablePicker } from "./todayHints";
-import { groupRecordsByDay } from "./lookback";
-import { letterMonthKey, letterUsableDays } from "./kiriLetter";
+import { groupRecordsByDay, recordDayKey } from "./lookback";
+import { NICKNAME_MAX_CHARS } from "./inputContract";
+import { isSensitiveRecord, letterMonthKey, letterUsableDays } from "./kiriLetter";
 import {
-  letterClosingQuestions, letterDayCountLines, letterElementLines, letterHeavyMoodLines, letterMoodLines, letterQuietClosings,
-  letterQuoteAfterLines, letterQuoteLines, letterSeasonOpenings, letterSignature,
+  letterBridgeLines, letterChatDayLines, letterChatQuoteAfterLines, letterChatQuoteLines, letterClosingQuestions, letterDayCountLines, letterElementLines,
+  letterHeavyMoodLines, letterMoodLines, letterNoQuoteLines, letterQuietClosings, letterQuoteAfterLines, letterQuoteLines,
+  letterSalutation, letterSeasonOpenings, letterSignature,
 } from "./kiriLetterTemplates";
 
 // 本人の言葉をそのまま引ける長さ（コードポイント）。長い言葉は最初の文だけ。それでも長ければ引かない。
 const QUOTE_MAX_CHARS = 40;
 // よく選んだ気分・暦の巡りを言うのは、同じものが 2 日以上あったときだけ。
 const MIN_REPEAT_DAYS = 2;
+// 1 通の中で、同じ言葉（watchedWords）を使ってよい回数。
+const MAX_WORD_REPEATS = 2;
+// 文の終わりを比べる長さ（同じ語尾が 3 文続かないように）。
+const ENDING_CHARS = 3;
+
 // AI 版の手紙と同じ規律: これらの言葉を含む本人の言葉は引かない（D-27・D-44）。
-// 正規表現はモジュールの直下に置かない（Web のバンドルに残らないように。kiriTalk.js と同じ約束）。
+// 正規表現・配列はモジュールの直下に置かない（Web のバンドルに残らないように。kiriTalk.js と同じ約束）。
 function unquotable(text) {
   return /占い|運勢|吉凶|金運|恋愛運|仕事運|健康運|全体運/.test(text);
+}
+
+// 1 通の中で重ねたくない言葉（単調さの見張り）。本人の言葉の中は数えない。
+function watchedWords() {
+  return ["霧", "谷", "灯り", "そっと", "静か", "言葉", "届", "夜", "棚", "根もと", "手もと", "葉っぱ", "しまっ", "置い", "読ん", "待っ", "覚え", "話", "ページ", "残", "ゆっくり", "あったね"];
 }
 
 // 重い気分（moods.js の bonus がこれ以下）。手紙では数えず、その日の言葉は引かない（70-fable-ruling 1-3）。
@@ -38,6 +51,20 @@ function fill(template, values) {
 
 function charLength(text) {
   return Array.from(text).length;
+}
+
+function countOf(text, word) {
+  return text.split(word).length - 1;
+}
+
+// 文ごとの語尾（。？で区切る）。
+function endingsOf(text) {
+  return (text.match(/[^。？]*[。？]/g) ?? []).map((sentence) => sentence.replace(/」。$/, "」").slice(-ENDING_CHARS));
+}
+
+// 文の終わりの「よ／ね」を外す（「並んでいたよ。」→「並んでいた。」）。た・る・く・い・だ で終わる文だけ。
+function withoutEndingParticle(text) {
+  return text.replace(/([たるくいだ])[よね]。/g, "$1。");
 }
 
 // 引ける形の言葉（そのまま／最初の文）。無理なら ""。
@@ -72,54 +99,172 @@ function mostCommon(values) {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.order - b.order)[0] ?? null;
 }
 
-// 毎月届くものなので、結びと書き出しは順番で回す（続けて同じ文にしない。同じ月なら同じ文＝D-47 の安定のまま。70-fable-ruling 裁定 1-4）。
 function rotate(items, index) {
   return items[((index % items.length) + items.length) % items.length];
 }
 
-function letterSeed(monthKey, usable) {
-  return [monthKey, ...usable.map(({ day }) => `${day.day}/${day.mood}/${day.event}/${day.intuition}`)].join("|");
+function letterSeed(monthKey, usable, chatQuotes) {
+  return [monthKey, ...usable.map(({ day }) => `${day.day}/${day.mood}/${day.event}/${day.intuition}`), ...chatQuotes.map((q) => `${q.day}/${q.words}`)].join("|");
 }
 
-// その月の手紙の本文。手紙に使える日が 3 日に満たなければ null（letterEligibility と同じ条件）。
-export function composeLocalLetter(history, { year, month } = {}) {
+// 部品ごとの回し方（掛ける数は 12 と互いに素＝同じ年の 12 か月で 12 種を 1 回ずつ。足す数で部品どうしをずらす）。
+// 結びは裁定 1-4 のまま（年が変わると 1 つずれる）。
+function partTurns() {
+  return {
+    bridge: [5, 1], dayCount: [7, 2], mood: [11, 3], heavyMood: [5, 4], element: [7, 5], chatDays: [11, 6],
+    quote: [1, 7], chatQuote: [5, 8], quoteAfter: [7, 9], chatQuoteAfter: [11, 10], noQuote: [5, 11], closing: [1, 0], quiet: [7, 3],
+  };
+}
+
+// 1 通ぶんの選び手。月の順番の候補から始めて、同じ言葉が 3 回目になる・同じ語尾が 3 文続く・同じ文をもう使った、
+// のどれかに当たれば次の候補へ。全部当たれば最初の候補（同じ月・同じ記録なら同じ文のまま）。
+function letterChooser(monthIndex) {
+  const counts = new Map();
+  const used = new Set();
+  let endings = [];
+  const plain = (text, userWords) => (userWords ? text.split(`「${userWords}」`).join("「」") : text);
+  const fits = (text, userWords, ending) => {
+    if (used.has(text)) return false;
+    const bare = plain(text, userWords);
+    if (watchedWords().some((word) => (counts.get(word) ?? 0) + countOf(bare, word) > MAX_WORD_REPEATS)) return false;
+    if (!ending) return true;
+    // 同じ語尾が 3 文続かない（2 文までは、日本語の手紙として自然なので許す）
+    const next = [...endings, ...endingsOf(bare)];
+    return !next.some((end, i) => i >= 2 && end === next[i - 1] && end === next[i - 2]);
+  };
+  const take = (text, userWords, ending) => {
+    used.add(text);
+    const bare = plain(text, userWords);
+    for (const word of watchedWords()) counts.set(word, (counts.get(word) ?? 0) + countOf(bare, word));
+    if (ending) endings = [...endings, ...endingsOf(bare)];
+    return text;
+  };
+  return {
+    note: (text) => take(text, "", true),
+    // ending: false のときは語尾の並びを見ない・足さない（先に選んでおく結び用。結びは最後の段落で、問いか静かな言い切り）
+    choose(part, templates, values = {}, { ending = true } = {}) {
+      const [step, shift] = partTurns()[part];
+      const base = monthIndex * step + shift;
+      const userWords = values.words ?? "";
+      const first = fill(rotate(templates, base), values);
+      if (fits(first, userWords, ending)) return take(first, userWords, ending);
+      // 語尾だけが 3 文続くときは、同じ文の「よ／ね」を外した形にする（よその月の文を借りない＝12 か月で同じ文にならないまま）
+      const plainEnding = withoutEndingParticle(first);
+      if (plainEnding !== first && fits(plainEnding, userWords, ending)) return take(plainEnding, userWords, ending);
+      // 同じ言葉が 3 回目になるときだけ、次の候補へ（まれに、よその月の文と同じになることがある）
+      for (let k = 1; k < templates.length; k += 1) {
+        const text = fill(rotate(templates, base + k), values);
+        if (fits(text, userWords, ending)) return take(text, userWords, ending);
+      }
+      return take(first, userWords, ending);
+    },
+  };
+}
+
+// 「Kiriと話す」の会話から、その月のあなたの発言（日付のあるもの）を日ごとに。Kiri の返事は使わない。
+// 寄り添いの返事があった日・危機の言葉があった日は、その日まるごと外す（数にだけ入れる）。
+function chatDaysOf(chat, monthKey) {
+  const prefix = `${monthKey}-`;
+  const byDay = new Map();
+  for (const message of Array.isArray(chat) ? chat : []) {
+    const key = recordDayKey(message?.at);
+    if (!key.startsWith(prefix)) continue;
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(message);
+  }
+  const talked = [];
+  const sensitive = new Set();
+  for (const [key, messages] of byDay) {
+    const mine = messages.filter((message) => message?.role === "user" && typeof message.content === "string");
+    if (mine.length) talked.push(key);
+    if (messages.some((message) => message?.support) || mine.some((message) => detectCrisis(message.content))) sensitive.add(key);
+  }
+  return { byDay, talked: talked.sort(), sensitive };
+}
+
+// その月の手紙の本文。手紙に使える日（日記）が 3 日に満たなければ null（letterEligibility と同じ条件）。
+// chat: 端末に残る「Kiriと話す」の会話（無くてよい。無ければ日記だけで組み立てる）。
+export function composeLocalLetter(history, { year, month, nickname = "", chat = [] } = {}) {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return null;
   const usable = letterUsableDays(history, { year, month });
   if (!usable) return null;
   const monthKey = letterMonthKey({ year, month });
-  const pick = stablePicker(letterSeed(monthKey, usable));
+  const monthIndex = year * 13 + month;
 
-  // 書いた日数は、その月に記録がある日すべて（寄り添いの日も数には入れる。中身には触れない）。
+  // 日記の日: 書いた日数はその月に記録がある日すべて（寄り添いの日も数には入れる。中身には触れない）。
   const prefix = `${monthKey}-`;
-  const dayCount = [...groupRecordsByDay(history).keys()].filter((key) => key.startsWith(prefix)).length;
-  const facts = [fill(pick(letterDayCountLines()), { dayCount, monthLabel: `${month}月` })];
+  const diaryByDay = new Map([...groupRecordsByDay(history)].filter(([key]) => key.startsWith(prefix)));
+  const dayCount = diaryByDay.size;
+  // 会話の言葉を引かない日: 日記で寄り添い・危機の日、重い気分の日、会話で寄り添い・危機の日
+  const chatInfo = chatDaysOf(chat, monthKey);
+  const quietDays = new Set(chatInfo.sensitive);
+  for (const [key, records] of diaryByDay) if (records.some((record) => isSensitiveRecord(record) || isHeavyDay(record))) quietDays.add(key);
+
+  const chatQuotes = [];
+  for (const key of chatInfo.talked) {
+    if (quietDays.has(key)) continue;
+    for (const message of chatInfo.byDay.get(key)) {
+      if (message?.role !== "user") continue;
+      const words = quotableWords(message.content);
+      if (words) { chatQuotes.push({ day: key, date: formatDay(key), words }); break; }
+    }
+  }
+  const pick = stablePicker(letterSeed(monthKey, usable, chatQuotes));
+  const chooser = letterChooser(monthIndex);
+
+  const paragraphs = [];
+  const name = Array.from(String(nickname ?? "").trim()).slice(0, NICKNAME_MAX_CHARS).join("");
+  if (name && !detectCrisis(name) && !unquotable(name)) paragraphs.push(fill(letterSalutation(), { nickname: name }));
+  // 書き出し: 同じ月の 3 種を年ごとに回す（3 年は同じ文にならない）
+  paragraphs.push(chooser.note(rotate(letterSeasonOpenings(month), year)));
+  // 結びは先に選ぶ（月の順番＝裁定 1-4 の回り方を、ほかの部品の言葉で崩さないため）。置くのは最後。
+  // 寄り添い・危機の日があった月（日記・会話）か、いちばん多い気分が重い月は、問わずに静かに結ぶ（裁定 1-3 の 4）
   const mood = mostCommon(usable.map(({ day }) => day.mood));
   // いちばん多い気分が重いか（気分の名前→その日の記録の絵文字で引く）
-  const moodIsHeavy = Boolean(mood) && usable.some(({ day, record }) => day.mood === mood.value && isHeavyDay(record));
+  const moodIsHeavy = Boolean(mood) && mood.count >= MIN_REPEAT_DAYS
+    && usable.some(({ day, record }) => day.mood === mood.value && isHeavyDay(record));
+  const diarySensitive = [...diaryByDay.values()].some((records) => records.some(isSensitiveRecord));
+  const quiet = diarySensitive || chatInfo.sensitive.size > 0 || moodIsHeavy;
+  const closing = quiet
+    ? chooser.choose("quiet", letterQuietClosings(), {}, { ending: false })
+    : chooser.choose("closing", letterClosingQuestions(), {}, { ending: false });
+
+  const facts = [
+    chooser.choose("bridge", letterBridgeLines()),
+    chooser.choose("dayCount", letterDayCountLines(), { dayCount, monthLabel: `${month}月` }),
+  ];
   if (mood && mood.count >= MIN_REPEAT_DAYS) {
-    facts.push(fill(pick(moodIsHeavy ? letterHeavyMoodLines() : letterMoodLines()), { mood: mood.value }));
+    facts.push(moodIsHeavy
+      ? chooser.choose("heavyMood", letterHeavyMoodLines(), { mood: mood.value })
+      : chooser.choose("mood", letterMoodLines(), { mood: mood.value }));
   }
   const element = mostCommon(usable.map(({ record }) => getElement(record?.result?.saju?.today?.day)));
-  if (element && element.count >= MIN_REPEAT_DAYS) facts.push(fill(pick(letterElementLines()), { element: element.value }));
+  if (element && element.count >= MIN_REPEAT_DAYS) facts.push(chooser.choose("element", letterElementLines(), { element: element.value }));
+  if (chatInfo.talked.length) facts.push(chooser.choose("chatDays", letterChatDayLines(), { chatDays: chatInfo.talked.length }));
+  paragraphs.push(facts.join(""));
 
-  const quotes = [];
-  // 重い気分の日の言葉は引かない（蒸し返さない。裁定 1-3 の 3 案 A）
+  // 日記の言葉 1 つ（重い気分の日は引かない＝蒸し返さない。裁定 1-3 の 3 案 A）
+  const diaryQuotes = [];
   for (const { day, record } of usable) {
     if (isHeavyDay(record)) continue;
     for (const raw of [record?.entry?.event, record?.entry?.intuition]) {
       const words = quotableWords(raw);
-      if (words) { quotes.push({ date: formatDay(day.day), words }); break; }
+      if (words) { diaryQuotes.push({ day: day.day, date: formatDay(day.day), words }); break; }
     }
   }
-  // 書き出し: 同じ月の 3 種を年ごとに回す（3 年は同じ文にならない）
-  const paragraphs = [rotate(letterSeasonOpenings(month), year), facts.join("")];
-  if (quotes.length) {
-    const quote = pick(quotes);
-    paragraphs.push(`${fill(pick(letterQuoteLines()), quote)}${pick(letterQuoteAfterLines())}`);
+  const diaryQuote = diaryQuotes.length ? pick(diaryQuotes) : null;
+  // 会話の言葉 1 つ（日記の言葉と同じ日からは取らない）
+  const chatChoices = chatQuotes.filter((quote) => quote.day !== diaryQuote?.day);
+  const chatQuote = chatChoices.length ? pick(chatChoices) : null;
+  if (diaryQuote) {
+    paragraphs.push(chooser.choose("quote", letterQuoteLines(), diaryQuote) + chooser.choose("quoteAfter", letterQuoteAfterLines()));
   }
-  // 結び: 1 年で 12 種を 1 回ずつ。年が変わると 1 つずれる（毎年 1 月が同じ結びにならない）
-  // 寄り添い・危機の日があった月（手紙に使えなかった日がある）か、いちばん多い気分が重い月は、問わずに静かに結ぶ（裁定 1-3 の 4）
-  const quiet = dayCount > usable.length || (moodIsHeavy && mood.count >= MIN_REPEAT_DAYS);
-  paragraphs.push(rotate(quiet ? letterQuietClosings() : letterClosingQuestions(), year * 13 + month), letterSignature());
+  if (chatQuote) {
+    paragraphs.push(chooser.choose("chatQuote", letterChatQuoteLines(), chatQuote) + chooser.choose("chatQuoteAfter", letterChatQuoteAfterLines()));
+  }
+  if (!diaryQuote && !chatQuote) paragraphs.push(chooser.choose("noQuote", letterNoQuoteLines()));
+
+  // 結び（先に選んだもの）: 1 年で 12 種を 1 回ずつ。年が変わると 1 つずれる（毎年 1 月が同じ結びにならない）
+  paragraphs.push(closing, letterSignature());
   return paragraphs.join("\n\n");
 }

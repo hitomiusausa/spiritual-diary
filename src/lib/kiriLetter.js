@@ -64,7 +64,7 @@ function moodLabelOf(record) {
 }
 
 // 寄り添いの案内が出た記録・危機の言葉を含む記録（2-2「送らないもの」）。
-function isSensitiveRecord(record) {
+export function isSensitiveRecord(record) {
   if (record?.result?.support) return true;
   const entry = record?.entry ?? {};
   // 判定するのは送る欄（出来事・直感・Kiri のひとこと）と、気分の古い自由記述欄。

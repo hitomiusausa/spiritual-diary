@@ -18,5 +18,11 @@ describe("審査員向けの見本バックアップ（D-47 B-5）", () => {
     const letter = composeLocalLetter(data.history, { year: 2026, month: 10 });
     expect(letter).toContain("霧の谷から");
     expect(letter).toContain("6日");
+    // 会話の見本（架空）も入っていて、手紙はあなたの発言だけを引く（Kiri の返事は引かない）
+    expect(data.chat.length).toBeGreaterThan(0);
+    const withChat = composeLocalLetter(data.history, { year: 2026, month: 10, nickname: "みほん", chat: data.chat });
+    expect(withChat.startsWith("みほんへ")).toBe(true);
+    expect(data.chat.filter((m) => m.role === "user").some((m) => withChat.includes(`「${m.content}」`))).toBe(true);
+    for (const m of data.chat.filter((m) => m.role === "assistant")) expect(withChat).not.toContain(m.content);
   });
 });

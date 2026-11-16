@@ -44,7 +44,7 @@ export default function LetterCard({ month, history, letters, entitled, supportR
 
   const openConfirm = () => {
     delivery.setNotice(null);
-    if (!aiMode) { delivery.send({ target: month, history }); return; }
+    if (!aiMode) { delivery.send({ target: month, history, nickname }); return; }
     if (!hasConsent(getStorage())) { delivery.setNotice({ key, kind: 'consent', text: LETTER_CONSENT_REVOKED }); return; }
     setConfirming(month);
   };

@@ -11,6 +11,16 @@ const DEMO_DAYS = [
   { day: 21, emoji: "😌", event: "雨の音を聞きながら本を読んだ", intuition: "静か", inner: "雨の日の静けさは、谷の霧とよく似ているね。" },
 ];
 
+// 「Kiriと話す」の会話の見本（架空）。手紙はあなたの発言だけを引き（Kiri の返事は引かない）、話した日の数を添える（D-47 追補）。
+const DEMO_CHAT = [
+  { day: 6, role: "user", content: "友だちと話したら、肩の力が少し抜けた" },
+  { day: 6, role: "assistant", content: "話したあとの軽さは、霧が少し薄くなる朝に似ているね。どんな話をしたの？" },
+  { day: 6, role: "user", content: "昔の旅行のこと。また行きたいねって" },
+  { day: 6, role: "assistant", content: "行きたい場所がひとつあると、道のむこうに小さな灯りが見えるね。" },
+  { day: 17, role: "user", content: "来月のこと、まだ決めなくていい気がしてきた" },
+  { day: 17, role: "assistant", content: "決めないで置いておく時間も、谷ではちゃんと流れているよ。" },
+];
+
 function pad2(value) {
   return String(value).padStart(2, "0");
 }
@@ -40,7 +50,9 @@ export function buildReviewDemoBackup({ year, month }, exportedAt = new Date()) 
     exportedAt: exportedAt.toISOString(),
     profile: { nickname: "みほん", birthDate: "1990-04-01", birthTime: "", gender: "" },
     history,
-    chat: [],
+    chat: DEMO_CHAT.map(({ day, role, content }, index) => ({
+      role, content, at: `${year}-${pad2(month)}-${pad2(day)}T13:${pad2(index)}:00.000Z`,
+    })),
     letters: [],
   };
 }

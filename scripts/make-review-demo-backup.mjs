@@ -10,4 +10,4 @@ const target = demoMonth(process.argv[2]);
 const key = `${target.year}-${String(target.month).padStart(2, "0")}`;
 const out = resolve(process.argv[3] ?? `kiri-review-demo-${key}.json`);
 writeFileSync(out, `${JSON.stringify(buildReviewDemoBackup(target), null, 2)}\n`);
-console.log(`[review-demo] ${key} の見本バックアップ（架空の記録 6 日分）: ${out}`);
+console.log(`[review-demo] ${key} の見本バックアップ（架空の記録 6 日分・会話 2 日分）: ${out}`);

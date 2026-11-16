@@ -15,6 +15,7 @@ import {
   letterMonthlyLimit, letterOutcome, letterRequestBody, letterUsesAi, lettersReceivedThisMonth,
 } from "./kiriLetter";
 import { composeLocalLetter } from "./kiriLetterLocal";
+import { loadChatHistory } from "./chatHistory";
 import { LETTERS_STORAGE_KEY, loadLetters, saveLetter } from "./letterStore";
 import { flushStorageWrites, getStorage, retryStorageWrites } from "./storage";
 
@@ -97,7 +98,10 @@ export function createLetterDelivery({
             update({ notice: { key: targetKey, kind: "error", text: letterErrorMessage("user_monthly_limit"), final: true } });
             return;
           }
-          const content = composeLocalLetter(history, target);
+          // 会話の履歴も端末の中で読むだけ（送らない）。読めなければ日記だけで組み立てる。
+          let chat = [];
+          try { chat = loadChatHistory(storage()); } catch { chat = []; }
+          const content = composeLocalLetter(history, { ...target, nickname, chat });
           if (!content) { update({ notice: { key: targetKey, kind: "error", text: letterErrorMessage(undefined) } }); return; }
           await storeLetter(targetKey, content);
         } catch {

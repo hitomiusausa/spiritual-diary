@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { composeLocalLetter, quotableWords } from "@/lib/kiriLetterLocal";
 import * as templates from "@/lib/kiriLetterTemplates";
 import { LETTER_MAX_CHARS } from "@/lib/inputContract";
+import { buildReviewDemoBackup } from "../../../scripts/lib/reviewDemo.mjs";
 
 // 端末の地域の暦で数えるので、テストの日時も端末の地域の時刻で作る。
 const at = (day, hour = 21) => new Date(2026, 9, day, hour).toISOString();
@@ -26,13 +27,19 @@ function monthHistory(year, month) {
   }));
 }
 
+// 語尾が 3 文続くときは「よ／ね」を外した形になることがある（kiriLetterLocal の withoutEndingParticle と同じ）
+function variants(line) {
+  return [line, line.replace(/([たるくいだ])[よね]。/g, "$1。")];
+}
+
 function allTemplateLines() {
   const lines = [];
   for (let month = 1; month <= 12; month += 1) lines.push(...templates.letterSeasonOpenings(month));
   lines.push(
     ...templates.letterDayCountLines(), ...templates.letterMoodLines(), ...templates.letterElementLines(),
     ...templates.letterQuoteLines(), ...templates.letterQuoteAfterLines(), ...templates.letterClosingQuestions(), templates.letterSignature(),
-    ...templates.letterHeavyMoodLines(), ...templates.letterQuietClosings(),
+    ...templates.letterHeavyMoodLines(), ...templates.letterQuietClosings(), ...templates.letterBridgeLines(), ...templates.letterNoQuoteLines(),
+    ...templates.letterChatDayLines(), ...templates.letterChatQuoteLines(), ...templates.letterChatQuoteAfterLines(), templates.letterSalutation(),
   );
   return lines;
 }
@@ -76,8 +83,8 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
     const letter = composeLocalLetter(sparse, OCT);
     // 書き出しの景色（「色づいて」）と結びの問い（「どんな色」）は記録の事実ではないので、事実と言葉の段落だけを見る
     expect(letter.split("\n\n").slice(1, -2).join("")).not.toMatch(/色|方角|ラッキー/);
-    expect(letter).not.toMatch(/いちばん多く|気分の欄|を選んだ日が/);
-    expect(letter).not.toMatch(/巡り|の気の日|暦の上では/);
+    // 気分と暦の文はかならず「」で名前を出すので、事実の段落に「」が無い＝言っていない
+    expect(letter.split("\n\n")[1]).not.toMatch(/「/);
   });
 
   it("寄り添いの日と危機の言葉の日は、その日まるごと引かない（数にだけ入れる）", () => {
@@ -125,7 +132,8 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
       const letter = composeLocalLetter(sad.map((r) => ({ ...r, createdAt: at2(Number(r.id.slice(1).split("-")[0])) })), { year: 2026, month });
       const paragraphs = letter.split("\n\n");
       expect(paragraphs[1]).not.toMatch(/いちばん多く|がいちばん多く並んで|いくつもあった/);
-      expect(templates.letterHeavyMoodLines().some((line) => paragraphs[1].includes(line.replace("{mood}", "悲しい")))).toBe(true);
+      expect(templates.letterHeavyMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => paragraphs[1].includes(line))).toBe(true);
+      expect(templates.letterMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => paragraphs[1].includes(line))).toBe(false);
       for (const words of ["祖母の命日だった", "仕事でミスをして怒られた", "検査の結果を待っている"]) expect(letter).not.toContain(words);
       expect(letter).toContain("湯船でぼんやりした");
       expect(templates.letterQuietClosings()).toContain(paragraphs.at(-2));
@@ -157,10 +165,144 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
     expect(quotableWords("")).toBe("");
   });
 
-  it("引ける言葉が無ければ、言葉の段落ごと出さない", () => {
-    const letter = composeLocalLetter([record(1, { event: "" }), record(2, { event: "" }), record(3, { event: "" })], OCT);
-    expect(letter.split("\n\n")).toHaveLength(4);
-    expect(letter).not.toContain("と書いていたね");
+  it("引ける言葉が無ければ、引用の代わりに「引かないときの 1 文」を置く（裁定 1-5）", () => {
+    const long = "あ".repeat(41);
+    for (const events of [["", "", ""], [long, long, long]]) {
+      const letter = composeLocalLetter(events.map((event, i) => record(i + 1, { event })), OCT);
+      const paragraphs = letter.split("\n\n");
+      expect(paragraphs).toHaveLength(5);
+      expect(letter).not.toContain("と書いていたね");
+      expect(templates.letterNoQuoteLines().flatMap(variants)).toContain(paragraphs[2]);
+    }
+  });
+
+  it("事実の段落はつなぎの 1 文から始まる（裁定 1-5）", () => {
+    const paragraphs = composeLocalLetter(history, OCT).split("\n\n");
+    expect(templates.letterBridgeLines().flatMap(variants).some((line) => paragraphs[1].startsWith(line))).toBe(true);
+  });
+
+  it("ニックネームがあれば宛名「◯◯へ」から始まる。無ければいままでの並び。危機の言葉・占いの言葉なら入れない（裁定 1-6）", () => {
+    expect(composeLocalLetter(history, { ...OCT, nickname: " うさ " }).split("\n\n")[0]).toBe("うさへ");
+    const plainLetter = composeLocalLetter(history, OCT);
+    expect(composeLocalLetter(history, { ...OCT, nickname: "" })).toBe(plainLetter);
+    expect(templates.letterSeasonOpenings(10)).toContain(plainLetter.split("\n\n")[0]);
+    expect(composeLocalLetter(history, { ...OCT, nickname: "しにたい" })).toBe(plainLetter);
+    expect(composeLocalLetter(history, { ...OCT, nickname: "運勢" })).toBe(plainLetter);
+    const long = composeLocalLetter(history, { ...OCT, nickname: "あ".repeat(60) }).split("\n\n")[0];
+    expect(long).toBe(`${"あ".repeat(40)}へ`);
+  });
+});
+
+describe("「Kiriと話す」の会話も端末の中で手紙に取り入れる（D-47 追補）", () => {
+  const diary = [
+    record(3, { event: "海を見た" }),
+    record(8, { event: "空を見た" }),
+    record(12, { event: "森を歩いた" }),
+    record(20, { emoji: "😢", event: "悲しい日の出来事" }),
+    record(22, { event: "寄り添いの日の出来事", support: true }),
+  ];
+  const say = (day, content, extra = {}) => ({ role: "user", content, at: new Date(2026, 9, day, 22).toISOString(), ...extra });
+  const reply = (day, content, extra = {}) => ({ role: "assistant", content, at: new Date(2026, 9, day, 22, 1).toISOString(), ...extra });
+
+  it("拾うのはその月のあなたの発言だけ。Kiri の返事・よその月・時刻の無い古い会話は引かない", () => {
+    const chat = [
+      { role: "user", content: "時刻の無い古い会話" },
+      say(5, "パンを焼いた"), reply(5, "Kiriの返事の文"),
+      { ...say(5, "先月の話"), at: new Date(2026, 8, 30, 22).toISOString() },
+    ];
+    const letter = composeLocalLetter(diary, { ...OCT, chat });
+    expect(letter).toContain("「パンを焼いた」");
+    expect(letter).not.toContain("Kiriの返事の文");
+    expect(letter).not.toContain("時刻の無い古い会話");
+    expect(letter).not.toContain("先月の話");
+    expect(templates.letterChatDayLines().flatMap((line) => variants(line.replace("{chatDays}", "1"))).some((line) => letter.includes(line))).toBe(true);
+  });
+
+  it("危機の言葉・寄り添いの返事があった日・重い気分の日・日記で寄り添いの日の会話は引かない（その月は静かに結ぶ）", () => {
+    const chat = [
+      say(6, "しにたい"), say(6, "同じ日の別の発言"),
+      say(7, "相談した日の発言"), reply(7, "寄り添いの返事", { support: true }),
+      say(20, "悲しい日の会話"),
+      say(22, "日記で寄り添いの日の会話"),
+      say(24, "今日の運勢はどう"),
+    ];
+    const letter = composeLocalLetter(diary.slice(0, 3), { ...OCT, chat });
+    for (const words of ["しにたい", "同じ日の別の発言", "相談した日の発言", "寄り添いの返事", "今日の運勢はどう"]) expect(letter).not.toContain(words);
+    expect(templates.letterQuietClosings()).toContain(letter.split("\n\n").at(-2));
+    const withDiary = composeLocalLetter(diary, { ...OCT, chat });
+    for (const words of ["悲しい日の会話", "日記で寄り添いの日の会話", "悲しい日の出来事"]) expect(withDiary).not.toContain(words);
+  });
+
+  it("引用は日記と会話で合わせて最大 2 つ・同じ日から 2 つは取らない", () => {
+    for (let n = 0; n < 8; n += 1) {
+      const chat = [say(3, `三日の会話${n}`), say(8, `八日の会話${n}`), say(12, `十二日の会話${n}`)];
+      const letter = composeLocalLetter(diary.slice(0, 3), { ...OCT, chat });
+      const quoted = letter.match(/(\d+月\d+日)/g) ?? [];
+      expect(quoted.length).toBeLessThanOrEqual(2);
+      expect(new Set(quoted).size).toBe(quoted.length);
+    }
+  });
+
+  it("会話が無い人・読めない会話でも、日記だけで手紙になる（いままでと同じ文）", () => {
+    const plainLetter = composeLocalLetter(diary.slice(0, 3), OCT);
+    expect(composeLocalLetter(diary.slice(0, 3), { ...OCT, chat: [] })).toBe(plainLetter);
+    expect(composeLocalLetter(diary.slice(0, 3), { ...OCT, chat: null })).toBe(plainLetter);
+    expect(plainLetter).not.toMatch(/話/);
+  });
+});
+
+describe("手紙が単調にならない（部品ごとの回し方・1 通の中の言葉）", () => {
+  const demoLetters = (year, { chat = true, nickname = "みほん" } = {}) => Array.from({ length: 12 }, (_, i) => {
+    const backup = buildReviewDemoBackup({ year, month: i + 1 });
+    return composeLocalLetter(backup.history, { year, month: i + 1, nickname, chat: chat ? backup.chat : [] });
+  });
+  const sentencesOf = (letter) => letter.split("\n\n").slice(1, -1).join("").match(/[^。？]*[。？]/g) ?? [];
+  const parts = () => ({
+    bridge: templates.letterBridgeLines(), dayCount: templates.letterDayCountLines(), mood: templates.letterMoodLines(),
+    heavyMood: templates.letterHeavyMoodLines(), element: templates.letterElementLines(), chatDays: templates.letterChatDayLines(),
+    quote: templates.letterQuoteLines(), chatQuote: templates.letterChatQuoteLines(), quoteAfter: templates.letterQuoteAfterLines(),
+    chatQuoteAfter: templates.letterChatQuoteAfterLines(),
+    noQuote: templates.letterNoQuoteLines(), closing: templates.letterClosingQuestions(), quiet: templates.letterQuietClosings(),
+  });
+  // 1 つの部品の文が、手紙のどこで使われたか（{名前} は何にでも合う形にして探す）
+  const templateUsedIn = (template, letter) => {
+    const escaped = variants(template).map((line) => line.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\?\{\w+\\?\}/g, "[^。？]*?"));
+    return escaped.some((pattern) => new RegExp(pattern).test(letter));
+  };
+
+  it("見本の 12 か月（会話あり・なし）で、同じ文を 2 回使う部品が無い", () => {
+    for (const options of [{ chat: true }, { chat: false }, { chat: true, nickname: "" }]) {
+      for (const year of [2026, 2027]) {
+        const letters = demoLetters(year, options);
+        for (const [part, list] of Object.entries(parts())) {
+          for (const template of list) {
+            const months = letters.filter((letter) => templateUsedIn(template, letter)).length;
+            expect({ part, template, months }).toEqual({ part, template, months: Math.min(months, 1) });
+          }
+        }
+        // 文そのものでも、12 か月で 2 回出る文が無い（日付や引用の入った文を含めて）
+        const all = letters.flatMap(sentencesOf);
+        const repeated = all.filter((sentence, i) => all.indexOf(sentence) !== i);
+        expect(repeated).toEqual([]);
+      }
+    }
+  });
+
+  it("1 通の中で、同じ言葉が 3 回以上出ない・「あったね」は 1 回まで・同じ語尾が 3 文続かない（本人の言葉は数えない）", () => {
+    const words = ["霧", "谷", "灯り", "そっと", "静か", "言葉", "届", "夜", "棚", "根もと", "手もと", "葉っぱ", "しまっ", "置い", "読ん", "待っ", "覚え", "ページ", "ゆっくり"];
+    const sets = [demoLetters(2026), demoLetters(2027, { chat: false }), demoLetters(2028, { nickname: "" })];
+    for (const letter of sets.flat()) {
+      const body = letter.split("\n\n").slice(1, -1).join("\n").replace(/「[^」]*」/g, "「」");
+      for (const word of words) expect({ word, count: body.split(word).length - 1 }).toEqual({ word, count: Math.min(body.split(word).length - 1, 2) });
+      expect(body.split("あったね").length - 1).toBeLessThanOrEqual(1);
+      const endings = sentencesOf(letter).map((sentence) => sentence.replace(/」。$/, "」").slice(-3));
+      endings.forEach((ending, i) => { if (i >= 2) expect(ending === endings[i - 1] && ending === endings[i - 2]).toBe(false); });
+    }
+  });
+
+  it("部品の数: 書き出しは月ごとに 3、ほかは 12 ずつ（1 年で 1 回ずつ回すため）", () => {
+    for (const list of Object.values(parts())) expect(list).toHaveLength(12);
+    for (const list of Object.values(parts())) expect(new Set(list).size).toBe(12);
   });
 });
 

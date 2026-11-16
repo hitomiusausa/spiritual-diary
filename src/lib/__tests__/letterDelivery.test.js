@@ -1,3 +1,4 @@
+import { saveChatHistory } from "@/lib/chatHistory";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -168,6 +169,20 @@ describe("letterDelivery 端末版（LETTER_MODE=\"local\"・D-47）", () => {
     expect(letters[0].content).toContain("霧の谷から");
     expect(delivery.getSnapshot().sendingKey).toBeNull();
     expect(delivery.getSnapshot().notice).toBeNull();
+  });
+
+  it("宛名（ニックネーム）と、端末に残る会話のあなたの発言も使って組み立てる（何も送らない。D-47 追補）", async () => {
+    const { storage, delivery, fetchImpl } = localSetup();
+    saveChatHistory(storage, [
+      { role: "user", content: "パンを焼いた", at: new Date(2026, 9, 5, 22).toISOString() },
+      { role: "assistant", content: "Kiriの返事", at: new Date(2026, 9, 5, 22, 1).toISOString() },
+    ]);
+    await delivery.send({ target: OCT, history, nickname: "うさ" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const content = loadLetters(storage)[0].content;
+    expect(content.startsWith("うさへ\n\n")).toBe(true);
+    expect(content).toContain("「パンを焼いた」");
+    expect(content).not.toContain("Kiriの返事");
   });
 
   it("端末の今月にもう 3 通受け取っていたら、4 通目は作らない（ひと月 3 通の約束）", async () => {
