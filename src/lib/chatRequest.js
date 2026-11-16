@@ -1,4 +1,5 @@
 // 送信・削除・閉じるの間で古い応答を採用しない。body読み込みやID取得も同じ期限で打ち切る。
+import { normalizeTimeZone } from "./localTime";
 import { CHAT_CONTEXT_MESSAGES, CHAT_USER_MAX_CHARS, CHAT_REPLY_MAX_CHARS, NICKNAME_MAX_CHARS, ENTRY_EVENT_MAX_CHARS, ENTRY_INTUITION_MAX_CHARS } from "./inputContract";
 
 export const CHAT_CLIENT_TIMEOUT_MS = 45_000;
@@ -36,7 +37,8 @@ export function withChatAbort(promise, signal) {
 }
 
 // 保存1000件と送信12件を分け、本文以外の内部フラグや古い案内を送らない。
-export function chatRequestBody({ messages, userProfile, entry, result, appUserId }) {
+// timeZone: 端末のタイムゾーン（読み解きと同じ値）。サーバーが「いまの谷の季節」の月を出すためだけに使う（保存しない・AI に渡さない。73 の 6-1）。
+export function chatRequestBody({ messages, userProfile, entry, result, appUserId, timeZone }) {
   const text = (value, max) => typeof value === "string" ? value.slice(0, max) : "";
   return {
     messages: messages.filter(m => m && !m.isSystem && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
@@ -47,5 +49,6 @@ export function chatRequestBody({ messages, userProfile, entry, result, appUserI
       result: { deepMessage: text(result?.deepMessage, 1200), innerMessage: text(result?.innerMessage, 600), actionAdvice: text(result?.actionAdvice, 800) },
     },
     ...(typeof appUserId === "string" && appUserId ? { appUserId } : {}),
+    ...(typeof timeZone === "string" && timeZone ? { timeZone: normalizeTimeZone(timeZone) } : {}),
   };
 }

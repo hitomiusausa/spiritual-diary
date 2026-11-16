@@ -25,7 +25,7 @@ const { rateLimitPerMin } = await import("@/lib/apiGuard");
 const { POST: analyzePOST, OPTIONS: analyzeOPTIONS } = await import("@/app/api/analyze/route.api");
 const { POST: chatPOST, OPTIONS: chatOPTIONS } = await import("@/app/api/chat/route.api");
 const { POST: letterPOST, OPTIONS: letterOPTIONS } = await import("@/app/api/letter/route.api");
-const { KIRI_PERSONA } = await import("@/lib/kiriPersonality");
+const { KIRI_PERSONA, kiriValleySeason } = await import("@/lib/kiriPersonality");
 const { SAFETY_GUIDANCE } = await import("@/lib/kiriSafety");
 const { getStoreSecret } = await import("@/lib/kiriStore");
 const { hashAppUserId } = await import("@/lib/kiriCrypto");
@@ -836,17 +836,46 @@ describe("チャットの人格部分のキャッシュ（D-46 Ruling 10）", ()
   const ordinary = { messages: [{ role: "user", content: "ねえ" }], context: { entry: { event: "散歩した" } } };
   const heavy = { messages: [{ role: "user", content: "ねえ" }], context: { entry: { event: "もう消えたい" } } };
 
-  it("既定（スイッチ未設定）では 2 ブロック。前半（人格＋対話の指示）だけに cache_control、後半は安全の指示", async () => {
-    env(); vi.stubEnv("KIRI_CHAT_PROMPT_CACHE", "");
+  it("既定（スイッチ未設定）では 3 ブロック。人格＋対話の指示・いまの谷の季節に cache_control、最後は安全の指示（73 の 6-1）", async () => {
+    env(); vi.stubEnv("KIRI_CHAT_PROMPT_CACHE", ""); vi.stubEnv("KIRI_CHAT_SEASON", "");
     const system = await sentSystem(ordinary);
     expect(Array.isArray(system)).toBe(true);
-    expect(system).toHaveLength(2);
+    expect(system).toHaveLength(3);
     expect(system[0].type).toBe("text");
     expect(system[0].cache_control).toEqual({ type: "ephemeral" });
     expect(system[0].text.startsWith(KIRI_PERSONA)).toBe(true);
     expect(system[0].text).toContain("これは読み解きのあとに続く、Kiriとの短い対話です。");
     expect(system[0].text).not.toContain(SAFETY_GUIDANCE);
-    expect(system[1]).toEqual({ type: "text", text: SAFETY_GUIDANCE });
+    expect(system[1].cache_control).toEqual({ type: "ephemeral" });
+    expect(system[1].text).toContain("# いまの谷");
+    expect(system[2]).toEqual({ type: "text", text: SAFETY_GUIDANCE });
+  });
+
+  it("季節は端末のタイムゾーンの月で選ぶ（Auckland と東京で月の境目がずれる）・使えない値は日本時間・人格のブロックは月が変わっても同じ", async () => {
+    env(); vi.stubEnv("KIRI_CHAT_PROMPT_CACHE", ""); vi.stubEnv("KIRI_CHAT_SEASON", "");
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-30T12:00:00Z")); // Auckland 12/1 01時・東京 11/30 21時
+    const nz = await sentSystem({ ...ordinary, timeZone: "Pacific/Auckland" });
+    vi.unstubAllGlobals();
+    const tokyo = await sentSystem({ ...ordinary, timeZone: "Asia/Tokyo" });
+    vi.unstubAllGlobals();
+    const broken = await sentSystem({ ...ordinary, timeZone: "Not/AZone" });
+    vi.useRealTimers();
+    expect(nz[1].text).toBe(kiriValleySeason(12));
+    expect(tokyo[1].text).toBe(kiriValleySeason(11));
+    expect(broken[1].text).toBe(kiriValleySeason(11));
+    expect(nz[0]).toEqual(tokyo[0]);
+    for (const system of [nz, tokyo]) expect(systemText(system)).not.toMatch(/Auckland|Asia\/Tokyo/);
+  });
+
+  it("KIRI_CHAT_SEASON=0 で季節を外す（2 ブロック）。KIRI_CHAT_PROMPT_CACHE=0 との組み合わせ 4 通り", async () => {
+    env();
+    for (const [season, cache, expected] of [["", "", 3], ["0", "", 2], ["", "0", "string+season"], ["0", "0", "string"]]) {
+      vi.stubEnv("KIRI_CHAT_SEASON", season); vi.stubEnv("KIRI_CHAT_PROMPT_CACHE", cache);
+      const system = await sentSystem(ordinary);
+      vi.unstubAllGlobals();
+      if (typeof expected === "number") expect(system).toHaveLength(expected);
+      else { expect(typeof system).toBe("string"); expect(system.includes("# いまの谷")).toBe(expected === "string+season"); expect(system.endsWith(SAFETY_GUIDANCE)).toBe(true); }
+    }
   });
 
   it("危機の追記は後半に入り、並び順は 人格→対話の指示→危機の追記→安全 のまま。前半は日記と無関係に毎回同じ", async () => {
@@ -855,10 +884,10 @@ describe("チャットの人格部分のキャッシュ（D-46 Ruling 10）", ()
     vi.unstubAllGlobals();
     const system = await sentSystem(heavy);
     expect(system[0]).toEqual(calm[0]);
-    expect(system[1].cache_control).toBeUndefined();
-    expect(system[1].text.endsWith(SAFETY_GUIDANCE)).toBe(true);
+    expect(system[2].cache_control).toBeUndefined();
+    expect(system[2].text.endsWith(SAFETY_GUIDANCE)).toBe(true);
     const joined = systemText(system);
-    const order = [KIRI_PERSONA, "これは読み解きのあとに続く", "今日の記録には、とても苦しい気持ちが書かれている", SAFETY_GUIDANCE].map((part) => joined.lastIndexOf(part));
+    const order = [KIRI_PERSONA, "これは読み解きのあとに続く", "# いまの谷", "今日の記録には、とても苦しい気持ちが書かれている", SAFETY_GUIDANCE].map((part) => joined.lastIndexOf(part));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

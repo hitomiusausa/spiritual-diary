@@ -13,6 +13,7 @@ import ModalFrame from '@/components/ModalFrame';
 import { detectCrisis } from '@/lib/kiriSafety';
 import { CHAT_USER_MAX_CHARS } from '@/lib/inputContract';
 import { createChatRequestSession, withChatAbort, chatRequestBody } from '@/lib/chatRequest';
+import { deviceTimeZone } from '@/lib/localTime';
 
 const CONSENT_REQUIRED_MESSAGE = '……ここで話した言葉は、Anthropic社のAI（Claude）に送られるの。いまは送信への同意が取り消されているから、届けられないみたい。「Kiriに読み解いてもらう」を押したときの確認画面で同意すると、また話せるよ。';
 
@@ -98,7 +99,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
       if (!request.current()) return;
       const response = await withChatAbort(fetch(apiUrl('/api/chat'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: request.signal,
-        body: JSON.stringify(chatRequestBody({ messages: nextMessages, userProfile, entry, result, appUserId })),
+        body: JSON.stringify(chatRequestBody({ messages: nextMessages, userProfile, entry, result, appUserId, timeZone: deviceTimeZone() })),
       }), request.signal);
       const data = await withChatAbort(response.json(), request.signal);
       if (!request.current()) return;
