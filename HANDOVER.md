@@ -1,3 +1,16 @@
+## ★★ 次回はここから（2026-11-17 夜・課金の接続まで終わり、iPhone の購入テスト待ち）
+**今日やったこと**: kugainc.com 特別サイトの絵（ひとみうさ OK・未公開）／D-48 霧の谷の一年＋手紙で仲間の名前を最初に紹介（introduceFriends）／**課金の接続**＝ASC のサブスク（480円・1週間無料・日本だけ）→ RevenueCat（Kiri / kiri_chat / default）→ 本番 Worker に秘密キー → 課金入り TestFlight 1.0 (2) を内部テストに配布。詳細はすぐ下の★。
+
+**次にやること（順番）**
+1. **ひとみうさの iPhone の購入テスト結果を聞く**（TestFlight 1.0 (2)）。確かめること：購入画面に 480円・1週間無料／購入（Sandbox・請求なし）／Kiri と 2〜3 通（実 AI の費用に注意）／設定の「無料期間中」と次の更新日／再インストール→購入の復元／Sandbox は更新が早送り（期限切れ→読むだけモードも見られる）。結果は `docs/releases/` に記録
+2. 動いたら：購入画面の実機スクショを ASC のサブスク「審査に関する情報」に入れる（→「提出準備完了」）
+3. 本番に入れる前の山：このブランチ（agent/premium-20261116・**未 push**）の push と本番サーバー更新の判断（季節の会話・/api/letter はサーバー更新後に効く）、kugainc.com 特別サイトの公開判断（patch 0001/0002）
+4. 11-18 以降：Suno の子守唄 3 曲を WAV で → `scripts/polish-sleep-audio.sh` → `check-sleep-audio-clicks.py` → `ios/App/App/SleepAudio/sleep-0N.m4a` → .gitignore の行を外してコミット（いま build 2 に入っているのは JBN の試し曲）
+5. 審査提出用のビルド（build 3 以降）：子守唄の差し替え後、`export NEXT_PUBLIC_REVENUECAT_IOS_KEY=…` → `/usr/local/bin/npm run ios:sync -- --require-iap`（ひとみうさのターミナル）→ ビルド番号を上げて archive（署名なし）→ export＋upload（`destination=upload`・teamID JQU8USCS8L）。版のページでサブスクを選んで版ごと審査へ
+6. 小さい残り：71 の手紙サンプルの作り直し（introduceFriends 後・2027 年分）／語尾「〜んだよ」の好み／`src/lib/todayHints.js` 94・96 行の色の名前（祝祭・祈り）／実 AI で会話の確認
+
+**ターミナルの注意（ひとみうさ）**: コマンドは 1 行ずつ。`npx`/`npm` が見つからないときは `/usr/local/bin/npx`・`/usr/local/bin/npm` を使う。キーはチャットに貼らない。
+
 ## ★2026-11-17 App Store Connect にサブスクを作成（ひとみうさの依頼で く！ちゃんが入力）
 - グループ「Kiri Talk」（ID 22583837・日本語の表示名「Kiriと話す」）
 - サブスク「Kiri Talk Monthly」＝ `com.kugainc.kiri.talk.monthly`（Apple ID 6835318803）・1か月・**480円**（日本基準で 175 の国と地域を自動計算）
@@ -14,7 +27,7 @@
 
 # HANDOVER.md — Kiri 現在地
 
-最終更新: 2026-11-17 夕（73 霧の谷の一年・谷の便りを実装＝D-48。まず下の★2026-11-17 夕 → ★2026-11-17 Fable の裁定の実装 → ★2026-11-17 Kiriのハミング → ★2026-11-17 朝 D-47）
+最終更新: 2026-11-17 夜（課金の接続と TestFlight 1.0 (2)＝冒頭の★★。その前は 73 霧の谷の一年・谷の便りを実装＝D-48。まず下の★2026-11-17 夕 → ★2026-11-17 Fable の裁定の実装 → ★2026-11-17 Kiriのハミング → ★2026-11-17 朝 D-47）
 
 新しいセッションでは `CLAUDE.md` → `DECISIONS.md` → この現在地を読む。**今回の監査変更はmainへ未マージ。origin/mainの古い引き継ぎでこの作業ブランチを上書きしない。**
 
