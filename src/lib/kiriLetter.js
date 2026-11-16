@@ -294,7 +294,7 @@ export function letterErrorMessage(code) {
     case "user_monthly_limit":
       return "……今月の手紙は、ここまでにしておくね。月が変わったら、また書かせて。";
     case "daily_limit":
-      return "……今日はたくさんの手紙を書いて、Kiriも少し休んでいるの。また明日、お願いしてみて。";
+      return "……今日はたくさんの手紙を書いて、わたしも少し休んでいるんだ。また明日、お願いしてみて。";
     default:
       return "……いまは言葉がうまくまとまらないみたい。少ししてから、もう一度お願いしてみて。";
   }

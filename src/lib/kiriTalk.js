@@ -170,7 +170,7 @@ export function chatErrorMessage(code) {
       return "……今日はここまでにしておこう。また明日、続きを聞かせて。";
     case "daily_limit":
       // 全体の上限（サーバー全体の1日の上限）。個人の上限とは別の文（F-B10）。
-      return "……今日はたくさんの声が届いて、Kiriも少し休んでいるの。また明日、続きを聞かせて。";
+      return "……今日はたくさんの声が届いて、わたしも少し休んでいるんだ。また明日、続きを聞かせて。";
     case "chat_unavailable":
       return "……いまは声が届きにくいみたい。少ししてから、もう一度聞かせて。";
     case "rate_limited":
