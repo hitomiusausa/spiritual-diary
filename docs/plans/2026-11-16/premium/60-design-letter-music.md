@@ -43,7 +43,7 @@
 
 - 書かないこと: 月の評価（よい月・悪い月・成長・改善・傾向）、来月の予言・約束、医療・診断の言い回し、「占い」「運勢」。テストで全組み合わせを検査する。
 - **安定**: 部品の選び方はシードつき（`todayHints.js` の `stablePicker`・FNV-1a）。シード＝月のキー＋手紙に使える日（日付・気分・出来事・直感）。同じ月・同じ記録なら同じ文。記録が増えれば変わりうるが、受け取った手紙は書き直さない（端末に残ったものが正）。
-- 長さ: 220〜420 字ほど。`LETTER_MAX_CHARS`（1,200 字）に収まる。
+- 長さ: 200〜400 字ほど。`LETTER_MAX_CHARS`（1,200 字）に収まる。
 - 文の部品は **1 つのファイル `src/lib/kiriLetterTemplates.js`** に集める（ひとみうさが直しやすく）。`{dayCount}` のような穴あきの文で書き、組み立ては `src/lib/kiriLetterLocal.js`。Web のバンドルから消えるよう、部品は関数の中の配列で返す（モジュールの直下に配列を置かない＝ kiriTalk.js と同じ約束）。
 
 ### B-3. 画面と回数（local）
@@ -113,7 +113,7 @@ WKWebView の中の `<audio>` では足りない:
 - ロック画面: `MPNowPlayingInfoCenter`（曲名・「Kiri」）と `MPRemoteCommandCenter`（play / pause / togglePlayPause）。Media Session API（JS）はネイティブで鳴らすので使わない。
 - 中断（電話など）: `AVAudioSession.interruptionNotification` で一時停止を状態に反映し、終わって `.shouldResume` なら再開。
 - おやすみタイマー: ネイティブの `DispatchWorkItem`（main）で「終わりの 60 秒前にフェード開始 → 60 秒後に停止」。止まったら `notifyListeners("stateChange")`。画面側は前面に戻ったとき（`visibilitychange`）と 20 秒おきに `getStatus()` で読み直す（バックグラウンド中の知らせを取りこぼしても表示がずれない）。
-- プラグインの窓口: `play({ track, minutes })`／`stop()`／`getStatus()` → `{ playing, track, endsAt }`（`endsAt` は止まる予定の時刻・ミリ秒）。
+- プラグインの窓口: `play({ track, minutes })`／`stop()`／`getStatus()` → `{ playing, paused, track, minutes, endsAt }`（`endsAt` は止まる予定の時刻・ミリ秒。`minutes` は結果画面と設定のカードでタイマーの表示をそろえるため）。
 - ネイティブが無い（Web・開発のモック）ときは、開発のモック購入（`NEXT_PUBLIC_KIRI_IAP_MOCK=1`）のときだけ、音を出さない見せかけの再生（状態だけ）で画面を確かめられる。それ以外の Web では何もしない（そもそも出ない）。
 
 ### C-3. 音源の置き場所と形
@@ -176,3 +176,23 @@ WKWebView の中の `<audio>` では足りない:
 5. 音楽: `sleepMusic.js`・`sleepAudio.js`・`SleepMusicCard`・置き場所 2 つ・Web バンドルの目印・テスト
 6. 音楽: iOS のプラグイン・Info.plist・Xcode のプロジェクト・ダミーのスクリプト・`.gitignore`
 7. DECISIONS D-47・HANDOVER・審査メモ
+
+---
+
+## 実施結果（2026-11-17 朝）
+
+- コミット: `c1d56fe` 設計書 → `c1af1ff` 端末だけの手紙 → `8b5a687` 文書をそろえる → `7c6976f` 見本バックアップ → `b8f9af8` 眠る前の音楽（画面）→ `14d799f` 眠る前の音楽（iOS）→ D-47・引き継ぎ
+- 確認: test 67 ファイル/1262 件・lint 0・build（キー無し）・`npm audit --omit=dev` 0 件・Web バンドル検査 OK（`.next/static` に音楽も端末の手紙も入らない。iOS の書き出し `out/` には入る・音源は `out/` に入らない）
+- iOS: `npm run ios:sync:dev`（モック購入）→ シミュレーター向け `xcodebuild`（署名なし）で **BUILD SUCCEEDED**。`App.app/SleepAudio/` にダミー 3 つ、`Info.plist` に `UIBackgroundModes = audio` が入ることを確かめた。シミュレーターでの再生・実機のロック中の再生は確かめていない（HANDOVER の手順）
+- 画面（WebKit 375・1280・モック購入の dev）: 未購読では音楽のカードが出ない／購読後に結果画面と設定に出る／「月の湖・15分」で流す→「11:31ごろ、そっと小さくなって止まります」→設定のカードも同じ状態（タイマーの表示も 15 分）→止める／振り返りの「10月の手紙を受け取る」で確認画面なしにその場で手紙→`/api/letter` への通信 0・横はみ出し 0・ページのエラー 0。絵は scratchpad の `d47/375`・`d47/1280`
+- 見本の手紙（実物）:
+
+> 十月の谷では、霧が朝ごとに少しずつ深くなっていったよ。
+>
+> 10月にあなたが記録を残したのは、3日。ひとつずつ、ちゃんと読んだよ。「おだやか」を選んだ日が、2日あったね。暦の上では、「水」の日に書いたことがいちばん多かったね。
+>
+> 10月20日、あなたは「海を見た」と書いていたね。その言葉を、ここにそっと置いておくね。
+>
+> 急がなくていいよ。この月をひとことで呼ぶなら、なんて呼ぶ？
+>
+> 霧の谷から　Kiri
