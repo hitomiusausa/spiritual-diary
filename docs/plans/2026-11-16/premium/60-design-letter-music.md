@@ -196,3 +196,47 @@ WKWebView の中の `<audio>` では足りない:
 > 急がなくていいよ。この月をひとことで呼ぶなら、なんて呼ぶ？
 >
 > 霧の谷から　Kiri
+
+---
+
+## C-追補（2026-11-17）「Kiriのハミング」— くり返しの選択・タイマー 30/60/90・再生中の灯り
+
+ひとみうさの依頼（2026-11-17）: 呼び名を「Kiriのハミング」（有料の曲セット）に／「1曲くり返し」と「全曲くり返し」を選べて端末に覚える／タイマー 30・60・90 分／全体の終わりはそっとフェードアウト（全曲くり返しの切り替わりで途切れ・大きな段差を出さない）／再生中だけ、ふわっとした丸が呼吸しながら漂うアニメーション。
+
+### C-追補-1. 呼び名
+- 画面の見出し（結果画面・設定のカード）、ロック画面のアーティスト名の横の文脈、DECISIONS・HANDOVER・審査メモの呼び名を「Kiriのハミング」（英: Kiri's Humming）にそろえる。曲名（霧の谷の子守唄 など）は変えない。
+- 約束（購入シートの 3 行）・/legal・規約には**書かない**（C-6 のまま。ひとみうさ判断）。
+- Web バンドル検査の目印を「Kiriのハミング」に置きかえる（旧名は画面から消えるので目印から外す）。
+
+### C-追補-2. くり返しの選択
+- 選択肢 2 つ（選ぶボタン・`aria-pressed`・44px）: **「全曲くり返し」**（リストの順に流し、最後の曲のあとは最初へ。選んだ曲から始める）／**「1曲くり返し」**（同じ曲をくり返す）。既定は「全曲くり返し」（曲セットとして流れるのが自然。ひとみうさ判断待ち）。
+- 覚え方（D-22 の流儀）: `getStorage()` のキー `spiritual-diary.sleep.v1` に `{"repeat":"all"}` の形で 1 つだけ。ネイティブでは Preferences に write-through（`loadFromPreferences` は Preferences の全キーを読むので、新しいキーも次の起動で戻る）。旧 localStorage からの移行は不要（新しいキー）なので `NATIVE_STORAGE_KEYS` には足さない（Web バンドルにこのモジュールを引き込まないため）。バックアップにも入れない（好みの設定・日記ではない）。読めない・壊れているときは既定に戻す。
+- プラグインの窓口: `play({ track, minutes, repeat })`（`repeat` は `"one"` か `"all"`。無い・おかしいときは拒む）。`getStatus()` は `repeat` と**今流れている曲** `track` を返す（全曲くり返しでは曲が進む）。
+
+### C-追補-3. 全曲くり返しのネイティブ（Apple の文書で確かめたこと）
+- `AVAudioPlayer.numberOfLoops`: "The default value of 0 results in the sound playing once. … Set a negative integer value to loop the sound continuously until you call the stop() method." → 1曲くり返しは今のまま `-1`、全曲くり返しは `0`。
+- `AVAudioPlayerDelegate.audioPlayerDidFinishPlaying(_:successfully:)`: "Tells the delegate when the audio finishes playing." "The system doesn't call this method on an audio interruption." → 曲の終わりでここに来たら次の曲へ。電話の中断では来ない（中断は今の `interruptionNotification` のまま）。
+- 途切れを短くする: 曲を始めるときに**次の曲の player を先に作って `prepareToPlay()`** しておき、終わりの知らせで `play()` するだけにする（読み込みの待ちを切り替わりの瞬間に持ち込まない）。曲の頭 2 秒・終わり数秒はもともと静かに作ってあるので、継ぎ目のわずかな間は静けさの中に入る。
+- ロック中: session は `.playback` で有効なまま、アプリは音を鳴らしている途中なので、終わりの知らせの中で次の player を鳴らせる（session を一度も無効にしない＝止めない）。実機で確かめる（C-8）。
+- ロック画面の曲名: 次の曲に移るたびに `MPNowPlayingInfoCenter` の曲名を書きかえる。再生／一時停止のコマンドは「今の player」を見るので、そのまま効く。
+- 一時停止中（ロック画面の一時停止）は終わりの知らせが来ないので進まない。
+- 画面への知らせ: 曲が進んだら `notifyListeners("stateChange")`（取りこぼしても 20 秒おきの読み直しでそろう）。
+- 読めない曲・鳴らせない曲に当たったら、静かに止める（session を無効に）。
+
+### C-追補-4. タイマーとフェード（全体の終わり）
+- タイマーは **30・60・90 分**（既定 30 分）。Swift の `allowedMinutes` と JS の `sleepTimerOptions` をテストで照合する。
+- 全体の終わりは今のまま「終わりの 60 秒で `setVolume(0, fadeDuration: 60)` → 終わりの時刻で止めて session を無効に」。タイマー・フェードともネイティブ（`DispatchQueue.main.asyncAfter(wallDeadline:)`）。
+- フェードの途中で曲が切り替わったとき: 新しい曲は**その時点の音量**（終わりまでの残り秒 ÷ 60 で計算）で始め、残りの秒数で 0 へ `setVolume(0, fadeDuration: 残り)` を続ける。音量が 1 に跳ね戻る段差を出さない。`setVolume(_:fadeDuration:)` の曲線は文書に書かれていないので、直線で近似（フェードの終盤は音がもともと小さいので、差は小さい見込み。実機で聞く）。
+
+### C-追補-5. 再生中の灯り（アニメーション）
+- 再生中だけ、カードの中の「流す／止める」の下に高さ 112px（`h-28`）の小さな窓を出し、その中だけで丸が漂う（`overflow-hidden`。文字とは重ならない・横にはみ出さない）。止めると窓ごと消える。`aria-hidden`（読み上げない）。
+- 読み解き中の画面の灯り（`kiri-fog-orb` の霧・`kiri-ember` の息）と同じ考え: 丸 5 つ・色は既存トークンだけ（`bg-kiri-gold`・`bg-kiri-lilac`・`bg-kiri-rain`・`bg-kiri-fog`）・`filter: blur` は止まったまま（動かさない）。
+- 動きは **transform と opacity だけ**: 新しい keyframes `kiri-wander`（丸ごとの道筋を CSS 変数 `--wx1〜3`・`--wy1〜3` で持つ）＋既存の `kiri-breathe`（呼吸）。
+- ランダムさ: 丸ごとの位置・大きさ・速さ（漂い 18〜34 秒・呼吸 5〜10 秒）・遅れ（負の delay）・道筋（±40px 前後）を、**再生が始まって窓が出たときに 1 回だけ** JS で決める。毎フレームの JS はない。
+- `prefers-reduced-motion`: アニメーションを止め、丸は静かな濃さのまま残す。
+
+### C-追補-6. 開発のモック
+- 見せかけの再生も `repeat` を受け取り、全曲くり返しでは 1 曲 6 分（`SLEEP_MOCK_TRACK_SECONDS = 360`）として、経過時間から今の曲を出す。
+
+### C-追補-7. 確かめられないこと
+- 実機のロック中の曲の切り替わり（途切れ・ロック画面の曲名）・フェード途中の切り替わりの段差・90 分の通し（実機の手順は HANDOVER）。
