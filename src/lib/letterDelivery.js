@@ -11,8 +11,10 @@ import { LETTER_UPSTREAM_TIMEOUT_MS } from "./inputContract";
 import { CRISIS_LETTER_MESSAGE } from "./kiriSafety";
 import { shouldRefreshEntitlement } from "./kiriTalk";
 import {
-  LETTER_CONSENT_REVOKED, LETTER_UNUSABLE_TODAY, buildLetterDigest, findLetter, letterErrorMessage, letterMonthKey, letterOutcome, letterRequestBody,
+  LETTER_CONSENT_REVOKED, LETTER_MODE, LETTER_UNUSABLE_TODAY, buildLetterDigest, findLetter, letterErrorMessage, letterMonthKey,
+  letterMonthlyLimit, letterOutcome, letterRequestBody, letterUsesAi, lettersReceivedThisMonth,
 } from "./kiriLetter";
+import { composeLocalLetter } from "./kiriLetterLocal";
 import { LETTERS_STORAGE_KEY, loadLetters, saveLetter } from "./letterStore";
 import { flushStorageWrites, getStorage, retryStorageWrites } from "./storage";
 
@@ -46,6 +48,8 @@ export function createLetterDelivery({
   retryWrites = retryStorageWrites,
   fetchImpl = (...args) => fetch(...args),
   timeoutMs = letterClientTimeoutMs(),
+  mode = LETTER_MODE,
+  now = () => new Date(),
 } = {}) {
   const requests = createChatRequestSession(timeoutMs);
   const listeners = new Set();
@@ -80,9 +84,29 @@ export function createLetterDelivery({
     },
 
     // target: { year, month }。同じ時に 2 通目は送らない（入れ物の送信中のキーで止める）。
+    // 端末版（LETTER_MODE="local"・D-47）は何も送らない: 同意も見ず、その場で組み立てて保存する。
     async send({ target, history, nickname = "", getAppUserId, onNotEntitled } = {}) {
       if (!target || state.sendingKey) return;
       const targetKey = letterMonthKey(target);
+      if (!letterUsesAi(mode)) {
+        update({ notice: null, sendingKey: targetKey });
+        try {
+          const stored = loadLetters(storage());
+          if (findLetter(stored, targetKey)) { update({ savedCount: state.savedCount + 1 }); return; }
+          if (lettersReceivedThisMonth(stored, now()) >= letterMonthlyLimit()) {
+            update({ notice: { key: targetKey, kind: "error", text: letterErrorMessage("user_monthly_limit"), final: true } });
+            return;
+          }
+          const content = composeLocalLetter(history, target);
+          if (!content) { update({ notice: { key: targetKey, kind: "error", text: letterErrorMessage(undefined) } }); return; }
+          await storeLetter(targetKey, content);
+        } catch {
+          update({ notice: { key: targetKey, kind: "error", text: letterErrorMessage(undefined) } });
+        } finally {
+          update({ sendingKey: null });
+        }
+        return;
+      }
       // 確認画面のあいだに同意を取り消していたら送らない。
       if (!hasConsent(storage())) { update({ notice: { key: targetKey, kind: "consent", text: LETTER_CONSENT_REVOKED } }); return; }
       const digest = buildLetterDigest(history, { ...target, nickname });

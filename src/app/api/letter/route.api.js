@@ -151,7 +151,17 @@ function warnIfChatKeyMissing(entitlement, env = process.env) {
   }
 }
 
+// AI 版の手紙は保留中（D-47）。環境変数 KIRI_LETTER_AI=1 のときだけ動く。無ければストアも権利も AI も見ずに 404。
+// 端末の既定（LETTER_MODE="local"）はこのルートを呼ばない。閉じておくのは、直接叩かれて AI 費用を使われないため。
+// 戻す手順は docs/plans/2026-11-16/premium/60-design-letter-music.md の B-6。
+export function letterAiEnabled(env = process.env) {
+  return env.KIRI_LETTER_AI === "1";
+}
+
 async function handlePost(request) {
+  if (!letterAiEnabled()) {
+    return NextResponse.json({ success: false, code: "letter_ai_off" }, { status: 404 });
+  }
   // 月の回数を数えたあとで手紙を返せなかったときは、その 1 回を戻す（D-46 Ruling 1）。全体の日の回数は戻さない。
   let monthlyCounted = null;
   const refundMonthly = async () => {

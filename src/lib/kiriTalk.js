@@ -5,7 +5,7 @@
 // 文字列リテラルと関数だけを置く（配列・オブジェクト・変数を埋め込んだ文字列は、使われていなくても Web の
 // バンドルに残る＝next 16 の本番ビルドで確認。Object.freeze も同じ）。scripts/check-web-bundle.mjs が検査する。
 import { deviceTimeZone } from "./localTime";
-import { LETTER_FEATURE, letterFeatureOn, letterMonthlyLimit } from "./kiriLetter";
+import { LETTER_FEATURE, LETTER_MODE, letterFeatureOn, letterMonthlyLimit, letterUsesAi } from "./kiriLetter";
 import { LETTER_MIN_DAYS } from "./inputContract";
 
 export const KIRI_TALK_NAME = "Kiriと話す";
@@ -49,8 +49,9 @@ export const KIRI_TALK_AI_GENERATED_NOTE = "Kiriの言葉はAIがつくる読み
 export const KIRI_TALK_AI_NOTICE = "対話の言葉と、手紙のための記録の抜き書きは Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。";
 export const KIRI_TALK_AI_NOTICE_TALK_ONLY = "対話の言葉は Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。";
 
-export function talkAiNotice(letterFeature = LETTER_FEATURE) {
-  return letterFeatureOn(letterFeature) ? KIRI_TALK_AI_NOTICE : KIRI_TALK_AI_NOTICE_TALK_ONLY;
+// 端末版の手紙（LETTER_MODE="local"・D-47）は何も送らないので、対話だけの文。
+export function talkAiNotice(letterFeature = LETTER_FEATURE, letterMode = LETTER_MODE) {
+  return letterFeatureOn(letterFeature) && letterUsesAi(letterMode) ? KIRI_TALK_AI_NOTICE : KIRI_TALK_AI_NOTICE_TALK_ONLY;
 }
 
 const FREE_NOTE = "読み解きと日記はこれまでどおり無料です。";

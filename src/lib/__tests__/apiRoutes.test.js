@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { ANALYZE_UPSTREAM_TIMEOUT_MS, CHAT_UPSTREAM_TIMEOUT_MS } from "@/lib/inputContract";
 
 // ルートが使う共有ストアを、incr の呼び出しを記録するメモリ実装に差し替える。
@@ -47,6 +47,11 @@ function jsonRequest(body, extraHeaders = {}) {
     body: JSON.stringify(body),
   });
 }
+
+// AI 版の手紙（/api/letter）は保留中で、既定では閉じている（D-47）。このファイルの手紙の試験は AI 版を開けて回す。
+beforeEach(() => {
+  vi.stubEnv("KIRI_LETTER_AI", "1");
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -884,6 +889,19 @@ describe("チャットの人格部分のキャッシュ（D-46 Ruling 10）", ()
     expect(lines).toContain("[kiri-usage] chat cache 5400 0");
     expect(lines).toContain("[kiri-usage] chat cache 0 0");
     expect(lines.join("\n")).not.toContain("PRIVATE_");
+  });
+});
+
+describe("AI 版の手紙は既定で閉じている（D-47）", () => {
+  it("KIRI_LETTER_AI が無ければ、ストアも権利も AI も見ずに 404", async () => {
+    vi.stubEnv("KIRI_LETTER_AI", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await letterPOST(jsonRequest({ appUserId: "$RCAnonymousID:" + "e".repeat(32), digest: {} }));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ success: false, code: "letter_ai_off" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(storeCalls).toEqual([]);
   });
 });
 

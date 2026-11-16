@@ -11,6 +11,7 @@ import { KIRI_TALK_AI_GENERATED_NOTE, talkLitAttr } from '@/lib/kiriTalk';
 import { loadLetters } from '@/lib/letterStore';
 import { getLetterDelivery } from '@/lib/letterDelivery';
 import {
+  LETTER_LOCAL_NOTE, letterUsesAi,
   LETTER_CONFIRM_ACCEPT, LETTER_CONFIRM_DECLINE, LETTER_CONSENT_REVOKED,
   LETTER_SAVE_FAILED, LETTER_WRITING, LETTER_WRITING_CLOSE_NOTE,
   findLetter, letterCardView, letterConfirmNote, letterConfirmParagraphs, letterConfirmTitle, letterMonthKey, letterTitle,
@@ -18,7 +19,8 @@ import {
 
 // 振り返り（月の暦）の「この月によく選んだ気分」の下に出す、月の手紙のカード（D-46 2-2・4-5・T5）。
 // 出し分けは kiriLetter.js の letterCardView（未購読には受け取りのボタンも誘いも出さない。受け取り済みは読める）。
-// 送るまで: 受け取る → 確認（alertdialog）→ 同意の確認 → 抜き書き → /api/letter → 保存（flush を待つ）→ 表示。
+// 端末版（LETTER_MODE="local"・既定・D-47）: 受け取る → その場で組み立てる → 保存（flush を待つ）→ 表示。何も送らないので確認画面も同意も無い。
+// AI 版（"ai"・保留中）: 受け取る → 確認（alertdialog）→ 同意の確認 → 抜き書き → /api/letter → 保存（flush を待つ）→ 表示。
 // 送信・保存・状態はカードの外（letterDelivery.js）に持つ（D-46 Ruling 1・2）。カードを閉じても、届いた手紙は保存まで進む。
 // 取りやめのボタンは置かない（押しても費用と回数は使われ、手紙だけ捨てられていたため）。
 // 購入機能のあるビルドにだけ入れる（SpiritualDiary 側で CHAT_UI_BUILD の内側に置く。Web 本番のバンドルから消える）。
@@ -38,8 +40,11 @@ export default function LetterCard({ month, history, letters, entitled, supportR
   const noticeHere = notice?.key === key ? notice : null;
   const sendingHere = sendingKey === key;
 
+  const aiMode = letterUsesAi();
+
   const openConfirm = () => {
     delivery.setNotice(null);
+    if (!aiMode) { delivery.send({ target: month, history }); return; }
     if (!hasConsent(getStorage())) { delivery.setNotice({ key, kind: 'consent', text: LETTER_CONSENT_REVOKED }); return; }
     setConfirming(month);
   };
@@ -57,7 +62,7 @@ export default function LetterCard({ month, history, letters, entitled, supportR
         <Mail className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />{title}
       </h3>
       <p className="kiri-voice text-sm text-kiri-text whitespace-pre-line">{content}</p>
-      <p className="text-[0.75rem] leading-relaxed text-kiri-lilac-ink">{KIRI_TALK_AI_GENERATED_NOTE}</p>
+      <p className="text-[0.75rem] leading-relaxed text-kiri-lilac-ink">{aiMode ? KIRI_TALK_AI_GENERATED_NOTE : LETTER_LOCAL_NOTE}</p>
     </>
   );
 
@@ -72,7 +77,7 @@ export default function LetterCard({ month, history, letters, entitled, supportR
         <h3 className="flex items-center gap-2 font-display text-sm font-bold text-kiri-gold">
           <Mail className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />{view.title}
         </h3>
-        {noticeHere?.final ? null : sendingHere ? (
+        {noticeHere?.final ? null : sendingHere && aiMode ? (
           <div className="space-y-1" role="status">
             <p className="flex items-center gap-2 text-sm text-kiri-fog">
               <span className="kiri-ember inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-kiri-gold" aria-hidden="true" />

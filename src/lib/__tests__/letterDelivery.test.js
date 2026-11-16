@@ -28,7 +28,7 @@ function setup({ flush = async () => {}, response } = {}) {
     await gate.promise;
     return response ?? new Response(JSON.stringify({ success: true, letter: LETTER, quota: { used: 1, limit: 3 } }));
   });
-  const delivery = createLetterDelivery({ storage: () => storage, flush, retryWrites: async () => {}, fetchImpl, timeoutMs: 60_000 });
+  const delivery = createLetterDelivery({ storage: () => storage, flush, retryWrites: async () => {}, fetchImpl, timeoutMs: 60_000, mode: "ai" });
   return { storage, delivery, fetchImpl, release: () => gate.resolve() };
 }
 
@@ -119,7 +119,7 @@ describe("letterDelivery（手紙の送信をカードの寿命から切り離�
     const fetchImpl = vi.fn(async () => (code
       ? new Response(JSON.stringify({ success: false, code }), { status: 502 })
       : new Response(JSON.stringify({ success: true, letter: LETTER }))));
-    const delivery = createLetterDelivery({ storage: () => storage, flush: async () => {}, retryWrites: async () => {}, fetchImpl, timeoutMs: 60_000 });
+    const delivery = createLetterDelivery({ storage: () => storage, flush: async () => {}, retryWrites: async () => {}, fetchImpl, timeoutMs: 60_000, mode: "ai" });
     await delivery.send({ target: OCT, history });
     expect(delivery.getSnapshot().notice).toEqual({ key: "2026-10", kind: "error", text: letterErrorMessage("upstream_unusable"), final: false });
     await delivery.send({ target: OCT, history });
@@ -143,10 +143,65 @@ describe("letterDelivery（手紙の送信をカードの寿命から切り離�
   it("同意が取り消されていたら送らない", async () => {
     const storage = createMemoryStorage();
     const fetchImpl = vi.fn();
-    const delivery = createLetterDelivery({ storage: () => storage, fetchImpl });
+    const delivery = createLetterDelivery({ storage: () => storage, fetchImpl, mode: "ai" });
     await delivery.send({ target: OCT, history });
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(delivery.getSnapshot().notice).toEqual({ key: "2026-10", kind: "consent", text: LETTER_CONSENT_REVOKED });
+  });
+});
+
+describe("letterDelivery 端末版（LETTER_MODE=\"local\"・D-47）", () => {
+  const NOV = new Date(2026, 10, 5, 9);
+  function localSetup({ flush = async () => {} } = {}) {
+    const storage = createMemoryStorage(); // 同意なし（端末版は何も送らないので同意を見ない）
+    const fetchImpl = vi.fn();
+    const delivery = createLetterDelivery({ storage: () => storage, flush, retryWrites: async () => {}, fetchImpl, mode: "local", now: () => NOV });
+    return { storage, delivery, fetchImpl };
+  }
+
+  it("通信せず、同意が無くても、その場で組み立てて保存する", async () => {
+    const { storage, delivery, fetchImpl } = localSetup();
+    await delivery.send({ target: OCT, history });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const letters = loadLetters(storage);
+    expect(letters.map((letter) => letter.month)).toEqual(["2026-10"]);
+    expect(letters[0].content).toContain("霧の谷から");
+    expect(delivery.getSnapshot().sendingKey).toBeNull();
+    expect(delivery.getSnapshot().notice).toBeNull();
+  });
+
+  it("端末の今月にもう 3 通受け取っていたら、4 通目は作らない（ひと月 3 通の約束）", async () => {
+    const { storage, delivery } = localSetup();
+    const thisMonth = new Date(2026, 10, 2, 9).toISOString();
+    storage.setItem(LETTERS_STORAGE_KEY, JSON.stringify(["2026-07", "2026-08", "2026-09"].map((month) => ({ month, content: "手紙", createdAt: thisMonth }))));
+    await delivery.send({ target: OCT, history });
+    expect(loadLetters(storage).map((letter) => letter.month)).not.toContain("2026-10");
+    expect(delivery.getSnapshot().notice).toEqual({ key: "2026-10", kind: "error", text: letterErrorMessage("user_monthly_limit"), final: true });
+  });
+
+  it("先月までに受け取った手紙は、今月の数に入れない", async () => {
+    const { storage, delivery } = localSetup();
+    const lastMonth = new Date(2026, 9, 20, 9).toISOString();
+    storage.setItem(LETTERS_STORAGE_KEY, JSON.stringify(["2026-07", "2026-08", "2026-09"].map((month) => ({ month, content: "手紙", createdAt: lastMonth }))));
+    await delivery.send({ target: OCT, history });
+    expect(loadLetters(storage).map((letter) => letter.month)).toContain("2026-10");
+  });
+
+  it("手紙に使える日が足りない月は作らず、そのほかの文を出す", async () => {
+    const { storage, delivery } = localSetup();
+    await delivery.send({ target: OCT, history: history.slice(0, 2) });
+    expect(loadLetters(storage)).toEqual([]);
+    expect(delivery.getSnapshot().notice.text).toBe(letterErrorMessage(undefined));
+  });
+
+  it("保存に失敗したら、組み立てた手紙は入れ物に残り、もう一度試せる", async () => {
+    let fail = true;
+    const { storage, delivery } = localSetup({ flush: async () => { if (fail) throw new Error("write failed"); } });
+    await delivery.send({ target: OCT, history });
+    expect(delivery.getSnapshot().unsaved?.month).toBe("2026-10");
+    fail = false;
+    await delivery.retrySave();
+    expect(loadLetters(storage)).toHaveLength(1);
   });
 });
 

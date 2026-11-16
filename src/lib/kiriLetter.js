@@ -18,6 +18,15 @@ export function letterFeatureOn(feature = LETTER_FEATURE) {
   return feature === "on";
 }
 
+// 手紙の作り方（D-47）。"local"＝端末の中だけで組み立てる（AI もサーバーも使わない・既定）／
+// "ai"＝保留中の AI 版（確認画面 → /api/letter。サーバーも環境変数 KIRI_LETTER_AI=1 のときだけ動く）。
+// AI 版に戻す手順は docs/plans/2026-11-16/premium/60-design-letter-music.md の B-6。
+export const LETTER_MODE = "local";
+
+export function letterUsesAi(mode = LETTER_MODE) {
+  return mode === "ai";
+}
+
 // 購読者ごとのひと月の上限（サーバーの apiGuard.js の LETTER_USER_MONTHLY_LIMIT_DEFAULT と同じ数字。テストで照合）。
 // 画面の約束・設定の「購読中にできること」はここから作る（数字を直書きしない）。
 export function letterMonthlyLimit() {
@@ -115,6 +124,23 @@ function topMoodsOf(entries) {
     .sort((a, b) => b.count - a.count || a.firstSeen - b.firstSeen)
     .slice(0, LETTER_TOP_MOODS_MAX)
     .map(({ label, count }) => ({ label, count }));
+}
+
+// 端末版の手紙（kiriLetterLocal.js）が使う、その月の手紙に使える日（[{ day, record }]・古い順）。3 日に満たなければ null。
+export function letterUsableDays(history, { year, month } = {}) {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return null;
+  const usable = usableDaysOf(history, { year, month });
+  return usable.length >= LETTER_MIN_DAYS ? usable : null;
+}
+
+// 端末版のひと月の回数（D-47）: 端末に残っている手紙のうち、受け取った日（createdAt）が端末の地域の暦の今月のもの。
+// サーバーの回数は使わない。新しい保存の場所も足さない。
+export function lettersReceivedThisMonth(letters, now = new Date()) {
+  const current = monthOf(now);
+  return (Array.isArray(letters) ? letters : []).filter((letter) => {
+    const time = Date.parse(letter?.createdAt ?? "");
+    return Number.isFinite(time) && compareMonth(monthOf(new Date(time)), current) === 0;
+  }).length;
 }
 
 // /api/letter に送る抜き書き（形は T3 の 20-build-log 参照）。手紙に使える日が 3 日に満たなければ null。
@@ -215,6 +241,8 @@ export const LETTER_WRITING_CLOSE_NOTE = "この画面を閉じても、届い�
 export const LETTER_CONSENT_REVOKED = "……いまは、AIへの送信の同意が取り消されているから、手紙をお願いできないみたい。「Kiriに読み解いてもらう」を押したときの確認画面で同意すると、またお願いできるよ。";
 // 同じ月で、うまく書けないことが 2 回続いたとき（Ruling 16 の推奨案。言い回しはひとみうさが替えてよい）。
 export const LETTER_UNUSABLE_TODAY = "……この月の手紙は、今日はうまく書けないみたい。また明日、お願いしてみて。";
+// 端末版の手紙の下に添える注記（AI がつくった文ではないので、AI 生成の表示の代わりに。D-47）。
+export const LETTER_LOCAL_NOTE = "この手紙は、あなたの記録から、この端末の中で組み立てています。未来を約束するものではありません。";
 export const LETTER_SAVE_FAILED = "手紙は届きましたが、端末に保存できていません。アプリを閉じる前に「保存をもう一度試す」から保存してください。";
 
 // 確認画面の本文（S-P1-3・Ruling 8）。実際に送る項目（buildLetterDigest の nickname・dayCount・topMoods・days の

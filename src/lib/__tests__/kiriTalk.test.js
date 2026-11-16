@@ -78,8 +78,10 @@ describe("商品名と約束（D-30）", () => {
   it("AI 送信の告知（Ruling 7）。手紙があるときは抜き書きの送信も書く（4-1）", () => {
     expect(KIRI_TALK_AI_NOTICE).toBe("対話の言葉と、手紙のための記録の抜き書きは Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。");
     expect(KIRI_TALK_AI_NOTICE_TALK_ONLY).toBe("対話の言葉は Anthropic社のAI（Claude）に送られます（送信の同意はあとで設定から取り消せます）。");
-    expect(talkAiNotice()).toBe(KIRI_TALK_AI_NOTICE);
-    expect(talkAiNotice("off")).toBe(KIRI_TALK_AI_NOTICE_TALK_ONLY);
+    // 端末版の手紙（既定・D-47）は何も送らないので、対話だけの文。AI 版に戻したときだけ手紙の抜き書きを書く。
+    expect(talkAiNotice()).toBe(KIRI_TALK_AI_NOTICE_TALK_ONLY);
+    expect(talkAiNotice("on", "ai")).toBe(KIRI_TALK_AI_NOTICE);
+    expect(talkAiNotice("off", "ai")).toBe(KIRI_TALK_AI_NOTICE_TALK_ONLY);
   });
 
   it("購入画面の約束のアイコンに Mail（手紙）がある", () => {

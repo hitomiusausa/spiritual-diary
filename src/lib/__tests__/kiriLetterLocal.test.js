@@ -1,0 +1,140 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { composeLocalLetter, quotableWords } from "@/lib/kiriLetterLocal";
+import * as templates from "@/lib/kiriLetterTemplates";
+import { LETTER_MAX_CHARS } from "@/lib/inputContract";
+
+// 端末の地域の暦で数えるので、テストの日時も端末の地域の時刻で作る。
+const at = (day, hour = 21) => new Date(2026, 9, day, hour).toISOString();
+function record(day, { emoji = "😌", event = `出来事${day}`, intuition = "", support = false, dayPillar = "壬子", hour } = {}) {
+  return {
+    id: `r${day}-${hour ?? 21}`,
+    createdAt: at(day, hour),
+    entry: { emoji, event, intuition },
+    result: { innerMessage: "霧がやわらいだね。", support, saju: { today: { day: dayPillar } } },
+  };
+}
+const OCT = { year: 2026, month: 10 };
+
+function allTemplateLines() {
+  const lines = [];
+  for (let month = 1; month <= 12; month += 1) lines.push(...templates.letterSeasonOpenings(month));
+  lines.push(
+    ...templates.letterDayCountLines(), ...templates.letterMoodLines(), ...templates.letterElementLines(),
+    ...templates.letterQuoteLines(), ...templates.letterQuoteAfterLines(), ...templates.letterClosingQuestions(), templates.letterSignature(),
+  );
+  return lines;
+}
+
+describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
+  const history = [
+    record(3, { event: "海を見た" }),
+    record(8, { emoji: "😆", event: "友だちと長く話した。帰り道に月がきれいだった。そのあとも色々考えていて眠れなかったけれど、それもよかった" }),
+    record(12, { event: "", intuition: "金木犀の香り" }),
+    record(20, { event: "雨の音を聞いていた" }),
+  ];
+
+  it("同じ月・同じ記録なら同じ文（シードで安定）", () => {
+    expect(composeLocalLetter(history, OCT)).toBe(composeLocalLetter([...history].reverse(), OCT));
+  });
+
+  it("谷の季節の書き出し → 記録の事実 → 本人の言葉 → 問い → 署名 の順", () => {
+    const letter = composeLocalLetter(history, OCT);
+    const paragraphs = letter.split("\n\n");
+    expect(templates.letterSeasonOpenings(10)).toContain(paragraphs[0]);
+    expect(paragraphs[1]).toContain("4日");
+    expect(paragraphs[1]).toContain("おだやか"); // 3 日選んだ気分
+    expect(paragraphs[1]).toContain("水"); // 壬子の日（暦の巡り）
+    expect(paragraphs[2]).toMatch(/「(海を見た|友だちと長く話した|金木犀の香り|雨の音を聞いていた)」/);
+    expect(templates.letterClosingQuestions()).toContain(paragraphs[3]);
+    expect(paragraphs[4]).toBe(templates.letterSignature());
+    expect(letter.length).toBeLessThanOrEqual(LETTER_MAX_CHARS);
+  });
+
+  it("記録に無いもの（色・方角・数字）は言わない。2 日に満たない気分と巡りは言わない", () => {
+    const sparse = [record(3, { emoji: "😆", dayPillar: "甲子" }), record(4, { emoji: "😢", dayPillar: "丙子" }), record(5, { emoji: "😌", dayPillar: "庚子" })];
+    const letter = composeLocalLetter(sparse, OCT);
+    expect(letter).not.toMatch(/色|方角|ラッキー/);
+    expect(letter).not.toMatch(/いちばん多く|気分の欄|を選んだ日が/);
+    expect(letter).not.toMatch(/巡り|の気の日|暦の上では/);
+  });
+
+  it("寄り添いの日と危機の言葉の日は、その日まるごと引かない（数にだけ入れる）", () => {
+    const heavy = [
+      record(1, { event: "海を見た" }),
+      record(2, { event: "空を見た" }),
+      record(3, { event: "森を歩いた" }),
+      record(4, { event: "しにたい" }),
+      record(5, { event: "寄り添いの日の出来事", support: true }),
+      record(5, { event: "同じ日のべつの記録", hour: 23 }),
+    ];
+    for (let n = 0; n < 6; n += 1) {
+      const letter = composeLocalLetter([...heavy, record(10 + n, { event: "" })], OCT);
+      expect(letter).not.toContain("しにたい");
+      expect(letter).not.toContain("寄り添いの日の出来事");
+      expect(letter).not.toContain("同じ日のべつの記録");
+    }
+  });
+
+  it("手紙に使える日が 3 日に満たない月は作らない", () => {
+    expect(composeLocalLetter(history.slice(0, 2), OCT)).toBeNull();
+    expect(composeLocalLetter([record(1, { support: true }), record(2, { support: true }), record(3)], OCT)).toBeNull();
+  });
+
+  it("本人の言葉: 短ければそのまま・長ければ最初の文・それでも長ければ引かない・占いの言葉と危機の言葉は引かない", () => {
+    expect(quotableWords("海を見た")).toBe("海を見た");
+    expect(quotableWords("海を見た。")).toBe("海を見た");
+    expect(quotableWords("  海を\n見た ")).toBe("海を 見た");
+    expect(quotableWords("「海」を見た")).toBe("『海』を見た");
+    expect(quotableWords("帰り道に月がきれいだった。そのあとも色々考えていて眠れなかったけれど、それもよかったと思う")).toBe("帰り道に月がきれいだった");
+    expect(quotableWords("あ".repeat(41))).toBe("");
+    expect(quotableWords("今日の運勢がよかった")).toBe("");
+    expect(quotableWords("占いを見た")).toBe("");
+    expect(quotableWords("消えたい")).toBe("");
+    expect(quotableWords("")).toBe("");
+  });
+
+  it("引ける言葉が無ければ、言葉の段落ごと出さない", () => {
+    const letter = composeLocalLetter([record(1, { event: "" }), record(2, { event: "" }), record(3, { event: "" })], OCT);
+    expect(letter.split("\n\n")).toHaveLength(4);
+    expect(letter).not.toContain("と書いていたね");
+  });
+});
+
+describe("手紙の部品（kiriLetterTemplates.js）の規律", () => {
+  it("書き出しは 12 か月それぞれ 3 つ以上、ほかは 3 つ以上、結びは 6 つ以上", () => {
+    for (let month = 1; month <= 12; month += 1) expect(templates.letterSeasonOpenings(month).length).toBeGreaterThanOrEqual(3);
+    expect(templates.letterDayCountLines().length).toBeGreaterThanOrEqual(3);
+    expect(templates.letterMoodLines().length).toBeGreaterThanOrEqual(3);
+    expect(templates.letterElementLines().length).toBeGreaterThanOrEqual(3);
+    expect(templates.letterQuoteLines().length).toBeGreaterThanOrEqual(3);
+    expect(templates.letterQuoteAfterLines().length).toBeGreaterThanOrEqual(3);
+    expect(templates.letterClosingQuestions().length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("評価・予言・医療・占いの言葉を使わない", () => {
+    const forbidden = /よい月|良い月|悪い月|成長|改善|傾向|きっと|必ず|運勢|占い|吉凶|診断|治療|症状|病気|うつ|大丈夫になる|うまくいく/;
+    for (const line of allTemplateLines()) expect(line).not.toMatch(forbidden);
+  });
+
+  it("結びは問いかけ（？かな で終わる）", () => {
+    for (const line of templates.letterClosingQuestions()) expect(line).toMatch(/(？|かな。)$/);
+  });
+
+  it("各月の書き出しは、その月の名前か季節を含む（取り違え防止）", () => {
+    const names = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
+    for (let month = 1; month <= 12; month += 1) {
+      const lines = templates.letterSeasonOpenings(month);
+      expect(lines.some((line) => line.includes(names[month - 1]))).toBe(true);
+    }
+  });
+
+  it("Web の本番バンドルから消えるよう、モジュール直下は関数だけ", () => {
+    for (const file of ["src/lib/kiriLetterTemplates.js", "src/lib/kiriLetterLocal.js"]) {
+      const text = readFileSync(join(process.cwd(), file), "utf8");
+      const topLevel = text.split("\n").filter((line) => /^(export )?(const|let|var) /.test(line));
+      for (const line of topLevel) expect(line).toMatch(/^const [A-Z_]+ = \d+;/);
+    }
+  });
+});
