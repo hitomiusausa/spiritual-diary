@@ -44,6 +44,11 @@ function allTemplateLines() {
   return lines;
 }
 
+// 行事・宗教の語（73 の 5 章）。手紙の部品・人格（「谷にないもの」の節を除く）・季節のしるしに出てはいけない。
+function festivalWords() {
+  return /クリスマス|正月|元旦|初詣|バレンタイン|ハロウィン|お盆|七夕|節分|ひな祭り|彼岸|冬至|夏至|花見|月見|神さま|神様|祈り|仏|天使|祭り|年越し|サンタ|誕生日/;
+}
+
 describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
   const history = [
     record(3, { event: "海を見た" }),
@@ -343,6 +348,14 @@ describe("手紙の部品（kiriLetterTemplates.js）の規律", () => {
   it("評価・予言・医療・占いの言葉を使わない", () => {
     const forbidden = /よい月|良い月|悪い月|成長|改善|傾向|きっと|必ず|運勢|占い|吉凶|診断|治療|症状|病気|うつ|大丈夫になる|うまくいく/;
     for (const line of allTemplateLines()) expect(line).not.toMatch(forbidden);
+  });
+
+  it("暦の文は 12 文とも「気」か「巡」を含む（「水の日」は曜日に読めるため。73 の 4-7）", () => {
+    for (const line of templates.letterElementLines()) expect(line).toMatch(/気|巡/);
+  });
+
+  it("行事・宗教の語を使わない（谷に行事・宗教は無い。73 の 5 章）", () => {
+    for (const line of allTemplateLines()) expect(line).not.toMatch(festivalWords());
   });
 
   it("結びは問いかけ（？かな で終わる）", () => {
