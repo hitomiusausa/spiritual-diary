@@ -13,6 +13,9 @@ const DEMO_DAYS = [
 
 // 「Kiriと話す」の会話の見本（架空）。手紙はあなたの発言だけを引き（Kiri の返事は引かない）、話した日の数を添える（D-47 追補）。
 const DEMO_CHAT = [
+  // 会話は挨拶で始まることが多い。手紙は挨拶・質問・短い発言を引かない（72-fable-reread B-1）ので、見本にも 1 つ入れておく
+  { day: 6, role: "user", content: "こんばんは、Kiri" },
+  { day: 6, role: "assistant", content: "こんばんは。今夜の霧は、やわらかいよ。" },
   { day: 6, role: "user", content: "友だちと話したら、肩の力が少し抜けた" },
   { day: 6, role: "assistant", content: "話したあとの軽さは、霧が少し薄くなる朝に似ているね。どんな話をしたの？" },
   { day: 6, role: "user", content: "昔の旅行のこと。また行きたいねって" },

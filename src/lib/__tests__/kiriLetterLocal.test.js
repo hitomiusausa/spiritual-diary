@@ -207,11 +207,11 @@ describe("「Kiriと話す」の会話も端末の中で手紙に取り入れる
   it("拾うのはその月のあなたの発言だけ。Kiri の返事・よその月・時刻の無い古い会話は引かない", () => {
     const chat = [
       { role: "user", content: "時刻の無い古い会話" },
-      say(5, "パンを焼いた"), reply(5, "Kiriの返事の文"),
+      say(5, "朝からパンを焼いてみた"), reply(5, "Kiriの返事の文"),
       { ...say(5, "先月の話"), at: new Date(2026, 8, 30, 22).toISOString() },
     ];
     const letter = composeLocalLetter(diary, { ...OCT, chat });
-    expect(letter).toContain("「パンを焼いた」");
+    expect(letter).toContain("「朝からパンを焼いてみた」");
     expect(letter).not.toContain("Kiriの返事の文");
     expect(letter).not.toContain("時刻の無い古い会話");
     expect(letter).not.toContain("先月の話");
@@ -233,9 +233,32 @@ describe("「Kiriと話す」の会話も端末の中で手紙に取り入れる
     for (const words of ["悲しい日の会話", "日記で寄り添いの日の会話", "悲しい日の出来事"]) expect(withDiary).not.toContain(words);
   });
 
+  it("会話から引くのは、挨拶・Kiri への質問・短い発言を除いた最初の発言（72-fable-reread B-1）", () => {
+    const chat = [say(5, "こんばんは"), say(5, "Kiriは何が好き？"), say(5, "今日は川沿いを歩いて帰った")];
+    const letter = composeLocalLetter(diary.slice(0, 3), { ...OCT, chat });
+    expect(letter).toContain("「今日は川沿いを歩いて帰った」");
+    expect(letter).not.toContain("「こんばんは」");
+    expect(letter).not.toContain("何が好き");
+  });
+
+  it("挨拶・質問・短い発言だけの日は、会話の言葉を引かない（話した日数には入る）", () => {
+    const greetings = ["こんばんは、今日もおつかれさま", "おはよう、よく眠れたよ", "こんにちは、また来てみたよ", "ただいま、いま帰ってきたところ",
+      "おやすみなさい、また明日ね", "ねえ、ちょっと聞いてほしいことがある", "Kiri、今夜も話を聞いてくれる", "kiriさん、こんな時間にごめんね",
+      "キリ、今日はいい天気だったよ", "きりちゃん、元気にしているかな"];
+    const questions = ["今日の空はどんな色だったと思う？", "明日はどんな日になるのかな?"];
+    const shorts = ["うん", "ありがとう", "そうだね、うん"];
+    const chat = [...greetings, ...questions, ...shorts].map((content) => say(5, content));
+    const letter = composeLocalLetter(diary.slice(0, 3), { ...OCT, chat });
+    for (const content of [...greetings, ...questions, ...shorts]) expect(letter).not.toContain(`「${content.replace(/[？?]$/, "")}`);
+    expect(templates.letterChatDayLines().flatMap((line) => variants(line.replace("{chatDays}", "1"))).some((line) => letter.includes(line))).toBe(true);
+    // 8 字ちょうどは引く（7 字は引かない）
+    expect(composeLocalLetter(diary.slice(0, 3), { ...OCT, chat: [say(5, "あいうえおかきく")] })).toContain("「あいうえおかきく」");
+    expect(composeLocalLetter(diary.slice(0, 3), { ...OCT, chat: [say(5, "あいうえおかき")] })).not.toContain("「あいうえおかき」");
+  });
+
   it("引用は日記と会話で合わせて最大 2 つ・同じ日から 2 つは取らない", () => {
     for (let n = 0; n < 8; n += 1) {
-      const chat = [say(3, `三日の会話${n}`), say(8, `八日の会話${n}`), say(12, `十二日の会話${n}`)];
+      const chat = [say(3, `三日に話したこと${n}番`), say(8, `八日に話したこと${n}番`), say(12, `十二日に話したこと${n}番`)];
       const letter = composeLocalLetter(diary.slice(0, 3), { ...OCT, chat });
       const quoted = letter.match(/(\d+月\d+日)/g) ?? [];
       expect(quoted.length).toBeLessThanOrEqual(2);

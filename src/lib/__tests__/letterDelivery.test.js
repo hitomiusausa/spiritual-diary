@@ -174,14 +174,14 @@ describe("letterDelivery 端末版（LETTER_MODE=\"local\"・D-47）", () => {
   it("宛名（ニックネーム）と、端末に残る会話のあなたの発言も使って組み立てる（何も送らない。D-47 追補）", async () => {
     const { storage, delivery, fetchImpl } = localSetup();
     saveChatHistory(storage, [
-      { role: "user", content: "パンを焼いた", at: new Date(2026, 9, 5, 22).toISOString() },
+      { role: "user", content: "朝からパンを焼いてみた", at: new Date(2026, 9, 5, 22).toISOString() },
       { role: "assistant", content: "Kiriの返事", at: new Date(2026, 9, 5, 22, 1).toISOString() },
     ]);
     await delivery.send({ target: OCT, history, nickname: "うさ" });
     expect(fetchImpl).not.toHaveBeenCalled();
     const content = loadLetters(storage)[0].content;
     expect(content.startsWith("うさへ\n\n")).toBe(true);
-    expect(content).toContain("「パンを焼いた」");
+    expect(content).toContain("「朝からパンを焼いてみた」");
     expect(content).not.toContain("Kiriの返事");
   });
 

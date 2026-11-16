@@ -25,4 +25,15 @@ describe("審査員向けの見本バックアップ（D-47 B-5）", () => {
     expect(data.chat.filter((m) => m.role === "user").some((m) => withChat.includes(`「${m.content}」`))).toBe(true);
     for (const m of data.chat.filter((m) => m.role === "assistant")) expect(withChat).not.toContain(m.content);
   });
+
+  it("見本の会話の挨拶は、どの月の手紙にも引かれない（72-fable-reread B-1）", () => {
+    for (const year of [2026, 2027]) {
+      for (let month = 1; month <= 12; month += 1) {
+        const data = buildReviewDemoBackup({ year, month });
+        expect(data.chat.some((m) => m.role === "user" && m.content.startsWith("こんばんは"))).toBe(true);
+        const letter = composeLocalLetter(data.history, { year, month, nickname: "みほん", chat: data.chat });
+        expect(letter).not.toContain("こんばんは");
+      }
+    }
+  });
 });

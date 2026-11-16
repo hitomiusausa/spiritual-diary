@@ -24,11 +24,21 @@ const MIN_REPEAT_DAYS = 2;
 const MAX_WORD_REPEATS = 2;
 // 文の終わりを比べる長さ（同じ語尾が 3 文続かないように）。
 const ENDING_CHARS = 3;
+// 会話から引く発言の最短の長さ（コードポイント）。挨拶・あいづちのような短い発言は引かない（72-fable-reread B-1）。
+const CHAT_QUOTE_MIN_CHARS = 8;
 
 // AI 版の手紙と同じ規律: これらの言葉を含む本人の言葉は引かない（D-27・D-44）。
 // 正規表現・配列はモジュールの直下に置かない（Web のバンドルに残らないように。kiriTalk.js と同じ約束）。
 function unquotable(text) {
   return /占い|運勢|吉凶|金運|恋愛運|仕事運|健康運|全体運/.test(text);
+}
+
+// 会話から引いてよい発言か（72-fable-reread B-1）: 8 字以上・Kiri への質問（？で終わる）でない・挨拶や呼びかけで始まらない。
+// 会話はたいてい挨拶か呼びかけで始まるので、その日の最初の発言をそのまま引くと「こんばんは」が手紙に入ってしまう。
+function chatQuotable(words) {
+  if (charLength(words) < CHAT_QUOTE_MIN_CHARS) return false;
+  if (/[？?]$/.test(words)) return false;
+  return !/^(おはよう|こんにちは|こんばんは|ただいま|おやすみ|ねえ|ねぇ|kiri|キリ|きり)/i.test(words);
 }
 
 // 1 通の中で重ねたくない言葉（単調さの見張り）。本人の言葉の中は数えない。
@@ -162,7 +172,7 @@ function letterChooser(monthIndex, year) {
   };
 }
 
-// 「Kiriと話す」の会話から、その月のあなたの発言（日付のあるもの）を日ごとに。Kiri の返事は使わない。
+// 「Kiriと話す」の会話から、その月のあなたの発言（日付のあるもの）を日ごとに。引くのは chatQuotable を満たす最初の発言（無ければその日は引かない）。Kiri の返事は使わない。
 // 寄り添いの返事があった日・危機の言葉があった日は、その日まるごと外す（数にだけ入れる）。
 function chatDaysOf(chat, monthKey) {
   const prefix = `${monthKey}-`;
@@ -207,7 +217,7 @@ export function composeLocalLetter(history, { year, month, nickname = "", chat =
     for (const message of chatInfo.byDay.get(key)) {
       if (message?.role !== "user") continue;
       const words = quotableWords(message.content);
-      if (words) { chatQuotes.push({ day: key, date: formatDay(key), words }); break; }
+      if (words && chatQuotable(words)) { chatQuotes.push({ day: key, date: formatDay(key), words }); break; }
     }
   }
   const pick = stablePicker(letterSeed(monthKey, usable, chatQuotes));
