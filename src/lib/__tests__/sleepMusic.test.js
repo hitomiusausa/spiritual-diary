@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
-  SLEEP_FADE_SECONDS, SLEEP_GLOW_EDGE, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_LEAD, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
-  loadSleepRepeat, nextSleepTrackId, sleepGlowOrbs, saveSleepRepeat, showSleepMusic, sleepEndLine, sleepErrorMessage, sleepRepeatOptions,
+  SLEEP_FADE_SECONDS, SLEEP_GLOW_EDGE, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_LEAD, SLEEP_PLAYING_LINE, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
+  loadSleepRepeat, nextSleepTrackId, sleepGlowOrbs, saveSleepRepeat, showSleepMusic, sleepErrorMessage, sleepRepeatOptions,
   sleepTimerOptions, sleepTracks, validSleepRequest,
 } from "@/lib/sleepMusic";
 import { createMemoryStorage } from "@/lib/storage";
@@ -58,9 +58,12 @@ describe("Kiriのハミングの曲とタイマー（D-47・設計書 60 C・C-�
     expect(saveSleepRepeat({ setItem: () => { throw new Error("full"); } }, "one")).toBe(false);
   });
 
-  it("終わる時刻の 1 行（端末の時刻）", () => {
-    expect(sleepEndLine(new Date(2026, 10, 17, 23, 5).getTime())).toBe("23:05ごろ、そっと小さくなって止まります");
-    expect(sleepEndLine(null)).toBe("");
+  it("流れているときの 1 行はひとみうさの文のまま・止まる時刻は出さない（2026-11-17）", () => {
+    expect(SLEEP_PLAYING_LINE).toBe("月灯りのそばでそっと静かに止まります。");
+    const card = read("src/components/SleepMusicCard.jsx");
+    expect(card).toContain("{SLEEP_PLAYING_LINE}");
+    expect(card).not.toMatch(/endsAt\)|ごろ/);
+    expect(read("src/lib/sleepMusic.js")).not.toMatch(/sleepEndLine|ごろ、/);
   });
 
   it("未購読には出さない。寄り添いの結果画面には出さない（設定には出す）", () => {
@@ -200,10 +203,10 @@ describe("再生中の灯り（C-追補-5）", () => {
     }
   });
 
-  it("見出しの下の 1 行と窓の縁は切り替えられる（いまは添えない・薄い枠）。効き目や Kiri の勧めの言葉を使わない", () => {
-    expect(SLEEP_MUSIC_LEAD).toBe("");
+  it("見出しの下の 1 行はひとみうさの文・窓の縁は枠なしで端が薄く消える（2026-11-17 決定）。効き目や Kiri の勧めの言葉を使わない", () => {
+    expect(SLEEP_MUSIC_LEAD).toBe("霧の谷から聞こえてくるメロディ。ゆっくりやわらかなひと時を。");
     expect(["line", "fade"]).toContain(SLEEP_GLOW_EDGE);
-    expect(SLEEP_GLOW_EDGE).toBe("line");
+    expect(SLEEP_GLOW_EDGE).toBe("fade");
     const text = read("src/lib/sleepMusic.js").split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
     for (const word of ["よく眠れ", "リラックス", "癒やし", "癒し", "睡眠の質", "聴いてみて"]) expect(text).not.toContain(word);
   });

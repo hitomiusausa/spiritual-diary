@@ -5,9 +5,9 @@ import { Moon, Music, Play, Square } from 'lucide-react';
 import { getSleepAudio } from '@/lib/sleepAudio';
 import { getStorage } from '@/lib/storage';
 import {
-  SLEEP_GLOW_EDGE, SLEEP_MUSIC_LEAD, SLEEP_MUSIC_NOTE, SLEEP_MUSIC_TITLE, SLEEP_PLAY_LABEL, SLEEP_REPEAT_LABEL, SLEEP_STATUS_POLL_MS, SLEEP_STOP_LABEL, SLEEP_TIMER_LABEL,
-  defaultSleepMinutes, defaultSleepRepeat, loadSleepRepeat, saveSleepRepeat, sleepEndLine, sleepErrorMessage, sleepRepeatOptions,
-  sleepGlowOrbs, sleepTimerOptions, sleepTrackOf, sleepTracks,
+  SLEEP_GLOW_EDGE, SLEEP_MUSIC_LEAD, SLEEP_MUSIC_NOTE, SLEEP_MUSIC_TITLE, SLEEP_PLAY_LABEL, SLEEP_PLAYING_LINE, SLEEP_REPEAT_LABEL, SLEEP_STATUS_POLL_MS, SLEEP_STOP_LABEL, SLEEP_TIMER_LABEL,
+  defaultSleepMinutes, defaultSleepRepeat, loadSleepRepeat, saveSleepRepeat, sleepErrorMessage, sleepRepeatOptions,
+  sleepGlowOrbs, sleepTimerOptions, sleepTracks,
 } from '@/lib/sleepMusic';
 
 // 再生中の灯り（設計書 60 C-追補-5・70-fable-ruling 裁定 2-2）。丸の値は sleepMusic.js の sleepGlowOrbs（窓が出たときに 1 回だけ決める）。
@@ -58,7 +58,6 @@ export default function SleepMusicCard({ framed = true }) {
   if (!audio.available) return null;
 
   const playing = status.playing;
-  const playingTrack = playing ? sleepTrackOf(status.track) : null;
 
   const toggle = async () => {
     if (busy) return;
@@ -163,10 +162,10 @@ export default function SleepMusicCard({ framed = true }) {
       {playing && <HummingGlow />}
 
       <div role="status" className="space-y-1">
-        {playing && playingTrack && (
+        {playing && (
           <p className="flex items-start gap-2 text-sm leading-relaxed text-kiri-fog">
             <span className="kiri-ember inline-block w-1.5 h-1.5 shrink-0 mt-[0.6em] rounded-full bg-kiri-gold" aria-hidden="true" />
-            <span className="min-w-0">{playingTrack.title}　{sleepEndLine(status.endsAt)}</span>
+            <span className="min-w-0">{SLEEP_PLAYING_LINE}</span>
           </p>
         )}
         {error && <p className="kiri-voice text-sm text-kiri-fog">{error}</p>}
