@@ -10,7 +10,7 @@
 - **RevenueCat 設定済み（2026-11-17）**：プロジェクト「Kiri」（7f33535b）／App Store アプリ「Kiri (App Store)」`com.kugainc.kiri.ios`（.p8・Issuer ID 登録済み）／商品 `com.kugainc.kiri.talk.monthly`（手で登録）／Entitlement `kiri_chat`（商品つなぎ済み）／Offering `default`（current・Monthly パッケージ）
 - **残り（ひとみうさ）**：RevenueCat のメール確認／API keys から iOS 公開キー（`appl_…`）を `npm run ios:build` の環境 `NEXT_PUBLIC_REVENUECAT_IOS_KEY` に／v1 秘密キー（`sk_…`）は **2026-11-17 本番 Worker `kiri` の Secrets に `REVENUECAT_SECRET_KEY` を設置済み**（ひとみうさがターミナルで。ローカル `.dev.vars` は必要になったら）。値はチャットに貼らない
 - **2026-11-17 課金入り TestFlight 1.0 (2) をアップロード済み**（このブランチ 6b4b56a・`ios:sync -- --require-iap`・公開キーはひとみうさのターミナルの環境変数で・archive は署名なし→export で KUGA 署名→upload。成果とログは scratchpad `kiri-tf-build2/`）。眠る前の音楽は JBN の試し曲のまま。本番サーバーは main のままなので季節の会話・/api/letter はまだ効かない（購入とチャットは今の本番で動く）
-- そのあと：Apple の処理が終わったら暗号化の質問→内部グループ「Kiri 内部テスト」に build 2 を追加→iPhone で購入テスト（TestFlight の購入は自動で Sandbox・請求なし）
+- 2026-11-17 build 2：Apple の処理完了・暗号化は「どれでもない」・内部グループ「Kiri 内部テスト」に追加済み（テスト中）。**次＝ひとみうさの iPhone で購入テスト**（TestFlight の購入は自動で Sandbox・請求なし）
 
 # HANDOVER.md — Kiri 現在地
 
