@@ -3,7 +3,7 @@ import Capacitor
 import Foundation
 import MediaPlayer
 
-// 眠る前の音楽（D-47・docs/plans/2026-11-16/premium/60-design-letter-music.md の C-2）。
+// Kiriのハミング（旧名「眠る前の音楽」。D-47・docs/plans/2026-11-16/premium/60-design-letter-music.md の C-2・C-追補）。
 // アプリに同梱した子守唄（SleepAudio/<id>.m4a）を AVAudioPlayer で流す。WKWebView の <audio> では
 // volume を JavaScript から変えられず（Apple の Safari HTML5 Audio ガイド）、ロック中に JS のタイマーが止まりうるので、
 // 再生・おやすみタイマー・最後のフェードはすべてここ（ネイティブ）で持つ。
@@ -11,6 +11,9 @@ import MediaPlayer
 // - session は流すときだけ有効にし、止めたら無効にする（2.5.4: バックグラウンドの音は実際に鳴らす間だけ）
 // - フェード: AVAudioPlayer.setVolume(_:fadeDuration:)（iOS 10 以降）
 // - ロック画面: MPNowPlayingInfoCenter（曲名）と MPRemoteCommandCenter（再生・一時停止）
+// - くり返し: "one" は numberOfLoops = -1（stop まで同じ曲）。"all" は numberOfLoops = 0 で 1 回ずつ流し、
+//   AVAudioPlayerDelegate の audioPlayerDidFinishPlaying で、先に prepareToPlay しておいた次の曲を鳴らす
+//   （リストの順・最後のあとは最初へ。session は有効なままなのでロック中も進む。曲名も書きかえる）
 // JavaScript 側の窓口は src/lib/sleepAudio.js（registerPlugin("KiriSleepAudio")）。
 @objc(KiriSleepAudioPlugin)
 public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -24,8 +27,12 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // 終わりにゆっくり小さくする長さ（秒）。src/lib/sleepMusic.js の SLEEP_FADE_SECONDS と同じ（テストで照合）。
     private static let fadeSeconds: TimeInterval = 60
-    // おやすみタイマー（分）。src/lib/sleepMusic.js の sleepTimerOptions と同じ。
-    private static let allowedMinutes: Set<Int> = [15, 30, 60]
+    // おやすみタイマー（分）。src/lib/sleepMusic.js の sleepTimerOptions と同じ（テストで照合）。
+    private static let allowedMinutes: Set<Int> = [30, 60, 90]
+    // くり返し。src/lib/sleepMusic.js の sleepRepeatOptions と同じ。
+    private static let allowedRepeats: Set<String> = ["one", "all"]
+    // 全曲くり返しの順（src/lib/sleepMusic.js の sleepTracks の順と同じ）。
+    private static let trackOrder = ["sleep-01", "sleep-02", "sleep-03"]
     // 曲の id（= ファイル名）とロック画面に出す曲名。src/lib/sleepMusic.js の sleepTracks と同じ。
     private static let trackTitles: [String: String] = [
         "sleep-01": "霧の谷の子守唄",
@@ -37,9 +44,15 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let artistName = "Kiri"
 
     private var player: AVAudioPlayer?
+    // 全曲くり返しで次に鳴らす曲（先に prepareToPlay しておき、切り替わりの待ちを短くする）
+    private var nextPlayer: AVAudioPlayer?
+    private var nextTrackId: String?
     private var trackId: String?
     private var minutes: Int?
+    private var repeatMode: String?
     private var endsAt: Date?
+    // 終わりのフェードを始めた時刻（フェードの途中で曲が切り替わったら、その時点の音量で続ける）
+    private var fadeStartedAt: Date?
     private var fadeWork: DispatchWorkItem?
     private var stopWork: DispatchWorkItem?
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
@@ -67,12 +80,13 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func play(_ call: CAPPluginCall) {
         guard let track = call.getString("track"), let title = Self.trackTitles[track],
-              let minutes = call.getInt("minutes"), Self.allowedMinutes.contains(minutes) else {
+              let minutes = call.getInt("minutes"), Self.allowedMinutes.contains(minutes),
+              let repeatMode = call.getString("repeat"), Self.allowedRepeats.contains(repeatMode) else {
             call.reject("invalid request", "invalid_request")
             return
         }
         DispatchQueue.main.async {
-            guard let url = Bundle.main.url(forResource: track, withExtension: Self.audioExtension, subdirectory: Self.audioFolder) else {
+            guard Self.audioURL(track) != nil else {
                 call.reject("missing audio", "missing_audio")
                 return
             }
@@ -81,11 +95,7 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playback, mode: .default)
                 try session.setActive(true)
-                let player = try AVAudioPlayer(contentsOf: url)
-                player.numberOfLoops = -1 // 曲をくり返す（止めるのはタイマー）
-                player.volume = 1
-                player.prepareToPlay()
-                guard player.play() else {
+                guard let player = self.makePlayer(track: track, repeatMode: repeatMode), player.play() else {
                     self.stopPlayback(deactivate: true)
                     call.reject("could not play", "unavailable")
                     return
@@ -93,7 +103,9 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.player = player
                 self.trackId = track
                 self.minutes = minutes
+                self.repeatMode = repeatMode
                 self.scheduleTimer(minutes: minutes)
+                self.prepareNext(after: track)
                 self.setUpRemoteCommands()
                 self.setNowPlaying(title: title)
                 call.resolve(self.status())
@@ -117,13 +129,76 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // MARK: - 曲と全曲くり返し
+
+    private static func audioURL(_ track: String) -> URL? {
+        Bundle.main.url(forResource: track, withExtension: audioExtension, subdirectory: audioFolder)
+    }
+
+    // 曲の player を作る。"one" は stop まで同じ曲（numberOfLoops = -1）、"all" は 1 回（0）で終わりの知らせを受ける。
+    private func makePlayer(track: String, repeatMode: String) -> AVAudioPlayer? {
+        guard let url = Self.audioURL(track), let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
+        player.numberOfLoops = repeatMode == "all" ? 0 : -1
+        player.delegate = self
+        player.volume = currentFadeVolume()
+        player.prepareToPlay()
+        return player
+    }
+
+    // 全曲くり返しのとき、次の曲を先に用意しておく（リストの順・最後のあとは最初へ）。
+    private func prepareNext(after track: String) {
+        nextPlayer = nil
+        nextTrackId = nil
+        guard repeatMode == "all", let index = Self.trackOrder.firstIndex(of: track) else { return }
+        let next = Self.trackOrder[(index + 1) % Self.trackOrder.count]
+        nextPlayer = makePlayer(track: next, repeatMode: "all")
+        nextTrackId = nextPlayer == nil ? nil : next
+    }
+
+    // 曲が終わった（全曲くり返しのときだけ来る。電話などの中断では来ない＝Apple の文書）。次の曲へ。
+    fileprivate func advance(from finished: AVAudioPlayer) {
+        guard finished === player, repeatMode == "all" else { return }
+        guard let next = nextPlayer, let nextId = nextTrackId, let title = Self.trackTitles[nextId] else {
+            stopPlayback(deactivate: true)
+            notifyListeners("stateChange", data: status())
+            return
+        }
+        // フェードの途中なら、その時点の音量で始めて、残りの秒数で 0 へ続ける（1 に跳ね戻る段差を出さない）
+        next.volume = currentFadeVolume()
+        guard next.play() else {
+            stopPlayback(deactivate: true)
+            notifyListeners("stateChange", data: status())
+            return
+        }
+        if let remaining = remainingFadeSeconds() { next.setVolume(0, fadeDuration: remaining) }
+        player = next
+        trackId = nextId
+        setNowPlaying(title: title)
+        prepareNext(after: nextId)
+        notifyListeners("stateChange", data: status())
+    }
+
+    // 終わりのフェードの中での今の音量（直線で近似。setVolume(_:fadeDuration:) の曲線は文書に無い）。
+    private func currentFadeVolume() -> Float {
+        guard let remaining = remainingFadeSeconds() else { return 1 }
+        return Float(max(0, min(1, remaining / Self.fadeSeconds)))
+    }
+
+    private func remainingFadeSeconds() -> TimeInterval? {
+        guard fadeStartedAt != nil, let endsAt = endsAt else { return nil }
+        return max(0, endsAt.timeIntervalSinceNow)
+    }
+
     // MARK: - タイマーとフェード
 
     private func scheduleTimer(minutes: Int) {
         let total = TimeInterval(minutes * 60)
         endsAt = Date().addingTimeInterval(total)
         let fade = DispatchWorkItem { [weak self] in
-            self?.player?.setVolume(0, fadeDuration: Self.fadeSeconds)
+            guard let self = self else { return }
+            self.fadeStartedAt = Date()
+            let remaining = self.remainingFadeSeconds() ?? Self.fadeSeconds
+            self.player?.setVolume(0, fadeDuration: remaining)
         }
         let stop = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
@@ -143,11 +218,17 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         fadeWork = nil
         stopWork = nil
         let wasPlaying = player != nil
+        player?.delegate = nil
         player?.stop()
         player = nil
+        nextPlayer?.delegate = nil
+        nextPlayer = nil
+        nextTrackId = nil
         trackId = nil
         minutes = nil
+        repeatMode = nil
         endsAt = nil
+        fadeStartedAt = nil
         removeRemoteCommands()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         if deactivate && wasPlaying {
@@ -160,6 +241,7 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         var result: [String: Any] = ["playing": player != nil, "paused": player.map { !$0.isPlaying } ?? false]
         if let trackId = trackId { result["track"] = trackId }
         if let minutes = minutes { result["minutes"] = minutes }
+        if let repeatMode = repeatMode { result["repeat"] = repeatMode }
         if let endsAt = endsAt { result["endsAt"] = (endsAt.timeIntervalSince1970 * 1000).rounded() }
         return result
     }
@@ -213,6 +295,21 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             command.isEnabled = false
         }
         remoteTargets = []
+    }
+}
+
+// 曲の終わりの知らせ（AVAudioPlayerDelegate）。どのスレッドで来るかは文書に無いので、main に移して扱う。
+extension KiriSleepAudioPlugin: AVAudioPlayerDelegate {
+    public func audioPlayerDidFinishPlaying(_ finished: AVAudioPlayer, successfully flag: Bool) {
+        DispatchQueue.main.async { [weak self] in self?.advance(from: finished) }
+    }
+
+    public func audioPlayerDecodeErrorDidOccur(_ failed: AVAudioPlayer, error: Error?) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, failed === self.player else { return }
+            self.stopPlayback(deactivate: true)
+            self.notifyListeners("stateChange", data: self.status())
+        }
     }
 }
 
