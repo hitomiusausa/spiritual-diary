@@ -340,13 +340,39 @@ input[type="time"]::-webkit-date-and-time-value {
   animation-delay: var(--delay, 0s);
 }
 
+/*
+  Kiriのハミングの再生中の灯り（D-47 設計書 60 C-追補-5）。読み解き中の霧の光と同じ考え。
+  動きは transform（kiri-wander・丸ごとの道筋は --wx1〜3 / --wy1〜3）と opacity（kiri-breathe）だけ。
+  blur は止まったまま。色はトークンのクラス（bg-kiri-*）で付ける。
+*/
+.kiri-hum-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(14px);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation:
+    kiri-wander var(--wander, 26s) ease-in-out infinite,
+    kiri-breathe var(--breathe, 7s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s), var(--delay, 0s);
+}
+
+@keyframes kiri-wander {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  25%      { transform: translate3d(var(--wx1, 20px), var(--wy1, -12px), 0) scale(1.06); }
+  50%      { transform: translate3d(var(--wx2, -16px), var(--wy2, 10px), 0) scale(0.96); }
+  75%      { transform: translate3d(var(--wx3, 12px), var(--wy3, 16px), 0) scale(1.03); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kiri-fog-orb,
   .kiri-rise,
-  .kiri-ember {
+  .kiri-ember,
+  .kiri-hum-orb {
     animation: none;
   }
-  .kiri-fog-orb {
+  .kiri-fog-orb,
+  .kiri-hum-orb {
     opacity: var(--fog-min, 0.35);
   }
   .kiri-rise {

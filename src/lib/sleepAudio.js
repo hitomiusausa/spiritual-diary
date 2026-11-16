@@ -1,13 +1,13 @@
-// 眠る前の音楽の再生（D-47・設計書 60 C-2）。iOS ではアプリの中のネイティブのプラグイン KiriSleepAudio が鳴らす
+// Kiriのハミングの再生（D-47・設計書 60 C-2・C-追補）。iOS ではアプリの中のネイティブのプラグイン KiriSleepAudio が鳴らす
 // （AVAudioPlayer・ロック中も鳴る・フェードとタイマーもネイティブ側）。ここは JavaScript からの窓口だけ。
 // - iOS（ネイティブ）: @capacitor/core の registerPlugin で KiriSleepAudio を呼ぶ（動的 import。Web では読み込まない）
 // - 開発のモック購入（NEXT_PUBLIC_KIRI_IAP_MOCK=1）の Web: 音を出さない見せかけの再生（状態だけ）。画面の確認用
 // - それ以外: 使えない（available=false）
 // Web の本番ではこのモジュールは使われず、バンドルから消える（D-24）。モジュールの直下には関数と null だけを置く。
 import { isNativePlatform } from "./native";
-import { validSleepRequest } from "./sleepMusic";
+import { SLEEP_MOCK_TRACK_SECONDS, sleepTracks, validSleepRepeat, validSleepRequest } from "./sleepMusic";
 
-const stopped = () => ({ playing: false, track: null, minutes: null, endsAt: null });
+const stopped = () => ({ playing: false, track: null, minutes: null, repeat: null, endsAt: null });
 
 function normalizeStatus(raw) {
   if (!raw || raw.playing !== true) return stopped();
@@ -17,6 +17,7 @@ function normalizeStatus(raw) {
     playing: true,
     track: typeof raw.track === "string" ? raw.track : null,
     minutes: Number.isFinite(minutes) ? minutes : null,
+    repeat: validSleepRepeat(raw.repeat) ? raw.repeat : null,
     endsAt: Number.isFinite(endsAt) ? endsAt : null,
   };
 }
@@ -44,14 +45,28 @@ function createNativeBackend(loadCore) {
 }
 
 // 音を出さない見せかけ（開発のモック購入だけ）。終わる時刻を過ぎたら止まったことにする。
+// 全曲くり返しでは 1 曲を SLEEP_MOCK_TRACK_SECONDS とみなし、経過時間から今の曲を出す（リストの順・最後のあとは最初へ）。
 function createMockBackend(now) {
   let status = stopped();
+  let startedAt = 0;
+  let startTrack = null;
   const current = () => {
-    if (status.playing && status.endsAt <= now()) status = stopped();
+    if (!status.playing) return status;
+    if (status.endsAt <= now()) { status = stopped(); return status; }
+    if (status.repeat === "all") {
+      const ids = sleepTracks().map((item) => item.id);
+      const advanced = Math.floor((now() - startedAt) / (SLEEP_MOCK_TRACK_SECONDS * 1000));
+      status = { ...status, track: ids[(ids.indexOf(startTrack) + advanced) % ids.length] };
+    }
     return status;
   };
   return {
-    async play({ track, minutes }) { status = { playing: true, track, minutes, endsAt: now() + minutes * 60_000 }; return status; },
+    async play({ track, minutes, repeat }) {
+      startedAt = now();
+      startTrack = track;
+      status = { playing: true, track, minutes, repeat, endsAt: startedAt + minutes * 60_000 };
+      return status;
+    },
     async stop() { status = stopped(); return status; },
     async getStatus() { return current(); },
   };

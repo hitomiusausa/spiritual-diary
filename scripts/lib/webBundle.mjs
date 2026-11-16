@@ -21,8 +21,8 @@ export const WEB_BUNDLE_FORBIDDEN = [
   "手紙を受け取る",
   // 端末だけの月の手紙の部品（購読中だけ・D-47）
   "ここに言葉を置いていってくれたね",
-  // 眠る前の音楽（購読中だけ・D-47）と、そのネイティブのプラグイン名
-  "眠る前の音楽",
+  // Kiriのハミング（旧名「眠る前の音楽」・購読中だけ・D-47）と、そのネイティブのプラグイン名
+  "Kiriのハミング",
   "KiriSleepAudio",
   // @revenuecat/purchases-capacitor（動的 import のチャンク）の目印
   "checkTrialOrIntroductoryPriceEligibility",

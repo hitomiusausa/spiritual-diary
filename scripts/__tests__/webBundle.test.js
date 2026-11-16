@@ -32,10 +32,10 @@ describe("Web の本番バンドルに購入まわりが無いこと（F-B6）",
     expect(letterReceiveLabel({ year: 2026, month: 10 })).toContain("手紙を受け取る");
   });
 
-  it("端末だけの手紙の部品・眠る前の音楽も目印に入っている（D-47）", () => {
-    expect(WEB_BUNDLE_FORBIDDEN).toEqual(expect.arrayContaining(["ここに言葉を置いていってくれたね", "眠る前の音楽", "KiriSleepAudio"]));
+  it("端末だけの手紙の部品・Kiriのハミングも目印に入っている（D-47）", () => {
+    expect(WEB_BUNDLE_FORBIDDEN).toEqual(expect.arrayContaining(["ここに言葉を置いていってくれたね", "Kiriのハミング", "KiriSleepAudio"]));
     expect(letterDayCountLines().some((line) => line.includes("ここに言葉を置いていってくれたね"))).toBe(true);
-    expect(SLEEP_MUSIC_TITLE).toBe("眠る前の音楽");
+    expect(SLEEP_MUSIC_TITLE).toBe("Kiriのハミング");
   });
 
   it("書き出しの問いの例文も目印に入っている（D-46 Ruling 16）", () => {

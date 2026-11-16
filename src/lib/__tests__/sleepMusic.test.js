@@ -2,25 +2,60 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
-  SLEEP_FADE_SECONDS, defaultSleepMinutes, showSleepMusic, sleepEndLine, sleepErrorMessage, sleepTimerOptions, sleepTracks, validSleepRequest,
+  SLEEP_FADE_SECONDS, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
+  loadSleepRepeat, nextSleepTrackId, saveSleepRepeat, showSleepMusic, sleepEndLine, sleepErrorMessage, sleepRepeatOptions,
+  sleepTimerOptions, sleepTracks, validSleepRequest,
 } from "@/lib/sleepMusic";
+import { createMemoryStorage } from "@/lib/storage";
 import { createSleepAudio } from "@/lib/sleepAudio";
 
 const read = (path) => readFileSync(join(process.cwd(), path), "utf8");
 
-describe("眠る前の音楽の曲とタイマー（D-47・設計書 60 C）", () => {
+describe("Kiriのハミングの曲とタイマー（D-47・設計書 60 C・C-追補）", () => {
+  it("呼び名は「Kiriのハミング」", () => {
+    expect(SLEEP_MUSIC_TITLE).toBe("Kiriのハミング");
+  });
+
   it("曲は 3 つ（ファイル名 sleep-01〜03・曲名は仮）", () => {
     expect(sleepTracks().map((track) => track.id)).toEqual(["sleep-01", "sleep-02", "sleep-03"]);
     expect(sleepTracks().map((track) => track.title)).toEqual(["霧の谷の子守唄", "灯りのそばで", "月の湖"]);
     expect(sleepTracks().map((track) => track.titleEn)).toEqual(["Lullaby of the Misty Valley", "By the Lantern", "Moon Lake"]);
   });
 
-  it("タイマーは 15・30・60 分（既定 30 分）。それ以外は受け付けない", () => {
-    expect(sleepTimerOptions()).toEqual([15, 30, 60]);
+  it("タイマーは 30・60・90 分（既定 30 分）。それ以外は受け付けない", () => {
+    expect(sleepTimerOptions()).toEqual([30, 60, 90]);
     expect(defaultSleepMinutes()).toBe(30);
-    expect(validSleepRequest({ track: "sleep-01", minutes: 30 })).toBe(true);
-    expect(validSleepRequest({ track: "sleep-01", minutes: 45 })).toBe(false);
-    expect(validSleepRequest({ track: "sleep-09", minutes: 30 })).toBe(false);
+    expect(validSleepRequest({ track: "sleep-01", minutes: 90, repeat: "all" })).toBe(true);
+    expect(validSleepRequest({ track: "sleep-01", minutes: 15, repeat: "all" })).toBe(false);
+    expect(validSleepRequest({ track: "sleep-01", minutes: 45, repeat: "one" })).toBe(false);
+    expect(validSleepRequest({ track: "sleep-09", minutes: 30, repeat: "one" })).toBe(false);
+  });
+
+  it("くり返しは「全曲くり返し」「1曲くり返し」（既定は全曲）。無い・おかしい依頼は受け付けない", () => {
+    expect(sleepRepeatOptions()).toEqual([{ id: "all", label: "全曲くり返し" }, { id: "one", label: "1曲くり返し" }]);
+    expect(defaultSleepRepeat()).toBe("all");
+    expect(validSleepRequest({ track: "sleep-01", minutes: 30 })).toBe(false);
+    expect(validSleepRequest({ track: "sleep-01", minutes: 30, repeat: "shuffle" })).toBe(false);
+  });
+
+  it("全曲くり返しはリストの順に進み、最後のあとは最初へ", () => {
+    expect(nextSleepTrackId("sleep-01")).toBe("sleep-02");
+    expect(nextSleepTrackId("sleep-02")).toBe("sleep-03");
+    expect(nextSleepTrackId("sleep-03")).toBe("sleep-01");
+  });
+
+  it("くり返しの選択を端末に覚える（D-22）。壊れていれば既定", () => {
+    const storage = createMemoryStorage();
+    expect(loadSleepRepeat(storage)).toBe("all");
+    expect(saveSleepRepeat(storage, "one")).toBe(true);
+    expect(storage.getItem(SLEEP_PREFS_STORAGE_KEY)).toBe('{"repeat":"one"}');
+    expect(loadSleepRepeat(storage)).toBe("one");
+    expect(saveSleepRepeat(storage, "x")).toBe(false);
+    expect(loadSleepRepeat(storage)).toBe("one");
+    storage.setItem(SLEEP_PREFS_STORAGE_KEY, "{broken");
+    expect(loadSleepRepeat(storage)).toBe("all");
+    expect(loadSleepRepeat(null)).toBe("all");
+    expect(saveSleepRepeat({ setItem: () => { throw new Error("full"); } }, "one")).toBe(false);
   });
 
   it("終わる時刻の 1 行（端末の時刻）", () => {
@@ -40,8 +75,21 @@ describe("眠る前の音楽の曲とタイマー（D-47・設計書 60 C）", (
     expect(sleepErrorMessage("x")).toContain("少ししてから");
   });
 
-  it("フェードの秒数はネイティブ（Swift）と同じ", () => {
-    expect(read("ios/App/App/KiriSleepAudioPlugin.swift")).toContain(`fadeSeconds: TimeInterval = ${SLEEP_FADE_SECONDS}`);
+  it("フェードの秒数・タイマー・くり返し・曲の順はネイティブ（Swift）と同じ", () => {
+    const swift = read("ios/App/App/KiriSleepAudioPlugin.swift");
+    expect(swift).toContain(`fadeSeconds: TimeInterval = ${SLEEP_FADE_SECONDS}`);
+    expect(swift).toContain(`allowedMinutes: Set<Int> = [${sleepTimerOptions().join(", ")}]`);
+    expect(swift).toContain(`allowedRepeats: Set<String> = [${sleepRepeatOptions().map((o) => `"${o.id}"`).reverse().join(", ")}]`);
+    expect(swift).toContain(`trackOrder = [${sleepTracks().map((t) => `"${t.id}"`).join(", ")}]`);
+    for (const track of sleepTracks()) expect(swift).toContain(`"${track.id}": "${track.title}"`);
+  });
+
+  it("全曲くり返しは delegate の終わりの知らせで次の曲へ（numberOfLoops 0）、1曲くり返しは -1", () => {
+    const swift = read("ios/App/App/KiriSleepAudioPlugin.swift");
+    expect(swift).toContain('numberOfLoops = repeatMode == "all" ? 0 : -1');
+    expect(swift).toContain("extension KiriSleepAudioPlugin: AVAudioPlayerDelegate");
+    expect(swift).toContain("audioPlayerDidFinishPlaying(_ finished: AVAudioPlayer, successfully flag: Bool)");
+    expect(swift).toMatch(/setNowPlaying\(title: title\)\s*\n\s*prepareNext\(after: nextId\)/);
   });
 
   it("Web の本番バンドルから消えるよう、モジュール直下は数・文字列・関数（と null）だけ", () => {
@@ -56,12 +104,12 @@ describe("再生の窓口 sleepAudio", () => {
   it("ネイティブもモックも無ければ使えない", async () => {
     const audio = createSleepAudio({ native: false, mock: false });
     expect(audio.available).toBe(false);
-    expect(await audio.play({ track: "sleep-01", minutes: 30 })).toEqual({ ok: false, code: "unavailable" });
+    expect(await audio.play({ track: "sleep-01", minutes: 30, repeat: "all" })).toEqual({ ok: false, code: "unavailable" });
   });
 
   it("ネイティブでは KiriSleepAudio を registerPlugin で呼び、状態をそろえる", async () => {
     const plugin = {
-      play: vi.fn(async () => ({ playing: true, track: "sleep-02", minutes: 15, endsAt: 1_000 })),
+      play: vi.fn(async () => ({ playing: true, track: "sleep-02", minutes: 30, repeat: "one", endsAt: 1_000 })),
       stop: vi.fn(async () => ({})),
       getStatus: vi.fn(async () => ({ playing: false })),
     };
@@ -69,11 +117,11 @@ describe("再生の窓口 sleepAudio", () => {
     const audio = createSleepAudio({ native: true, loadCore: async () => ({ registerPlugin }) });
     const listener = vi.fn();
     audio.subscribe(listener);
-    expect(await audio.play({ track: "sleep-02", minutes: 15 })).toEqual({ ok: true, status: { playing: true, track: "sleep-02", minutes: 15, endsAt: 1_000 } });
+    expect(await audio.play({ track: "sleep-02", minutes: 30, repeat: "one" })).toEqual({ ok: true, status: { playing: true, track: "sleep-02", minutes: 30, repeat: "one", endsAt: 1_000 } });
     expect(registerPlugin).toHaveBeenCalledWith("KiriSleepAudio");
-    expect(plugin.play).toHaveBeenCalledWith({ track: "sleep-02", minutes: 15 });
-    expect(listener).toHaveBeenCalledWith({ playing: true, track: "sleep-02", minutes: 15, endsAt: 1_000 });
-    expect(await audio.getStatus()).toEqual({ playing: false, track: null, minutes: null, endsAt: null });
+    expect(plugin.play).toHaveBeenCalledWith({ track: "sleep-02", minutes: 30, repeat: "one" });
+    expect(listener).toHaveBeenCalledWith({ playing: true, track: "sleep-02", minutes: 30, repeat: "one", endsAt: 1_000 });
+    expect(await audio.getStatus()).toEqual({ playing: false, track: null, minutes: null, repeat: null, endsAt: null });
     expect((await audio.stop()).status.playing).toBe(false);
   });
 
@@ -87,15 +135,50 @@ describe("再生の窓口 sleepAudio", () => {
   it("音源が無いときは missing_audio を返す", async () => {
     const plugin = { play: vi.fn(async () => { const error = new Error("missing"); error.code = "missing_audio"; throw error; }) };
     const audio = createSleepAudio({ native: true, loadCore: async () => ({ registerPlugin: () => plugin }) });
-    expect(await audio.play({ track: "sleep-03", minutes: 60 })).toEqual({ ok: false, code: "missing_audio" });
+    expect(await audio.play({ track: "sleep-03", minutes: 60, repeat: "all" })).toEqual({ ok: false, code: "missing_audio" });
   });
 
   it("開発のモック: 音を出さず、終わる時刻を過ぎたら止まったことにする", async () => {
     let now = 0;
     const audio = createSleepAudio({ native: false, mock: true, now: () => now });
-    await audio.play({ track: "sleep-01", minutes: 15 });
+    await audio.play({ track: "sleep-01", minutes: 30, repeat: "one" });
     expect((await audio.getStatus()).playing).toBe(true);
-    now = 15 * 60_000;
+    now = 20 * 60_000;
+    expect((await audio.getStatus()).track).toBe("sleep-01");
+    now = 30 * 60_000;
     expect((await audio.getStatus()).playing).toBe(false);
+  });
+
+  it("開発のモック: 全曲くり返しでは経過時間で曲が進み、最後のあとは最初へ", async () => {
+    let now = 0;
+    const audio = createSleepAudio({ native: false, mock: true, now: () => now });
+    await audio.play({ track: "sleep-02", minutes: 30, repeat: "all" });
+    const track = async () => (await audio.getStatus()).track;
+    expect(await track()).toBe("sleep-02");
+    now = SLEEP_MOCK_TRACK_SECONDS * 1000;
+    expect(await track()).toBe("sleep-03");
+    now = SLEEP_MOCK_TRACK_SECONDS * 2000 + 5;
+    expect(await track()).toBe("sleep-01");
+    expect((await audio.getStatus()).repeat).toBe("all");
+  });
+});
+
+describe("再生中の灯り（C-追補-5）", () => {
+  it("動きは transform と opacity だけ・reduced-motion では止めて丸を残す", () => {
+    const css = read("src/app/globals.css");
+    const wander = css.match(/@keyframes kiri-wander \{([\s\S]*?)\n\}/)[1];
+    for (const prop of wander.match(/[a-z-]+(?=\s*:)/g)) expect(prop).toBe("transform");
+    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{\n  \.kiri-fog-orb,[\s\S]*?\n\}/)[0];
+    expect(reduced).toMatch(/\.kiri-hum-orb \{\s*animation: none;/);
+    expect(reduced).toMatch(/\.kiri-hum-orb \{\s*opacity: var\(--fog-min/);
+  });
+
+  it("再生中だけ・読み上げない・既存トークンの色だけ", () => {
+    const card = read("src/components/SleepMusicCard.jsx");
+    expect(card).toContain("{playing && <HummingGlow />}");
+    expect(card).toMatch(/data-kiri-hum-glow aria-hidden="true"/);
+    const colors = card.match(/HUM_ORB_COLORS = \[([^\]]*)\]/)[1].match(/'([^']+)'/g).map((c) => c.slice(1, -1));
+    for (const color of colors) expect(["bg-kiri-gold", "bg-kiri-lilac", "bg-kiri-rain", "bg-kiri-fog"]).toContain(color);
+    expect(card).not.toMatch(/requestAnimationFrame/);
   });
 });

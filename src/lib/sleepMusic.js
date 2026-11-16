@@ -1,4 +1,4 @@
-// 眠る前の音楽（D-47・設計書 60 C）の曲・タイマー・画面の文言。純粋関数だけを置く。
+// Kiriのハミング（旧名「眠る前の音楽」。D-47・設計書 60 C と C-追補）の曲・くり返し・タイマー・画面の文言。純粋関数だけを置く。
 // 購読中（と無料トライアル中）だけ使える。音源はアプリに同梱（ios/App/App/SleepAudio/）。AI も通信も使わない。
 // Web の本番ではこのモジュールは使われず、バンドルから消える（D-24）。消えるように、モジュールの直下には
 // 文字列リテラル・数・関数だけを置く（配列・オブジェクトは関数の中で返す。kiriTalk.js と同じ約束）。
@@ -8,11 +8,17 @@ export const SLEEP_FADE_SECONDS = 60;
 // 前面にいるあいだ、再生の状態を読み直す間隔（ミリ秒）。バックグラウンド中の知らせを取りこぼしても表示がずれないように。
 export const SLEEP_STATUS_POLL_MS = 20_000;
 
-export const SLEEP_MUSIC_TITLE = "眠る前の音楽";
+// 開発のモック（音を出さない見せかけ）で、全曲くり返しのときに 1 曲を何秒とみなすか（本物の曲は約 6 分）。
+export const SLEEP_MOCK_TRACK_SECONDS = 360;
+// くり返しの選択を覚えるキー（D-22 の getStorage。ネイティブでは Preferences）。中身は {"repeat":"all"|"one"}。
+export const SLEEP_PREFS_STORAGE_KEY = "spiritual-diary.sleep.v1";
+
+export const SLEEP_MUSIC_TITLE = "Kiriのハミング";
 export const SLEEP_MUSIC_NOTE = "画面を消しても、流れつづけます。";
 export const SLEEP_PLAY_LABEL = "流す";
 export const SLEEP_STOP_LABEL = "止める";
 export const SLEEP_TIMER_LABEL = "おやすみタイマー";
+export const SLEEP_REPEAT_LABEL = "くり返し";
 
 // 曲（id はファイル名 ios/App/App/SleepAudio/<id>.m4a。曲名は仮・ひとみうさが決める）。
 export function sleepTracks() {
@@ -27,17 +33,60 @@ export function sleepTrackOf(id) {
   return sleepTracks().find((track) => track.id === id) ?? null;
 }
 
-// おやすみタイマー（分）。
+// おやすみタイマー（分）。ネイティブ（KiriSleepAudioPlugin.swift の allowedMinutes）と同じ（テストで照合）。
 export function sleepTimerOptions() {
-  return [15, 30, 60];
+  return [30, 60, 90];
+}
+
+// くり返し（C-追補-2）。all = リストの順に流し、最後のあとは最初へ／one = 同じ曲をくり返す。
+export function sleepRepeatOptions() {
+  return [
+    { id: "all", label: "全曲くり返し" },
+    { id: "one", label: "1曲くり返し" },
+  ];
+}
+
+export function defaultSleepRepeat() {
+  return "all";
+}
+
+export function validSleepRepeat(repeat) {
+  return sleepRepeatOptions().some((option) => option.id === repeat);
+}
+
+// 全曲くり返しの次の曲（リストの順・最後のあとは最初へ）。
+export function nextSleepTrackId(id) {
+  const tracks = sleepTracks();
+  const index = tracks.findIndex((track) => track.id === id);
+  return tracks[(index + 1) % tracks.length].id;
+}
+
+// 端末に覚えたくり返しの選択を読む。読めない・壊れているときは既定。
+export function loadSleepRepeat(storage) {
+  try {
+    const parsed = JSON.parse(storage?.getItem(SLEEP_PREFS_STORAGE_KEY) ?? "null");
+    return validSleepRepeat(parsed?.repeat) ? parsed.repeat : defaultSleepRepeat();
+  } catch {
+    return defaultSleepRepeat();
+  }
+}
+
+export function saveSleepRepeat(storage, repeat) {
+  if (!validSleepRepeat(repeat)) return false;
+  try {
+    storage.setItem(SLEEP_PREFS_STORAGE_KEY, JSON.stringify({ repeat }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function defaultSleepMinutes() {
   return 30;
 }
 
-export function validSleepRequest({ track, minutes } = {}) {
-  return Boolean(sleepTrackOf(track)) && sleepTimerOptions().includes(minutes);
+export function validSleepRequest({ track, minutes, repeat } = {}) {
+  return Boolean(sleepTrackOf(track)) && sleepTimerOptions().includes(minutes) && validSleepRepeat(repeat);
 }
 
 function pad2(value) {
