@@ -33,8 +33,8 @@ describe("Web の本番バンドルに購入まわりが無いこと（F-B6）",
   });
 
   it("端末だけの手紙の部品・Kiriのハミングも目印に入っている（D-47）", () => {
-    expect(WEB_BUNDLE_FORBIDDEN).toEqual(expect.arrayContaining(["ここに言葉を置いていってくれたね", "Kiriのハミング", "KiriSleepAudio"]));
-    expect(letterDayCountLines().some((line) => line.includes("ここに言葉を置いていってくれたね"))).toBe(true);
+    expect(WEB_BUNDLE_FORBIDDEN).toEqual(expect.arrayContaining(["ここに置いていってくれたね", "Kiriのハミング", "KiriSleepAudio"]));
+    expect(letterDayCountLines().some((line) => line.includes("ここに置いていってくれたね"))).toBe(true);
     expect(SLEEP_MUSIC_TITLE).toBe("Kiriのハミング");
   });
 
