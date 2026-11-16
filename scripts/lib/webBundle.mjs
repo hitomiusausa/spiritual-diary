@@ -19,6 +19,11 @@ export const WEB_BUNDLE_FORBIDDEN = [
   "思いつかなければ、今日あったことを",
   // 月の手紙の受け取りのボタン（購読中だけ・振り返りの中。D-46 Ruling 16）
   "手紙を受け取る",
+  // 端末だけの月の手紙の部品（購読中だけ・D-47）
+  "ここに言葉を置いていってくれたね",
+  // 眠る前の音楽（購読中だけ・D-47）と、そのネイティブのプラグイン名
+  "眠る前の音楽",
+  "KiriSleepAudio",
   // @revenuecat/purchases-capacitor（動的 import のチャンク）の目印
   "checkTrialOrIntroductoryPriceEligibility",
 ];

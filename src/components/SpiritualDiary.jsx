@@ -10,6 +10,8 @@ import { buildBackup, buildRecoveryBackup, backupFileName, parseBackup, applyBac
 import KiriChatPanel from '@/components/KiriChatPanel';
 import PaywallSheet from '@/components/PaywallSheet';
 import LetterCard from '@/components/LetterCard';
+import SleepMusicCard from '@/components/SleepMusicCard';
+import { showSleepMusic } from '@/lib/sleepMusic';
 import { CHAT_HISTORY_STORAGE_KEY, loadChatHistory } from '@/lib/chatHistory';
 import { clearAllRecords, hasAnyRecords, keepsDraftAfterDeleteAll } from '@/lib/deleteAll';
 import { LETTERS_STORAGE_KEY, loadLetters } from '@/lib/letterStore';
@@ -1243,6 +1245,12 @@ export default function SpiritualDiary() {
                 ))}
               </ul>
             </div>
+            {/* 眠る前の音楽（D-47・設計書 60 C-1）。購読中だけ。 */}
+            {showSleepMusic({ entitled: view.subscribed, available: true, place: 'settings' }) && (
+              <div className="border-t border-white/10 pt-3 pb-3">
+                <SleepMusicCard framed={false} />
+              </div>
+            )}
             {/* 「購読中にできること」の下なので、最初の行にも区切りの線を引く */}
             {view.renewalDate && (
               <div className={rowClass}>
@@ -2612,6 +2620,11 @@ export default function SpiritualDiary() {
                     </div>
                   );
                 })()}
+
+                {/* 眠る前の音楽（D-47・設計書 60 C-1）。購読中だけ・日記を書き終えた後。寄り添いの結果画面には出さない（設定からは使える）。 */}
+                {CHAT_UI_BUILD && showSleepMusic({ entitled: talkEntitled, available: true, place: 'result', support: Boolean(result?.support) }) && (
+                  <SleepMusicCard />
+                )}
 
                 {/* 左: 書いた文を残したまま入力へ戻る／右: 入力欄を空にして入力へ戻る。どちらも保存した記録は消さない（UX P1-5） */}
                 <div className="flex gap-2">

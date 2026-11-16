@@ -1,0 +1,106 @@
+// 眠る前の音楽の再生（D-47・設計書 60 C-2）。iOS ではアプリの中のネイティブのプラグイン KiriSleepAudio が鳴らす
+// （AVAudioPlayer・ロック中も鳴る・フェードとタイマーもネイティブ側）。ここは JavaScript からの窓口だけ。
+// - iOS（ネイティブ）: @capacitor/core の registerPlugin で KiriSleepAudio を呼ぶ（動的 import。Web では読み込まない）
+// - 開発のモック購入（NEXT_PUBLIC_KIRI_IAP_MOCK=1）の Web: 音を出さない見せかけの再生（状態だけ）。画面の確認用
+// - それ以外: 使えない（available=false）
+// Web の本番ではこのモジュールは使われず、バンドルから消える（D-24）。モジュールの直下には関数と null だけを置く。
+import { isNativePlatform } from "./native";
+import { validSleepRequest } from "./sleepMusic";
+
+const stopped = () => ({ playing: false, track: null, minutes: null, endsAt: null });
+
+function normalizeStatus(raw) {
+  if (!raw || raw.playing !== true) return stopped();
+  const endsAt = Number(raw.endsAt);
+  const minutes = Number(raw.minutes);
+  return {
+    playing: true,
+    track: typeof raw.track === "string" ? raw.track : null,
+    minutes: Number.isFinite(minutes) ? minutes : null,
+    endsAt: Number.isFinite(endsAt) ? endsAt : null,
+  };
+}
+
+// 失敗の形をそろえる（Capacitor の reject は code を持つ）。
+function failure(error) {
+  const code = typeof error?.code === "string" ? error.code : typeof error?.message === "string" && error.message === "missing_audio" ? "missing_audio" : "unavailable";
+  return { ok: false, code };
+}
+
+function createNativeBackend(loadCore) {
+  let plugin = null;
+  const get = async () => {
+    if (!plugin) {
+      const { registerPlugin } = await loadCore();
+      plugin = registerPlugin("KiriSleepAudio");
+    }
+    return plugin;
+  };
+  return {
+    async play(request) { return normalizeStatus(await (await get()).play(request)); },
+    async stop() { await (await get()).stop(); return stopped(); },
+    async getStatus() { return normalizeStatus(await (await get()).getStatus()); },
+  };
+}
+
+// 音を出さない見せかけ（開発のモック購入だけ）。終わる時刻を過ぎたら止まったことにする。
+function createMockBackend(now) {
+  let status = stopped();
+  const current = () => {
+    if (status.playing && status.endsAt <= now()) status = stopped();
+    return status;
+  };
+  return {
+    async play({ track, minutes }) { status = { playing: true, track, minutes, endsAt: now() + minutes * 60_000 }; return status; },
+    async stop() { status = stopped(); return status; },
+    async getStatus() { return current(); },
+  };
+}
+
+// deps はテストで差し替える。
+export function createSleepAudio({
+  native = isNativePlatform(),
+  mock = process.env.NEXT_PUBLIC_KIRI_IAP_MOCK === "1",
+  loadCore = () => import("@capacitor/core"),
+  now = () => Date.now(),
+} = {}) {
+  const backend = native ? createNativeBackend(loadCore) : mock ? createMockBackend(now) : null;
+  // 結果画面と設定のカードが同時にあるとき、片方で流す・止めると、もう片方にも知らせる。
+  const listeners = new Set();
+  const notify = (status) => { for (const listener of listeners) listener(status); };
+  return {
+    available: Boolean(backend),
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    async play(request) {
+      if (!backend || !validSleepRequest(request)) return { ok: false, code: "unavailable" };
+      try {
+        const status = await backend.play(request);
+        notify(status);
+        return { ok: true, status };
+      } catch (error) { return failure(error); }
+    },
+    async stop() {
+      if (!backend) return { ok: true, status: stopped() };
+      try {
+        const status = await backend.stop();
+        notify(status);
+        return { ok: true, status };
+      } catch (error) { return failure(error); }
+    },
+    async getStatus() {
+      if (!backend) return stopped();
+      try { return await backend.getStatus(); } catch { return stopped(); }
+    },
+  };
+}
+
+let shared = null;
+
+// アプリの中で 1 つだけ（結果画面と設定のカードが同じ状態を読む）。
+export function getSleepAudio() {
+  shared ??= createSleepAudio();
+  return shared;
+}
