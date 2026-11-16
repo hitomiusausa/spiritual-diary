@@ -9,11 +9,11 @@ import { findMood } from "./moods";
 import { getElement, stablePicker } from "./todayHints";
 import { groupRecordsByDay, recordDayKey } from "./lookback";
 import { NICKNAME_MAX_CHARS } from "./inputContract";
-import { isSensitiveRecord, letterMonthKey, letterUsableDays } from "./kiriLetter";
+import { LETTER_VALLEY_NEWS, isSensitiveRecord, letterMonthKey, letterUsableDays } from "./kiriLetter";
 import {
   letterBridgeLines, letterChatDayLines, letterChatQuoteAfterLines, letterChatQuoteLines, letterClosingQuestions, letterDayCountLines, letterElementLines,
   letterHeavyMoodLines, letterMoodLines, letterNoQuoteLines, letterQuietClosings, letterQuoteAfterLines, letterQuoteLines,
-  letterSalutation, letterSeasonOpenings, letterSignature, softSounds,
+  letterSalutation, letterSeasonOpenings, letterSignature, letterValleyNews, softSounds,
 } from "./kiriLetterTemplates";
 
 // 本人の言葉をそのまま引ける長さ（コードポイント）。長い言葉は最初の文だけ。それでも長ければ引かない。
@@ -27,6 +27,8 @@ const ENDING_CHARS = 3;
 // 1 通に入れてよい、やわらかな擬態語の数（ふつうの月・つらい月。73 の 3-2）。
 const MAX_SOFT_SOUNDS = 3;
 const MAX_SOFT_SOUNDS_QUIET = 2;
+// 谷の便りを 2 文にする、記録の側（つなぎ〜引用）の最短の字数（コードポイント）。これより短い月は 1 文目だけ（73 の 4-2）。
+const VALLEY_NEWS_FULL_MIN_CHARS = 120;
 // 会話から引く発言の最短の長さ（コードポイント）。挨拶・あいづちのような短い発言は引かない（72-fable-reread B-1）。
 const CHAT_QUOTE_MIN_CHARS = 8;
 
@@ -46,7 +48,7 @@ function chatQuotable(words) {
 
 // 1 通の中で重ねたくない言葉（単調さの見張り）。本人の言葉の中は数えない。
 function watchedWords() {
-  return ["霧", "谷", "灯り", "そっと", "静か", "言葉", "届", "夜", "棚", "根もと", "手もと", "葉っぱ", "しまっ", "置い", "読ん", "待っ", "覚え", "話", "ページ", "残", "ゆっくり", "あったね"];
+  return ["ハリー", "テイル", "霧", "谷", "灯り", "そっと", "静か", "言葉", "届", "夜", "棚", "根もと", "手もと", "葉っぱ", "しまっ", "置い", "読ん", "待っ", "覚え", "話", "ページ", "残", "ゆっくり", "あったね"];
 }
 
 // 重い気分（moods.js の bonus がこれ以下）。手紙では数えず、その日の言葉は引かない（70-fable-ruling 1-3）。
@@ -192,12 +194,18 @@ function letterChooser(monthIndex, year, quiet = false) {
     return text;
   };
   return {
-    // 回して決める文（書き出し・谷の便り）。候補は替えない。前の文と同じ語尾なら「よ／ね」だけ外す（73 の 4-8 の 3）
-    note(text) {
-      const [head] = endingsOf(text);
-      const loose = withoutEndingParticle(text);
-      const sameEnding = endings.length > 0 && head === endings.at(-1);
-      return take(sameEnding && loose !== text ? loose : text, "", true);
+    // 回して決める文（書き出し・谷の便り）。候補は替えない。文ごとに、前の文と同じ語尾なら「よ／ね」を外すか「よ」を添える（73 の 4-8 の 3）。
+    // ending: false のときは語尾の並びを見ない・足さない（署名のあとの追伸用）
+    note(text, { ending = true } = {}) {
+      if (!ending) return take(text, "", false);
+      let previous = endings.at(-1);
+      const sentences = (text.match(/[^。？]+[。？]?/g) ?? []).map((sentence) => {
+        const choice = [sentence, withoutEndingParticle(sentence), withEndingParticle(sentence)]
+          .find((candidate) => endingsOf(candidate)[0] !== previous) ?? sentence;
+        previous = endingsOf(choice)[0];
+        return choice;
+      });
+      return take(sentences.join(""), "", true);
     },
     // その文が擬態語の決まりに合うか（書き出し・便りを選ぶとき用。数えるだけで、入れない）
     soundsFit: (text) => soundsFit(text),
@@ -247,7 +255,8 @@ function chatDaysOf(chat, monthKey) {
 
 // その月の手紙の本文。手紙に使える日（日記）が 3 日に満たなければ null（letterEligibility と同じ条件）。
 // chat: 端末に残る「Kiriと話す」の会話（無くてよい。無ければ日記だけで組み立てる）。
-export function composeLocalLetter(history, { year, month, nickname = "", chat = [] } = {}) {
+// valleyNews: 谷の便りの置き場所（既定は LETTER_VALLEY_NEWS。"before"＝書き出しのすぐあと／"ps"＝署名のあとの追伸／"off"＝入れない）。
+export function composeLocalLetter(history, { year, month, nickname = "", chat = [], valleyNews = LETTER_VALLEY_NEWS } = {}) {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return null;
   const usable = letterUsableDays(history, { year, month });
   if (!usable) return null;
@@ -281,34 +290,7 @@ export function composeLocalLetter(history, { year, month, nickname = "", chat =
     && usable.some(({ day, record }) => day.mood === mood.value && isHeavyDay(record));
   const diarySensitive = [...diaryByDay.values()].some((records) => records.some(isSensitiveRecord));
   const quiet = diarySensitive || chatInfo.sensitive.size > 0 || moodIsHeavy;
-  const chooser = letterChooser(monthIndex, year, quiet);
-
-  const paragraphs = [];
-  const name = Array.from(String(nickname ?? "").trim()).slice(0, NICKNAME_MAX_CHARS).join("");
-  if (name && !detectCrisis(name) && !unquotable(name)) paragraphs.push(fill(letterSalutation(), { nickname: name }));
-  // 書き出し: 同じ月の 3 種を「年＋月」で回す（となりの月で形が変わり、同じ月は 3 年重ならない。73 の 4-3）。
-  // つらい月は「明るい」擬態語の無い文だけで回す
-  const openings = letterSeasonOpenings(month).filter((line) => !quiet || !hasBrightSound(line));
-  paragraphs.push(chooser.note(rotate(openings, year + month)));
-  // 結びは先に選ぶ（月の順番＝裁定 1-4 の回り方を、ほかの部品の言葉で崩さないため）。置くのは最後。
-  const closing = quiet
-    ? chooser.choose("quiet", letterQuietClosings(), {}, { ending: false })
-    : chooser.choose("closing", letterClosingQuestions(), {}, { ending: false });
-
-  const facts = [
-    chooser.choose("bridge", letterBridgeLines()),
-    chooser.choose("dayCount", letterDayCountLines(), { dayCount, monthLabel: `${month}月` }),
-  ];
-  if (mood && mood.count >= MIN_REPEAT_DAYS) {
-    facts.push(moodIsHeavy
-      ? chooser.choose("heavyMood", letterHeavyMoodLines(), { mood: mood.value })
-      : chooser.choose("mood", letterMoodLines(), { mood: mood.value }));
-  }
   const element = mostCommon(usable.map(({ record }) => getElement(record?.result?.saju?.today?.day)));
-  // つらい月は暦の文を出さない（重い気分の文のすぐあとだと「水の巡りだから不安だった」と読めるため。73 の 4-7）
-  if (element && element.count >= MIN_REPEAT_DAYS && !quiet) facts.push(chooser.choose("element", letterElementLines(), { element: element.value }));
-  if (chatInfo.talked.length) facts.push(chooser.choose("chatDays", letterChatDayLines(), { chatDays: chatInfo.talked.length }));
-  paragraphs.push(facts.join(""));
 
   // 日記の言葉 1 つ（重い気分の日は引かない＝蒸し返さない。裁定 1-3 の 3 案 A）
   const diaryQuotes = [];
@@ -323,15 +305,65 @@ export function composeLocalLetter(history, { year, month, nickname = "", chat =
   // 会話の言葉 1 つ（日記の言葉と同じ日からは取らない）
   const chatChoices = chatQuotes.filter((quote) => quote.day !== diaryQuote?.day);
   const chatQuote = chatChoices.length ? pick(chatChoices) : null;
-  if (diaryQuote) {
-    paragraphs.push(chooser.choose("quote", letterQuoteLines(), diaryQuote) + chooser.choose("quoteAfter", letterQuoteAfterLines()));
-  }
-  if (chatQuote) {
-    paragraphs.push(chooser.choose("chatQuote", letterChatQuoteLines(), chatQuote) + chooser.choose("chatQuoteAfter", letterChatQuoteAfterLines()));
-  }
-  if (!diaryQuote && !chatQuote) paragraphs.push(chooser.choose("noQuote", letterNoQuoteLines()));
 
-  // 結び（先に選んだもの）: 1 年で 12 種を 1 回ずつ。年が変わると 1 つずれる（毎年 1 月が同じ結びにならない）
-  paragraphs.push(closing, letterSignature());
-  return paragraphs.join("\n\n");
+  const name = Array.from(String(nickname ?? "").trim()).slice(0, NICKNAME_MAX_CHARS).join("");
+  const salutation = name && !detectCrisis(name) && !unquotable(name) ? fill(letterSalutation(), { nickname: name }) : "";
+
+  // 1 通を組み立てる。newsLong: 谷の便りを 2 文にするか（false なら 1 文目だけ）。
+  // 便りの長さは記録の側の字数で決まるので、まず長い形で組み、記録の側が短ければ短い形で組み直す（どちらも記録と月だけで決まる）。
+  const build = (newsLong) => {
+    const chooser = letterChooser(monthIndex, year, quiet);
+    // 書き出し: 同じ月の 3 種を「年＋月」で回す（となりの月で形が変わり、同じ月は 3 年重ならない。73 の 4-3）。
+    // つらい月は「明るい」擬態語の無い文だけで回す
+    const openings = letterSeasonOpenings(month).filter((line) => !quiet || !hasBrightSound(line));
+    const opening = chooser.note(rotate(openings, year + month));
+    // 谷の便り（73 の 4-5・4-9）: 月の 3 話を「年＋月＋1」で回す。つらい月は calm の話だけ。書き出しと同じ擬態語になる話は次の話へ
+    let news = "";
+    if (valleyNews === "before" || valleyNews === "ps") {
+      const stories = letterValleyNews(month).filter((story) => !quiet || story.calm);
+      for (let k = 0; k < stories.length && !news; k += 1) {
+        const story = rotate(stories, year + month + 1 + k);
+        const text = newsLong ? story.first + story.second : story.first;
+        if (chooser.soundsFit(text)) news = text;
+      }
+      if (news) news = chooser.note(news, { ending: valleyNews === "before" });
+    }
+    // 結びは先に選ぶ（月の順番＝裁定 1-4 の回り方を、ほかの部品の言葉で崩さないため）。置くのは最後。
+    const closing = quiet
+      ? chooser.choose("quiet", letterQuietClosings(), {}, { ending: false })
+      : chooser.choose("closing", letterClosingQuestions(), {}, { ending: false });
+
+    const facts = [
+      chooser.choose("bridge", letterBridgeLines()),
+      chooser.choose("dayCount", letterDayCountLines(), { dayCount, monthLabel: `${month}月` }),
+    ];
+    if (mood && mood.count >= MIN_REPEAT_DAYS) {
+      facts.push(moodIsHeavy
+        ? chooser.choose("heavyMood", letterHeavyMoodLines(), { mood: mood.value })
+        : chooser.choose("mood", letterMoodLines(), { mood: mood.value }));
+    }
+    // つらい月は暦の文を出さない（重い気分の文のすぐあとだと「水の巡りだから不安だった」と読めるため。73 の 4-7）
+    if (element && element.count >= MIN_REPEAT_DAYS && !quiet) facts.push(chooser.choose("element", letterElementLines(), { element: element.value }));
+    if (chatInfo.talked.length) facts.push(chooser.choose("chatDays", letterChatDayLines(), { chatDays: chatInfo.talked.length }));
+
+    const record = [facts.join("")];
+    if (diaryQuote) record.push(chooser.choose("quote", letterQuoteLines(), diaryQuote) + chooser.choose("quoteAfter", letterQuoteAfterLines()));
+    if (chatQuote) record.push(chooser.choose("chatQuote", letterChatQuoteLines(), chatQuote) + chooser.choose("chatQuoteAfter", letterChatQuoteAfterLines()));
+    if (!diaryQuote && !chatQuote) record.push(chooser.choose("noQuote", letterNoQuoteLines()));
+
+    const paragraphs = [];
+    if (salutation) paragraphs.push(salutation);
+    paragraphs.push(opening);
+    if (news && valleyNews === "before") paragraphs.push(news);
+    // 結び（先に選んだもの）: 1 年で 12 種を 1 回ずつ。年が変わると 1 つずれる（毎年 1 月が同じ結びにならない）
+    paragraphs.push(...record, closing, letterSignature());
+    if (news && valleyNews === "ps") paragraphs.push(`追伸　${news}`);
+    return { letter: paragraphs.join("\n\n"), recordChars: charLength(record.join("")) };
+  };
+
+  // 短い形（便りは 1 文目だけ）: つらい月・引用が 1 つも無い月・記録の側が短い月（73 の 4-2）
+  const mayBeLong = !quiet && Boolean(diaryQuote || chatQuote);
+  const long = mayBeLong ? build(true) : null;
+  if (long && long.recordChars >= VALLEY_NEWS_FULL_MIN_CHARS) return long.letter;
+  return build(false).letter;
 }

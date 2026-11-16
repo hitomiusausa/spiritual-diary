@@ -33,9 +33,24 @@ function variants(line) {
   return [line, line.replace(/([たるくいだ])[よね]。/g, "$1。"), line.replace(/([たいだ])。/g, (whole, last, offset) => (line[offset - 1] === "」" ? whole : `${last}よ。`))];
 }
 
+// 事実の段落（つなぎの 1 文で始まる段落）の番号。谷の便りの段落が入ったので、番号ではなくつなぎの文で探す（73 の 7 章 9）
+function factsIndex(paragraphs) {
+  return paragraphs.findIndex((paragraph) => templates.letterBridgeLines().flatMap(variants).some((line) => paragraph.startsWith(line)));
+}
+// 谷の便りの文（2 文・1 文目だけ、それぞれ語尾の直しを含む）か
+function isValleyNews(paragraph, month) {
+  const sentences = paragraph.match(/[^。？]+[。？]/g) ?? [];
+  const stories = templates.letterValleyNews(month);
+  return stories.some(({ first, second }) => {
+    const parts = sentences.length === 2 ? [first, second] : [first];
+    return sentences.length === parts.length && parts.every((part, i) => variants(part).includes(sentences[i]));
+  });
+}
+
 function allTemplateLines() {
   const lines = [];
   for (let month = 1; month <= 12; month += 1) lines.push(...templates.letterSeasonOpenings(month));
+  for (let month = 1; month <= 12; month += 1) for (const { first, second } of templates.letterValleyNews(month)) lines.push(first, second);
   lines.push(
     ...templates.letterDayCountLines(), ...templates.letterMoodLines(), ...templates.letterElementLines(),
     ...templates.letterQuoteLines(), ...templates.letterQuoteAfterLines(), ...templates.letterClosingQuestions(), templates.letterSignature(),
@@ -65,13 +80,15 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
   it("谷の季節の書き出し → 記録の事実 → 本人の言葉 → 問い → 署名 の順", () => {
     const letter = composeLocalLetter(history, OCT);
     const paragraphs = letter.split("\n\n");
-    expect(templates.letterSeasonOpenings(10)).toContain(paragraphs[0]);
-    expect(paragraphs[1]).toContain("4日");
-    expect(paragraphs[1]).toContain("おだやか"); // 3 日選んだ気分
-    expect(paragraphs[1]).toMatch(/「水」の(気|巡)|「水」が|「水」だった/); // 壬子の日（暦の巡り。ふつうの月は出す）
-    expect(paragraphs[2]).toMatch(/「(海を見た|友だちと長く話した|金木犀の香り|雨の音を聞いていた)」/);
-    expect(templates.letterClosingQuestions()).toContain(paragraphs[3]);
-    expect(paragraphs[4]).toBe(templates.letterSignature());
+    expect(templates.letterSeasonOpenings(10).flatMap(variants)).toContain(paragraphs[0]);
+    expect(isValleyNews(paragraphs[1], 10)).toBe(true); // 谷の便り（73 の 4-1 案 A）
+    expect(factsIndex(paragraphs)).toBe(2);
+    expect(paragraphs[2]).toContain("4日");
+    expect(paragraphs[2]).toContain("おだやか"); // 3 日選んだ気分
+    expect(paragraphs[2]).toMatch(/「水」の(気|巡)|「水」が|「水」だった/); // 壬子の日（暦の巡り。ふつうの月は出す）
+    expect(paragraphs[3]).toMatch(/「(海を見た|友だちと長く話した|金木犀の香り|雨の音を聞いていた)」/);
+    expect(templates.letterClosingQuestions()).toContain(paragraphs[4]);
+    expect(paragraphs[5]).toBe(templates.letterSignature());
     expect(letter.length).toBeLessThanOrEqual(LETTER_MAX_CHARS);
   });
 
@@ -80,17 +97,17 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
       expect(line).not.toContain("{count}");
       expect(line).not.toMatch(/\d/);
     }
-    const letter = composeLocalLetter(history, OCT);
-    expect(letter.split("\n\n")[1].match(/\d+日/g)).toEqual(["4日"]);
+    const paragraphs = composeLocalLetter(history, OCT).split("\n\n");
+    expect(paragraphs[factsIndex(paragraphs)].match(/\d+日/g)).toEqual(["4日"]);
   });
 
   it("記録に無いもの（色・方角・数字）は言わない。2 日に満たない気分と巡りは言わない", () => {
     const sparse = [record(3, { emoji: "😆", dayPillar: "甲子" }), record(4, { emoji: "😢", dayPillar: "丙子" }), record(5, { emoji: "😌", dayPillar: "庚子" })];
-    const letter = composeLocalLetter(sparse, OCT);
-    // 書き出しの景色（「色づいて」）と結びの問い（「どんな色」）は記録の事実ではないので、事実と言葉の段落だけを見る
-    expect(letter.split("\n\n").slice(1, -2).join("")).not.toMatch(/色|方角|ラッキー/);
+    const paragraphs = composeLocalLetter(sparse, OCT).split("\n\n");
+    // 書き出し・谷の便りの景色（「色づいて」「色づきの茂み」）と結びの問い（「どんな色」）は記録の事実ではないので、事実と言葉の段落だけを見る
+    expect(paragraphs.slice(factsIndex(paragraphs), -2).join("")).not.toMatch(/色|方角|ラッキー/);
     // 気分と暦の文はかならず「」で名前を出すので、事実の段落に「」が無い＝言っていない
-    expect(letter.split("\n\n")[1]).not.toMatch(/「/);
+    expect(paragraphs[factsIndex(paragraphs)]).not.toMatch(/「/);
   });
 
   it("寄り添いの日と危機の言葉の日は、その日まるごと引かない（数にだけ入れる）", () => {
@@ -149,9 +166,10 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
       const at2 = (day) => new Date(2026, month - 1, day, 21).toISOString();
       const letter = composeLocalLetter(sad.map((r) => ({ ...r, createdAt: at2(Number(r.id.slice(1).split("-")[0])) })), { year: 2026, month });
       const paragraphs = letter.split("\n\n");
-      expect(paragraphs[1]).not.toMatch(/いちばん多く|がいちばん多く並んで|いくつもあった/);
-      expect(templates.letterHeavyMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => paragraphs[1].includes(line))).toBe(true);
-      expect(templates.letterMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => paragraphs[1].includes(line))).toBe(false);
+      const facts = paragraphs[factsIndex(paragraphs)];
+      expect(facts).not.toMatch(/いちばん多く|がいちばん多く並んで|いくつもあった/);
+      expect(templates.letterHeavyMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => facts.includes(line))).toBe(true);
+      expect(templates.letterMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => facts.includes(line))).toBe(false);
       for (const words of ["祖母の命日だった", "仕事でミスをして怒られた", "検査の結果を待っている"]) expect(letter).not.toContain(words);
       // つらい月は暦の文を出さない（73 の 4-7）。擬態語は 2 つまで・静かな語だけ（73 の 3-2）
       expect(letter).not.toMatch(/暦/);
@@ -193,15 +211,17 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
     for (const events of [["", "", ""], [long, long, long]]) {
       const letter = composeLocalLetter(events.map((event, i) => record(i + 1, { event })), OCT);
       const paragraphs = letter.split("\n\n");
-      expect(paragraphs).toHaveLength(5);
+      expect(paragraphs).toHaveLength(6);
       expect(letter).not.toContain("と書いていたね");
-      expect(templates.letterNoQuoteLines().flatMap(variants)).toContain(paragraphs[2]);
+      expect(templates.letterNoQuoteLines().flatMap(variants)).toContain(paragraphs[factsIndex(paragraphs) + 1]);
+      // 引用の無い月は、谷の便りが 1 文だけ（73 の 4-2）
+      expect(paragraphs[1].match(/。/g)).toHaveLength(1);
     }
   });
 
   it("事実の段落はつなぎの 1 文から始まる（裁定 1-5）", () => {
     const paragraphs = composeLocalLetter(history, OCT).split("\n\n");
-    expect(templates.letterBridgeLines().flatMap(variants).some((line) => paragraphs[1].startsWith(line))).toBe(true);
+    expect(factsIndex(paragraphs)).toBe(2);
   });
 
   it("ニックネームがあれば宛名「◯◯へ」から始まる。無ければいままでの並び。危機の言葉・占いの言葉なら入れない（裁定 1-6）", () => {
@@ -360,6 +380,131 @@ describe("手紙が単調にならない（部品ごとの回し方・1 通の�
   it("部品の数: 書き出しは月ごとに 3、ほかは 12 ずつ（1 年で 1 回ずつ回すため）", () => {
     for (const list of Object.values(parts())) expect(list).toHaveLength(12);
     for (const list of Object.values(parts())) expect(new Set(list).size).toBe(12);
+  });
+});
+
+describe("谷の便り（73 の 4 章・便 3）", () => {
+  const sad = (year, month) => [
+    { day: 3, emoji: "😢", event: "祖母の命日だった" }, { day: 9, emoji: "😢", event: "仕事でミスをして怒られた" },
+    { day: 15, emoji: "😰", event: "検査の結果を待っている" }, { day: 18, emoji: "😌", event: "湯船でぼんやりした" },
+  ].map(({ day, emoji, event }) => ({ ...record(day, { emoji, event }), createdAt: new Date(year, month - 1, day, 21).toISOString() }));
+  const demo = (year, month, options = {}) => {
+    const backup = buildReviewDemoBackup({ year, month });
+    return composeLocalLetter(backup.history, { year, month, nickname: "みほん", chat: backup.chat, ...options });
+  };
+
+  it("置き場所: before＝書き出しのすぐあと／ps＝署名のあとに「追伸　」／off＝便りなし", () => {
+    const before = demo(2026, 10).split("\n\n");
+    expect(before[0]).toBe("みほんへ");
+    expect(isValleyNews(before[2], 10)).toBe(true);
+    expect(factsIndex(before)).toBe(3);
+    const ps = demo(2026, 10, { valleyNews: "ps" }).split("\n\n");
+    expect(ps.at(-2)).toBe(templates.letterSignature());
+    expect(ps.at(-1).startsWith("追伸　")).toBe(true);
+    expect(isValleyNews(ps.at(-1).replace("追伸　", ""), 10)).toBe(true);
+    expect(factsIndex(ps)).toBe(2);
+    const off = demo(2026, 10, { valleyNews: "off" }).split("\n\n");
+    expect(factsIndex(off)).toBe(2);
+    expect(off.at(-1)).toBe(templates.letterSignature());
+    for (let month = 1; month <= 12; month += 1) {
+      expect(off.some((paragraph) => isValleyNews(paragraph, month))).toBe(false);
+    }
+  });
+
+  it("月ごとに 3 話（ハリー・テイル・そのほか）・first だけで文として閉じる・どの月にも calm が 1 つ以上", () => {
+    for (let month = 1; month <= 12; month += 1) {
+      const stories = templates.letterValleyNews(month);
+      expect(stories).toHaveLength(3);
+      expect(stories[0].first + stories[0].second).toContain("ハリー");
+      expect(stories[1].first + stories[1].second).toContain("テイル");
+      for (const { first, second, calm } of stories) {
+        expect(first).toMatch(/。$/);
+        expect(second).toMatch(/。$/);
+        expect(first.match(/。/g)).toHaveLength(1);
+        expect(typeof calm).toBe("boolean");
+      }
+      expect(stories.some((story) => story.calm)).toBe(true);
+    }
+  });
+
+  it("同じ月の便りは続く 3 年で重ならない・同じ年のとなりの月で主役が替わる", () => {
+    const newsOf = (year, month) => composeLocalLetter(monthHistory(year, month), { year, month }).split("\n\n")[1];
+    for (let month = 1; month <= 12; month += 1) {
+      const firsts = [2026, 2027, 2028].map((year) => newsOf(year, month).match(/[^。]+。/)[0]);
+      expect(new Set(firsts).size).toBe(3);
+    }
+    for (const year of [2026, 2027]) {
+      const roles = Array.from({ length: 12 }, (_, i) => {
+        const first = newsOf(year, i + 1).match(/[^。]+。/)[0];
+        return templates.letterValleyNews(i + 1).findIndex((story) => variants(story.first).includes(first));
+      });
+      expect(roles.every((role) => role >= 0)).toBe(true);
+      roles.forEach((role, i) => { if (i >= 1) expect(role).not.toBe(roles[i - 1]); });
+    }
+  });
+
+  it("つらい月は 1 文だけ・calm の話だけ。谷の目覚めの伸びはつらい 3 月に出ない", () => {
+    for (const year of [2026, 2027, 2028]) {
+      for (let month = 1; month <= 12; month += 1) {
+        const paragraphs = composeLocalLetter(sad(year, month), { year, month }).split("\n\n");
+        expect(templates.letterQuietClosings()).toContain(paragraphs.at(-2));
+        expect(paragraphs[1].match(/。/g)).toHaveLength(1);
+        const story = templates.letterValleyNews(month).find(({ first }) => variants(first).includes(paragraphs[1]));
+        expect(story?.calm).toBe(true);
+        expect(paragraphs.join("")).not.toContain("伸び");
+      }
+    }
+  });
+
+  it("引用の無い月・記録の短い月は 1 文だけ。引用がある見本の月は 2 文", () => {
+    const july = [2, 14, 28].map((day) => ({ ...record(day, { event: "あ".repeat(41) }), createdAt: new Date(2026, 6, day, 21).toISOString() }));
+    expect(composeLocalLetter(july, { year: 2026, month: 7 }).split("\n\n")[1].match(/。/g)).toHaveLength(1);
+    // 記録の側が 120 字に満たない月（引用はあるが、気分も暦も言わない短い月）
+    const short = [3, 4, 5].map((day, i) => ({ ...record(day, { emoji: ["😆", "🤔", "😴"][i], event: "海", dayPillar: ["甲子", "丙寅", "庚午"][i] }), createdAt: new Date(2026, 5, day, 21).toISOString() }));
+    const shortLetter = composeLocalLetter(short, { year: 2026, month: 6 }).split("\n\n");
+    const recordChars = Array.from(shortLetter.slice(factsIndex(shortLetter), -2).join("")).length;
+    expect(recordChars).toBeLessThan(120);
+    expect(shortLetter[1].match(/。/g)).toHaveLength(1);
+    for (let month = 1; month <= 12; month += 1) expect(demo(2026, month).split("\n\n")[2].match(/。/g)).toHaveLength(2);
+  });
+
+  it("谷の文（書き出し＋便り）は本文の 1/3 まで（見本の 12 か月・いちばん少ない月）", () => {
+    const share = (letter, { salutation = false } = {}) => {
+      const paragraphs = letter.split("\n\n").slice(salutation ? 1 : 0, -1);
+      const valley = Array.from(paragraphs.slice(0, 2).join("")).length;
+      return valley / Array.from(paragraphs.join("")).length;
+    };
+    for (const year of [2026, 2027]) for (let month = 1; month <= 12; month += 1) expect(share(demo(year, month), { salutation: true })).toBeLessThanOrEqual(1 / 3);
+    const july = [2, 14, 28].map((day, i) => ({ ...record(day, { emoji: ["😆", "🤔", "😴"][i], event: "久しぶりに実家に帰って、母と台所でとうもろこしをゆでながら、昔の話をたくさんした一日だった", dayPillar: ["甲子", "丙寅", "庚午"][i] }), createdAt: new Date(2026, 6, day, 21).toISOString() }));
+    expect(share(composeLocalLetter(july, { year: 2026, month: 7 }))).toBeLessThanOrEqual(1 / 3);
+  });
+
+  it("地鳴り・地震・雷・怖い擬音を書かない（73 の 1-4b・3-2・9 章）。谷の伸びは 3 月の 1 話だけで calm でない", () => {
+    for (const line of allTemplateLines()) expect(line).not.toMatch(/地鳴り|地震|雷|ごろごろ|ずずん|ぐらぐら|ばりばり|ざあざあ/);
+    for (let month = 1; month <= 12; month += 1) {
+      const stretch = templates.letterValleyNews(month).filter(({ first, second }) => (first + second).includes("伸び"));
+      expect(stretch).toHaveLength(month === 3 ? 1 : 0);
+      for (const story of stretch) { expect(story.calm).toBe(false); expect(story.first).toContain("言われている"); }
+      for (const line of templates.letterSeasonOpenings(month)) expect(line).not.toContain("伸び");
+    }
+  });
+
+  it("紫の実は calm・幸運や願いの話にしない・Kiri は実を摘まない・食べない・拾わない（食べるのはハリーだけ）", () => {
+    const purple = templates.letterValleyNews(10).find(({ first }) => first.includes("紫"));
+    expect(purple.calm).toBe(true);
+    for (const line of allTemplateLines()) expect(line).not.toMatch(/幸運|いいことがある|願い|お守り/);
+    const eating = allTemplateLines().filter((line) => /摘|食べ|拾/.test(line));
+    expect(eating).toEqual(["ハリーは落ちた実をよく食べて、少しまるくなってきたんだ。"]);
+  });
+
+  it("ハリーは 12・1・2 月は眠っている（起きて動く文が無い）。4〜10 月に「眠りについた」が無い", () => {
+    for (const month of [12, 1, 2]) {
+      const lines = [...templates.letterSeasonOpenings(month), ...templates.letterValleyNews(month).flatMap(({ first, second }) => [first, second])];
+      for (const line of lines.filter((text) => text.includes("ハリー"))) expect(line).toMatch(/眠|ふとん|目を覚まさ|寝息/);
+    }
+    for (let month = 4; month <= 10; month += 1) {
+      for (const { first, second } of templates.letterValleyNews(month)) expect(first + second).not.toContain("眠りについた");
+    }
   });
 });
 

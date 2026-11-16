@@ -23,6 +23,10 @@ export function letterFeatureOn(feature = LETTER_FEATURE) {
 // AI 版に戻す手順は docs/plans/2026-11-16/premium/60-design-letter-music.md の B-6。
 export const LETTER_MODE = "local";
 
+// 谷の便り（73 の 4-1）の置き場所。"before"＝書き出しのすぐあと（記録の前・ひとみうさの決定 2026-11-17）／
+// "ps"＝署名のあとに「追伸」／"off"＝入れない。
+export const LETTER_VALLEY_NEWS = "before";
+
 export function letterUsesAi(mode = LETTER_MODE) {
   return mode === "ai";
 }
