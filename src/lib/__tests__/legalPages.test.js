@@ -206,8 +206,12 @@ describe("月の手紙の法務", () => {
     const t = TEXT.privacy;
     expect(t).toContain("月の手紙");
     expect(t).toContain("利用者の端末の中だけで組み立てます");
-    expect(t).toMatch(/手紙のために、記録をAnthropic社や運営者のサーバーへ送信することはありません/);
-    expect(t).toMatch(/寄り添いの案内が出た日の記録[^。]*引用しません/);
+    expect(t).toMatch(/手紙のために、記録や会話の履歴をAnthropic社や運営者のサーバーへ送信することはありません/);
+    expect(t).toMatch(/寄り添いの案内が出た日[^。]*の記録と会話は、手紙の中で引用しません/);
+    // 会話の履歴も端末の中で使う（送らない）・Kiri の返事は使わない・送った日時を残す（D-47 追補）
+    expect(t).toContain("端末に残る「Kiriと話す」の会話の履歴");
+    expect(t).toContain("Kiriの返事は使いません");
+    expect(t).toContain("送った日時も含みます");
     // AI 版の文（その都度の確認・抜き書きの送信・サーバーの回数）は残さない
     expect(t).not.toContain("その都度");
     expect(t).not.toContain("抜き書き");
@@ -265,7 +269,8 @@ describe("約束と法務の読み合わせ（S-P2-1〜4・R-P2-6）", () => {
     for (const name of ["terms", "support"]) {
       expect(TEXT[name]).toContain("この端末の中で組み立てます");
       expect(TEXT[name]).toMatch(/AIやサーバーへ[^。]*送りません/);
-      expect(TEXT[name]).toMatch(/つらい気持ちを表す言葉のある日の記録は、手紙の中で引用しません/);
+      expect(TEXT[name]).toMatch(/つらい気持ちを表す言葉のある日[^。]*の記録と会話は、手紙の中で引用しません/);
+      expect(TEXT[name]).toMatch(/「Kiriと話す」の会話（話した日数と、[^）]*自身の発言。Kiriの返事は引用しません）/);
       // AI 版の文（混む日・数えない・試みの回数・確認画面）は残さない
       expect(TEXT[name]).not.toContain("多くの手紙が重なった日");
       expect(TEXT[name]).not.toContain("ひと月の回数に数えません");
@@ -273,6 +278,8 @@ describe("約束と法務の読み合わせ（S-P2-1〜4・R-P2-6）", () => {
       expect(TEXT[name]).not.toContain("手紙のための記録の抜き書き");
     }
     expect(TEXT.terms).toContain("端末の地域の暦のひと月に3通まで");
+    // 書き出しの問いは約束に並べず、規約と特商法の役務の内容に 1 文だけ（70-fable-ruling 裁定 3）
+    for (const name of ["terms", "legal"]) expect(TEXT[name]).toContain("Kiriからの書き出しの問い（1日に1つ・あらかじめ用意した文で、AIは使いません）を表示します");
   });
 
   it("1 日の上限は日本時間で数えると、規約とサポートに書いてある", () => {
