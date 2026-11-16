@@ -4,12 +4,13 @@
 // （色・方角・数字のヒントは履歴に保存されていないので使わない。設計書 60 B-2）
 // 同じ月・同じ記録なら同じ文（シードつきの選び方＝todayHints.js の stablePicker）。
 import { detectCrisis } from "./kiriSafety";
+import { findMood } from "./moods";
 import { getElement, stablePicker } from "./todayHints";
 import { groupRecordsByDay } from "./lookback";
 import { letterMonthKey, letterUsableDays } from "./kiriLetter";
 import {
-  letterClosingQuestions, letterDayCountLines, letterElementLines, letterMoodLines, letterQuoteAfterLines,
-  letterQuoteLines, letterSeasonOpenings, letterSignature,
+  letterClosingQuestions, letterDayCountLines, letterElementLines, letterHeavyMoodLines, letterMoodLines, letterQuietClosings,
+  letterQuoteAfterLines, letterQuoteLines, letterSeasonOpenings, letterSignature,
 } from "./kiriLetterTemplates";
 
 // 本人の言葉をそのまま引ける長さ（コードポイント）。長い言葉は最初の文だけ。それでも長ければ引かない。
@@ -20,6 +21,15 @@ const MIN_REPEAT_DAYS = 2;
 // 正規表現はモジュールの直下に置かない（Web のバンドルに残らないように。kiriTalk.js と同じ約束）。
 function unquotable(text) {
   return /占い|運勢|吉凶|金運|恋愛運|仕事運|健康運|全体運/.test(text);
+}
+
+// 重い気分（moods.js の bonus がこれ以下）。手紙では数えず、その日の言葉は引かない（70-fable-ruling 1-3）。
+function heavyMoodBonus() {
+  return -0.1;
+}
+function isHeavyDay(record) {
+  const bonus = findMood(record?.entry?.emoji)?.bonus;
+  return typeof bonus === "number" && bonus <= heavyMoodBonus();
 }
 
 function fill(template, values) {
@@ -84,12 +94,18 @@ export function composeLocalLetter(history, { year, month } = {}) {
   const dayCount = [...groupRecordsByDay(history).keys()].filter((key) => key.startsWith(prefix)).length;
   const facts = [fill(pick(letterDayCountLines()), { dayCount, monthLabel: `${month}月` })];
   const mood = mostCommon(usable.map(({ day }) => day.mood));
-  if (mood && mood.count >= MIN_REPEAT_DAYS) facts.push(fill(pick(letterMoodLines()), { mood: mood.value }));
+  // いちばん多い気分が重いか（気分の名前→その日の記録の絵文字で引く）
+  const moodIsHeavy = Boolean(mood) && usable.some(({ day, record }) => day.mood === mood.value && isHeavyDay(record));
+  if (mood && mood.count >= MIN_REPEAT_DAYS) {
+    facts.push(fill(pick(moodIsHeavy ? letterHeavyMoodLines() : letterMoodLines()), { mood: mood.value }));
+  }
   const element = mostCommon(usable.map(({ record }) => getElement(record?.result?.saju?.today?.day)));
   if (element && element.count >= MIN_REPEAT_DAYS) facts.push(fill(pick(letterElementLines()), { element: element.value }));
 
   const quotes = [];
+  // 重い気分の日の言葉は引かない（蒸し返さない。裁定 1-3 の 3 案 A）
   for (const { day, record } of usable) {
+    if (isHeavyDay(record)) continue;
     for (const raw of [record?.entry?.event, record?.entry?.intuition]) {
       const words = quotableWords(raw);
       if (words) { quotes.push({ date: formatDay(day.day), words }); break; }
@@ -102,6 +118,8 @@ export function composeLocalLetter(history, { year, month } = {}) {
     paragraphs.push(`${fill(pick(letterQuoteLines()), quote)}${pick(letterQuoteAfterLines())}`);
   }
   // 結び: 1 年で 12 種を 1 回ずつ。年が変わると 1 つずれる（毎年 1 月が同じ結びにならない）
-  paragraphs.push(rotate(letterClosingQuestions(), year * 13 + month), letterSignature());
+  // 寄り添い・危機の日があった月（手紙に使えなかった日がある）か、いちばん多い気分が重い月は、問わずに静かに結ぶ（裁定 1-3 の 4）
+  const quiet = dayCount > usable.length || (moodIsHeavy && mood.count >= MIN_REPEAT_DAYS);
+  paragraphs.push(rotate(quiet ? letterQuietClosings() : letterClosingQuestions(), year * 13 + month), letterSignature());
   return paragraphs.join("\n\n");
 }

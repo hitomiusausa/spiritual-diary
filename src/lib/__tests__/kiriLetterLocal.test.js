@@ -32,6 +32,7 @@ function allTemplateLines() {
   lines.push(
     ...templates.letterDayCountLines(), ...templates.letterMoodLines(), ...templates.letterElementLines(),
     ...templates.letterQuoteLines(), ...templates.letterQuoteAfterLines(), ...templates.letterClosingQuestions(), templates.letterSignature(),
+    ...templates.letterHeavyMoodLines(), ...templates.letterQuietClosings(),
   );
   return lines;
 }
@@ -112,6 +113,32 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
     }
   });
 
+  it("重い気分が最多の月は数えない・重い日の言葉は引かない・問わずに静かに結ぶ（裁定 1-3）", () => {
+    const sad = [
+      record(3, { emoji: "😢", event: "祖母の命日だった" }),
+      record(9, { emoji: "😢", event: "仕事でミスをして怒られた" }),
+      record(15, { emoji: "😰", event: "検査の結果を待っている" }),
+      record(18, { emoji: "😌", event: "湯船でぼんやりした" }),
+    ];
+    for (const month of [1, 4, 10]) {
+      const at2 = (day) => new Date(2026, month - 1, day, 21).toISOString();
+      const letter = composeLocalLetter(sad.map((r) => ({ ...r, createdAt: at2(Number(r.id.slice(1).split("-")[0])) })), { year: 2026, month });
+      const paragraphs = letter.split("\n\n");
+      expect(paragraphs[1]).not.toMatch(/いちばん多く|がいちばん多く並んで|いくつもあった/);
+      expect(templates.letterHeavyMoodLines().some((line) => paragraphs[1].includes(line.replace("{mood}", "悲しい")))).toBe(true);
+      for (const words of ["祖母の命日だった", "仕事でミスをして怒られた", "検査の結果を待っている"]) expect(letter).not.toContain(words);
+      expect(letter).toContain("湯船でぼんやりした");
+      expect(templates.letterQuietClosings()).toContain(paragraphs.at(-2));
+    }
+  });
+
+  it("寄り添いの日があった月は、問わずに静かに結ぶ（裁定 1-3 の 4）", () => {
+    const withSupport = [record(1, { event: "海を見た" }), record(2, { event: "空を見た" }), record(3, { event: "森を歩いた" }), record(4, { event: "x", support: true })];
+    const paragraphs = composeLocalLetter(withSupport, OCT).split("\n\n");
+    expect(templates.letterQuietClosings()).toContain(paragraphs.at(-2));
+    expect(templates.letterClosingQuestions()).toContain(composeLocalLetter(withSupport.slice(0, 3), OCT).split("\n\n").at(-2));
+  });
+
   it("手紙に使える日が 3 日に満たない月は作らない", () => {
     expect(composeLocalLetter(history.slice(0, 2), OCT)).toBeNull();
     expect(composeLocalLetter([record(1, { support: true }), record(2, { support: true }), record(3)], OCT)).toBeNull();
@@ -155,6 +182,13 @@ describe("手紙の部品（kiriLetterTemplates.js）の規律", () => {
 
   it("結びは問いかけ（？かな で終わる）", () => {
     for (const line of templates.letterClosingQuestions()) expect(line).toMatch(/(？|かな。)$/);
+  });
+
+  it("静かな結びは問わない・誘わない（？で終わらない）。重い気分の文は数を言わない", () => {
+    for (const line of templates.letterQuietClosings()) expect(line).not.toMatch(/[？?]|かな。$/);
+    for (const line of templates.letterHeavyMoodLines()) { expect(line).not.toMatch(/\d|\{count\}/); expect(line).toContain("{mood}"); }
+    expect(templates.letterHeavyMoodLines().length).toBeGreaterThanOrEqual(3);
+    expect(templates.letterQuietClosings().length).toBeGreaterThanOrEqual(3);
   });
 
   it("各月の書き出しは、その月の名前か季節を含む（取り違え防止）", () => {
