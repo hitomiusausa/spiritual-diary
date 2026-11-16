@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { composeLocalLetter, quotableWords } from "@/lib/kiriLetterLocal";
+import { composeLocalLetter, quotableWords, softSoundsBySentence } from "@/lib/kiriLetterLocal";
 import * as templates from "@/lib/kiriLetterTemplates";
 import { LETTER_MAX_CHARS } from "@/lib/inputContract";
 import { buildReviewDemoBackup } from "../../../scripts/lib/reviewDemo.mjs";
@@ -27,9 +27,10 @@ function monthHistory(year, month) {
   }));
 }
 
-// 語尾が 3 文続くときは「よ／ね」を外した形になることがある（kiriLetterLocal の withoutEndingParticle と同じ）
+// となりの文と同じ語尾になるときは「よ／ね」を外した形か、「よ」を添えた形になることがある
+// （kiriLetterLocal の withoutEndingParticle・withEndingParticle と同じ）
 function variants(line) {
-  return [line, line.replace(/([たるくいだ])[よね]。/g, "$1。")];
+  return [line, line.replace(/([たるくいだ])[よね]。/g, "$1。"), line.replace(/([たいだ])。/g, (whole, last, offset) => (line[offset - 1] === "」" ? whole : `${last}よ。`))];
 }
 
 function allTemplateLines() {
@@ -67,7 +68,7 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
     expect(templates.letterSeasonOpenings(10)).toContain(paragraphs[0]);
     expect(paragraphs[1]).toContain("4日");
     expect(paragraphs[1]).toContain("おだやか"); // 3 日選んだ気分
-    expect(paragraphs[1]).toContain("水"); // 壬子の日（暦の巡り）
+    expect(paragraphs[1]).toMatch(/「水」の(気|巡)|「水」が|「水」だった/); // 壬子の日（暦の巡り。ふつうの月は出す）
     expect(paragraphs[2]).toMatch(/「(海を見た|友だちと長く話した|金木犀の香り|雨の音を聞いていた)」/);
     expect(templates.letterClosingQuestions()).toContain(paragraphs[3]);
     expect(paragraphs[4]).toBe(templates.letterSignature());
@@ -109,6 +110,18 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
     }
   });
 
+  it("書き出しは「年＋月」で回す: 同じ年のとなりの月で、書き出しの番が違う（73 の 4-3）", () => {
+    for (const year of [2026, 2027]) {
+      const turns = Array.from({ length: 12 }, (_, i) => {
+        const month = i + 1;
+        const first = composeLocalLetter(monthHistory(year, month), { year, month }).split("\n\n")[0];
+        return templates.letterSeasonOpenings(month).findIndex((line) => variants(line).includes(first));
+      });
+      expect(turns.every((turn) => turn >= 0)).toBe(true);
+      turns.forEach((turn, i) => { if (i >= 1) expect(turn).not.toBe(turns[i - 1]); });
+    }
+  });
+
   it("結びは同じ年の 12 か月で 1 つも重ならず、となりの月とも重ならない・年が変わると 1 月の結びがずれる・同じ月の書き出しは続く 3 年で重ならない（裁定 1-4）", () => {
     const closingOf = (year, month) => composeLocalLetter(monthHistory(year, month), { year, month }).split("\n\n").at(-2);
     for (const year of [2026, 2027, 2028]) {
@@ -140,6 +153,11 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
       expect(templates.letterHeavyMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => paragraphs[1].includes(line))).toBe(true);
       expect(templates.letterMoodLines().flatMap((line) => variants(line.replace("{mood}", "悲しい"))).some((line) => paragraphs[1].includes(line))).toBe(false);
       for (const words of ["祖母の命日だった", "仕事でミスをして怒られた", "検査の結果を待っている"]) expect(letter).not.toContain(words);
+      // つらい月は暦の文を出さない（73 の 4-7）。擬態語は 2 つまで・静かな語だけ（73 の 3-2）
+      expect(letter).not.toMatch(/暦/);
+      const sounds = softSoundsBySentence(letter.replace(/「[^」]*」/g, "「」")).flat();
+      expect(sounds.length).toBeLessThanOrEqual(2);
+      expect(sounds.filter((name) => templates.softSounds().bright.includes(name))).toEqual([]);
       expect(letter).toContain("湯船でぼんやりした");
       expect(templates.letterQuietClosings()).toContain(paragraphs.at(-2));
     }
@@ -316,7 +334,7 @@ describe("手紙が単調にならない（部品ごとの回し方・1 通の�
     }
   });
 
-  it("1 通の中で、同じ言葉が 3 回以上出ない・「あったね」は 1 回まで・同じ語尾が 3 文続かない（本人の言葉は数えない）", () => {
+  it("1 通の中で、同じ言葉が 3 回以上出ない・「あったね」は 1 回まで・となりの文と同じ語尾にならない（本人の言葉は数えない。73 の 4-8）", () => {
     const words = ["霧", "谷", "灯り", "そっと", "静か", "言葉", "届", "夜", "棚", "根もと", "手もと", "葉っぱ", "しまっ", "置い", "読ん", "待っ", "覚え", "ページ", "ゆっくり"];
     const sets = [demoLetters(2026), demoLetters(2027, { chat: false }), demoLetters(2028, { nickname: "" })];
     for (const letter of sets.flat()) {
@@ -324,7 +342,18 @@ describe("手紙が単調にならない（部品ごとの回し方・1 通の�
       for (const word of words) expect({ word, count: body.split(word).length - 1 }).toEqual({ word, count: Math.min(body.split(word).length - 1, 2) });
       expect(body.split("あったね").length - 1).toBeLessThanOrEqual(1);
       const endings = sentencesOf(letter).map((sentence) => sentence.replace(/」。$/, "」").slice(-3));
-      endings.forEach((ending, i) => { if (i >= 2) expect(ending === endings[i - 1] && ending === endings[i - 2]).toBe(false); });
+      endings.forEach((ending, i) => { if (i >= 1) expect({ i, ending, same: ending === endings[i - 1] }).toEqual({ i, ending, same: false }); });
+    }
+  });
+
+  it("やわらかな擬態語は 1 通に 3 つまで・1 文に 1 つ・同じ仲間は 1 回（73 の 3-2）", () => {
+    const sets = [demoLetters(2026), demoLetters(2027, { chat: false }), demoLetters(2028, { nickname: "" })];
+    for (const letter of sets.flat()) {
+      const found = softSoundsBySentence(letter.replace(/「[^」]*」/g, "「」"));
+      expect(found.every((names) => names.length <= 1)).toBe(true);
+      const flat = found.flat();
+      expect(flat.length).toBeLessThanOrEqual(3);
+      expect(new Set(flat).size).toBe(flat.length);
     }
   });
 
@@ -356,6 +385,21 @@ describe("手紙の部品（kiriLetterTemplates.js）の規律", () => {
 
   it("行事・宗教の語を使わない（谷に行事・宗教は無い。73 の 5 章）", () => {
     for (const line of allTemplateLines()) expect(line).not.toMatch(festivalWords());
+  });
+
+  it("2 字のくり返し（ふわふわ など）は、擬態語として登録してあるか、擬態語でない語の一覧にある（登録漏れを防ぐ。73 の 3 章）", () => {
+    const { calm, bright } = templates.softSounds();
+    const notSounds = ["ときどき", "だんだん", "それぞれ", "そろそろ", "いろいろ", "んだんだ", "ますます", "まだまだ"];
+    for (const line of allTemplateLines()) {
+      for (const [word] of line.matchAll(/([ぁ-ん]{2})\1/g)) expect([...calm, ...bright, ...notSounds]).toContain(word);
+    }
+  });
+
+  it("擬態語の語彙: 静かと明るいが重ならない・大きな音や怖さのある擬音は入れない（73 の 3-2 の 5）", () => {
+    const { calm, bright } = templates.softSounds();
+    expect(calm.filter((word) => bright.includes(word))).toEqual([]);
+    for (const word of [...calm, ...bright]) expect(word).not.toMatch(/ごろごろ|ずずん|ぐらぐら|どん|ばりばり|ざあざあ|ジメジメ|チクチク|トゲトゲ/);
+    for (const line of allTemplateLines()) expect(line).not.toMatch(/ごろごろ|ずずん|ぐらぐら|どん(?![なぐ])|ばりばり|ざあざあ|ジメジメ|チクチク|トゲトゲ/);
   });
 
   it("結びは問いかけ（？かな で終わる）", () => {
