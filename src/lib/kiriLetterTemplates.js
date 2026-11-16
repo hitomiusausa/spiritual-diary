@@ -76,26 +76,27 @@ export function letterSeasonOpenings(month) {
 // 書いた日数。{monthLabel}＝「10月」、{dayCount}＝その月に記録がある日の数。
 export function letterDayCountLines() {
   return [
-    "この月、あなたは{dayCount}日、ここに言葉を置いていってくれたね。",
+    "この月、あなたは{dayCount}日ぶんの言葉を、ここに置いていってくれたね。",
     "{monthLabel}にあなたが記録を残したのは、{dayCount}日。ひとつずつ、ちゃんと読んだよ。",
     "{monthLabel}は、{dayCount}日ぶんの記録が、この谷に届いていたよ。",
   ];
 }
 
-// いちばん多く選んだ気分（2 日以上のときだけ使う）。{mood}＝気分の名前、{count}＝日数。
+// いちばん多く選んだ気分（2 日以上のときだけ使う）。{mood}＝気分の名前。
+// 数字は書いた日数だけにする（気分の日数は言わない。70-fable-ruling 裁定 1-2 案 A）。
 export function letterMoodLines() {
   return [
-    "いちばん多く選んでいたのは「{mood}」で、{count}日あったね。",
-    "気分の欄には、「{mood}」がいちばん多く並んでいたよ。{count}日。",
-    "「{mood}」を選んだ日が、{count}日あったね。",
+    "いちばん多く選んでいたのは、「{mood}」だったね。",
+    "気分の欄には、「{mood}」がいちばん多く並んでいたよ。",
+    "「{mood}」を選んだ日が、いくつもあったね。",
   ];
 }
 
-// 読み解いた日の暦の巡り（日の柱の五行。2 日以上のときだけ使う）。{element}＝木・火・土・金・水、{count}＝日数。
+// 読み解いた日の暦の巡り（日の柱の五行。2 日以上のときだけ使う）。{element}＝木・火・土・金・水。日数は言わない（裁定 1-2）。
 export function letterElementLines() {
   return [
     "読み解いた日の暦をたどると、「{element}」の巡りの日がいちばん多かったよ。",
-    "記録した日の暦には、「{element}」の気の日が{count}日あったよ。",
+    "あなたが書いた日の暦には、「{element}」の気の日が、よく巡ってきていたよ。",
     "暦の上では、「{element}」の日に書いたことがいちばん多かったね。",
   ];
 }

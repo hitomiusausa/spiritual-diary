@@ -79,9 +79,9 @@ export function composeLocalLetter(history, { year, month } = {}) {
   const dayCount = [...groupRecordsByDay(history).keys()].filter((key) => key.startsWith(prefix)).length;
   const facts = [fill(pick(letterDayCountLines()), { dayCount, monthLabel: `${month}月` })];
   const mood = mostCommon(usable.map(({ day }) => day.mood));
-  if (mood && mood.count >= MIN_REPEAT_DAYS) facts.push(fill(pick(letterMoodLines()), { mood: mood.value, count: mood.count }));
+  if (mood && mood.count >= MIN_REPEAT_DAYS) facts.push(fill(pick(letterMoodLines()), { mood: mood.value }));
   const element = mostCommon(usable.map(({ record }) => getElement(record?.result?.saju?.today?.day)));
-  if (element && element.count >= MIN_REPEAT_DAYS) facts.push(fill(pick(letterElementLines()), { element: element.value, count: element.count }));
+  if (element && element.count >= MIN_REPEAT_DAYS) facts.push(fill(pick(letterElementLines()), { element: element.value }));
 
   const quotes = [];
   for (const { day, record } of usable) {

@@ -52,6 +52,15 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
     expect(letter.length).toBeLessThanOrEqual(LETTER_MAX_CHARS);
   });
 
+  it("数字は書いた日数だけ（気分・暦の日数は言わない。裁定 1-2 案 A）", () => {
+    for (const line of [...templates.letterMoodLines(), ...templates.letterElementLines()]) {
+      expect(line).not.toContain("{count}");
+      expect(line).not.toMatch(/\d/);
+    }
+    const letter = composeLocalLetter(history, OCT);
+    expect(letter.split("\n\n")[1].match(/\d+日/g)).toEqual(["4日"]);
+  });
+
   it("記録に無いもの（色・方角・数字）は言わない。2 日に満たない気分と巡りは言わない", () => {
     const sparse = [record(3, { emoji: "😆", dayPillar: "甲子" }), record(4, { emoji: "😢", dayPillar: "丙子" }), record(5, { emoji: "😌", dayPillar: "庚子" })];
     const letter = composeLocalLetter(sparse, OCT);
