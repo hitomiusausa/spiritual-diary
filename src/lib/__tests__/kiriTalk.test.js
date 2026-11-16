@@ -27,7 +27,9 @@ import {
   exhaustedQuota,
   KIRI_TALK_AI_NOTICE_TALK_ONLY,
   talkAiNotice,
+  HUMMING_PROMISE,
 } from "@/lib/kiriTalk";
+import { sleepTracks } from "@/lib/sleepMusic";
 import { LETTER_USER_MONTHLY_LIMIT_DEFAULT, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
 import { questionPlaceholder } from "@/lib/kiriQuestions";
 
@@ -59,6 +61,21 @@ describe("商品名と約束（D-30）", () => {
     expect(talk).not.toHaveProperty("keepDetail");
     expect(keep).not.toHaveProperty("keepDetail");
     for (const promise of kiriTalkPromises("off")) expect(promise).not.toHaveProperty("keepDetail");
+  });
+
+  it("Kiriのハミングの約束は切り替えで、既定は off（実機確認のあとで on。70-fable-ruling 裁定 3 案 A）", () => {
+    expect(HUMMING_PROMISE).toBe("off");
+    expect(kiriTalkPromises().map((promise) => promise.icon)).toEqual(["talk", "letter", "keep"]);
+    const on = kiriTalkPromises("on", "on");
+    expect(on.map((promise) => promise.icon)).toEqual(["talk", "letter", "humming", "keep"]);
+    const count = sleepTracks().length;
+    expect(on[2]).toEqual({ icon: "humming", title: `眠る前に、Kiriのハミング（${count}曲）`, detail: `声の入らない静かな${count}曲です。おやすみタイマーで、そっと小さくなって止まります`, keepDetail: true });
+    for (const word of ["ロック中も", "いつでも", "ぐっすり", "癒やし", "聴き放題", "よく眠れ", "リラックス"]) expect(JSON.stringify(on)).not.toContain(word);
+    expect(kiriTalkPromises("off", "on").map((promise) => promise.icon)).toEqual(["talk", "humming", "keep"]);
+    expect(talkBenefits()).not.toContain(`Kiriのハミング（${count}曲・おやすみタイマー）`);
+    expect(talkBenefits("on", "on")).toEqual(["Kiriと話す（1日60通まで）", "月の手紙（月が明けたら1通）", `Kiriのハミング（${count}曲・おやすみタイマー）`, "書き出しの問い（毎日ひとつ）"]);
+    const sheet = readFileSync(join(process.cwd(), "src/components/PaywallSheet.jsx"), "utf8");
+    expect(sheet).toMatch(/humming: Music/);
   });
 
   it("手紙の切り替えが off なら、約束は今までの2つ", () => {

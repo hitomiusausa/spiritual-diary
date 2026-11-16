@@ -7,6 +7,7 @@
 import { deviceTimeZone } from "./localTime";
 import { LETTER_FEATURE, LETTER_MODE, letterFeatureOn, letterMonthlyLimit, letterUsesAi } from "./kiriLetter";
 import { LETTER_MIN_DAYS } from "./inputContract";
+import { sleepTracks } from "./sleepMusic";
 
 export const KIRI_TALK_NAME = "Kiriと話す";
 export const KIRI_TALK_KIND = "月額の自動更新サブスクリプション";
@@ -22,18 +23,35 @@ function talkDailyLimit() {
   return 60;
 }
 
+// Kiriのハミングを購入画面の約束・設定の「購読中にできること」に出すか（70-fable-ruling 裁定 3・ひとみうさ決定 2026-11-17 は案 A）。
+// 実機でロック中の再生を確かめ、本物の 3 曲を入れてから "on"。"off" のあいだは購読者へのおまけ（約束には書かない）。
+// "on" にするときは /legal の役務の内容・規約・サポート・ASC の説明とスクリーンショット・審査メモも同時にそろえる。
+export const HUMMING_PROMISE = "off";
+
+export function hummingPromiseOn(humming = HUMMING_PROMISE) {
+  return humming === "on";
+}
+
+// 約束の行（曲数は同梱の曲の一覧から作り、直書きしない）。「ロック中も」「いつでも」「ぐっすり」「癒やし」「聴き放題」は書かない。
+function hummingPromise() {
+  const count = sleepTracks().length;
+  return { icon: "humming", title: `眠る前に、Kiriのハミング（${count}曲）`, detail: `声の入らない静かな${count}曲です。おやすみタイマーで、そっと小さくなって止まります`, keepDetail: true };
+}
+
 // 購入画面の約束（D-46 4-1）。icon は PaywallSheet の PROMISE_ICONS の名前。
 // keepDetail: 大きい文字でも説明の行を隠さない（手紙の条件＝記録が3日以上・ひと月に3通まで は約束の一部。S2-P1-1・Ruling 22）。
 // 月の手紙の切り替え（kiriLetter.js の LETTER_FEATURE）が "off" なら、今までの 2 つに戻る。
-export function kiriTalkPromises(letterFeature = LETTER_FEATURE) {
+export function kiriTalkPromises(letterFeature = LETTER_FEATURE, humming = HUMMING_PROMISE) {
   const talk = { icon: "talk", title: `Kiriと話せる（1日${talkDailyLimit()}通まで）`, detail: "今日の読み解きと記録をふまえて返事をします" };
+  const hum = hummingPromiseOn(humming) ? [hummingPromise()] : [];
   if (!letterFeatureOn(letterFeature)) {
-    return [talk, { icon: "keep", title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" }];
+    return [talk, ...hum, { icon: "keep", title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" }];
   }
   return [
     talk,
     // 「ひと月に3通」は 1 つの月の数ではなく、お願いできる回数（S-P1-1・Ruling 7 の推奨文。最終の言い回しはひとみうさ）。
     { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: `記録が${LETTER_MIN_DAYS}日以上ある月の手紙です。過ぎた月の分も、ひと月に${letterMonthlyLimit()}通まで受け取れます`, keepDetail: true },
+    ...hum,
     { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
   ];
 }
@@ -125,11 +143,12 @@ export function entryCardView({ entitled, offering, hasLog, isTrial = false, wil
   };
 }
 
-// 設定の欄の「購読中にできること」（D-46 4-3）。月の手紙の行は切り替えが "on" のときだけ。
-export function talkBenefits(letterFeature = LETTER_FEATURE) {
+// 設定の欄の「購読中にできること」（D-46 4-3）。月の手紙・ハミングの行は、それぞれの切り替えが "on" のときだけ。
+export function talkBenefits(letterFeature = LETTER_FEATURE, humming = HUMMING_PROMISE) {
   return [
     `Kiriと話す（1日${talkDailyLimit()}通まで）`,
     ...(letterFeatureOn(letterFeature) ? ["月の手紙（月が明けたら1通）"] : []),
+    ...(hummingPromiseOn(humming) ? [`Kiriのハミング（${sleepTracks().length}曲・おやすみタイマー）`] : []),
     "書き出しの問い（毎日ひとつ）",
   ];
 }

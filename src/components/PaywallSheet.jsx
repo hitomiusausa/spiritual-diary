@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { BookOpen, Mail, MessageCircle, RotateCw, X } from 'lucide-react';
+import { BookOpen, Mail, MessageCircle, Music, RotateCw, X } from 'lucide-react';
 import ModalFrame from '@/components/ModalFrame';
 import { KIRI_TALK_NAME, TALK_LOOK, kiriTalkPromises, paywallView, talkAiNotice, talkLitAttr } from '@/lib/kiriTalk';
 
@@ -15,7 +15,7 @@ import { KIRI_TALK_NAME, TALK_LOOK, kiriTalkPromises, paywallView, talkAiNotice,
 // onPurchase / onRestore: Promise<string | null>（画面に出す案内。null なら何も出さない）を返す。
 // 見た目（D-46 案A「ともしび」）: 上辺に金の細い光の線、アバターに「ともる前の輪」。購読中に開いたときは輪がともる。
 // 実体は globals.css の「購読中の見た目」のブロック（data-kiri-look / data-kiri-lit）。
-const PROMISE_ICONS = { talk: MessageCircle, letter: Mail, keep: BookOpen };
+const PROMISE_ICONS = { talk: MessageCircle, letter: Mail, humming: Music, keep: BookOpen };
 
 export default function PaywallSheet({ open, offering, entitled = false, onPurchase, onRestore, onRetry, onManage, onClose }) {
   const [busy, setBusy] = useState(null); // null | 'purchase' | 'restore'
