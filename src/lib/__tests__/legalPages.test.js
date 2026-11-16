@@ -202,17 +202,17 @@ describe("月の手紙の法務", () => {
     }
   });
 
-  it("privacy: 第3節に手紙の送信とその都度の確認・送らないもの", () => {
+  it("privacy: 第3節に、手紙は端末の中で組み立てて送らないこと・引用しない日（D-47）", () => {
     const t = TEXT.privacy;
     expect(t).toContain("月の手紙");
-    expect(t).toContain("その都度");
-    expect(t).toMatch(/寄り添いの案内が出た日の記録[^。]*送りません/);
-    expect(t).toMatch(/会話[^。]*手紙[^。]*送りません|手紙[^。]*会話は送りません/);
-  });
-
-  it("privacy: Upstash の一覧に購読者ごとの月の手紙の回数（最長35日で自動消去）", () => {
-    expect(TEXT.privacy).toContain("購読者ごとの月の手紙の回数");
-    expect(TEXT.privacy).toContain("最長35日で自動消去");
+    expect(t).toContain("利用者の端末の中だけで組み立てます");
+    expect(t).toMatch(/手紙のために、記録をAnthropic社や運営者のサーバーへ送信することはありません/);
+    expect(t).toMatch(/寄り添いの案内が出た日の記録[^。]*引用しません/);
+    // AI 版の文（その都度の確認・抜き書きの送信・サーバーの回数）は残さない
+    expect(t).not.toContain("その都度");
+    expect(t).not.toContain("抜き書き");
+    expect(t).not.toContain("購読者ごとの月の手紙の回数");
+    expect(t).not.toMatch(/月の手紙の生成/);
   });
 
   it("privacy: 保存場所と削除に手紙", () => {
@@ -255,35 +255,24 @@ describe("約束と法務の読み合わせ（S-P2-1〜4・R-P2-6）", () => {
     expect(TEXT.legal).toContain("月の手紙は、月が明けてから");
   });
 
-  it("ポリシーは、最初の確認画面（読み解き・チャット）と、そのつどの確認画面（月の手紙）を書き分ける", () => {
+  it("ポリシーの同意は読み解き・チャットだけ（端末版の手紙は送らない。D-47）", () => {
     expect(TEXT.privacy).toContain("読み解きとチャットの送信は、最初の確認画面で同意をいただいた場合にだけ行います。");
-    expect(TEXT.privacy).toContain("月の手紙は、その同意に加えて、お願いするたびに表示する確認画面で送る内容をお知らせしてから送信します。");
-    expect(TEXT.privacy).toContain("読み解き・応答・月の手紙の生成のためにだけ行います。");
+    expect(TEXT.privacy).not.toContain("お願いするたびに表示する確認画面");
+    expect(TEXT.privacy).toContain("読み解き・応答の生成のためにだけ行います。");
   });
 
-  it("規約に、手紙を受け取れない場合と、そのとき回数に数えないことを書く（実際の動きに合わせる。Ruling 20）", () => {
-    expect(TEXT.terms).toContain("多くの手紙が重なった日は、翌日以降のお受け取りになることがあります。");
-    expect(TEXT.terms).toContain("つらい気持ちを表す言葉のある日の記録は、手紙に使いません。");
-    expect(TEXT.terms).toContain("その言葉が残っているときは、手紙を書かずに相談先をご案内します。");
-    expect(TEXT.terms).toContain("受け取れなかったときは、ひと月の回数に数えません（通信が途切れたときや、手紙を書いている途中でアプリを閉じた・ほかのアプリに切り替えたときを除きます）。");
-    expect(TEXT.terms).toContain("うまく書けないことが続いたときのために、お願いできるのは受け取れた数とは別に、ひと月に6回までです。");
-    // 古い文（月ごと・終了だけ）は残さない
-    expect(TEXT.terms).not.toContain("言葉のある月は、手紙を書かずに");
-    expect(TEXT.terms).not.toContain("途中でアプリを終了した場合を除きます");
-  });
-
-  it("サポートの「月の手紙とは？」に、送らない日・混む日・数えないこと・ひと月に6回までを書く（Ruling 20）", () => {
-    expect(TEXT.support).toContain("つらい気持ちを表す言葉のある日の記録も送りません。");
-    expect(TEXT.support).toContain("多くの手紙が重なった日は、翌日以降のお受け取りになることがあります。");
-    expect(TEXT.support).toContain("受け取れなかったときは、ひと月の回数に数えません。");
-    expect(TEXT.support).toContain("うまく書けないことが続いたときのために、お願いできるのは受け取れた数とは別に、ひと月に6回までです。");
-  });
-
-  it("「ひと月に6回まで」は、サーバーの試みの上限（LETTER_USER_MONTHLY_ATTEMPT_LIMIT）と同じ（Ruling 16）", () => {
+  it("規約とサポートに、手紙は端末の中で組み立てて AI へ送らないこと・引用しない日を書く（D-47）", () => {
     for (const name of ["terms", "support"]) {
-      const found = [...TEXT[name].matchAll(/ひと月に([0-9,]+)回まで/g)].map((m) => Number(m[1]));
-      expect(found).toEqual([LETTER_USER_MONTHLY_ATTEMPT_LIMIT]);
+      expect(TEXT[name]).toContain("この端末の中で組み立てます");
+      expect(TEXT[name]).toMatch(/AIやサーバーへ[^。]*送りません/);
+      expect(TEXT[name]).toMatch(/つらい気持ちを表す言葉のある日の記録は、手紙の中で引用しません/);
+      // AI 版の文（混む日・数えない・試みの回数・確認画面）は残さない
+      expect(TEXT[name]).not.toContain("多くの手紙が重なった日");
+      expect(TEXT[name]).not.toContain("ひと月の回数に数えません");
+      expect(TEXT[name]).not.toMatch(/ひと月に[0-9]+回まで/);
+      expect(TEXT[name]).not.toContain("手紙のための記録の抜き書き");
     }
+    expect(TEXT.terms).toContain("端末の地域の暦のひと月に3通まで");
   });
 
   it("1 日の上限は日本時間で数えると、規約とサポートに書いてある", () => {
@@ -291,9 +280,9 @@ describe("約束と法務の読み合わせ（S-P2-1〜4・R-P2-6）", () => {
     expect(TEXT.support).toContain("日本時間で日付が変わると");
   });
 
-  it("設定の同意の文（購入機能のあるビルド）に月の手紙を含める。Web 側の文は変えない", () => {
+  it("設定の同意の文（購入機能のあるビルド）は読み解きと会話（端末版の手紙は送らない。D-47）。Web 側の文は変えない", () => {
     const diary = read("src/components/SpiritualDiary.jsx");
-    expect(diary).toContain("(CHAT_UI_BUILD ? '読み解きや会話、月の手紙のときに、必要な入力内容を");
+    expect(diary).toContain("(CHAT_UI_BUILD ? '読み解きや会話のときに、必要な入力内容を");
     expect(diary).toContain("'読み解きのときに、必要な入力内容をAnthropic社のAI（Claude）へ送ることに同意しています。");
   });
 });
