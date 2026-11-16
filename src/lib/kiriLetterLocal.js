@@ -62,6 +62,11 @@ function mostCommon(values) {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.order - b.order)[0] ?? null;
 }
 
+// 毎月届くものなので、結びと書き出しは順番で回す（続けて同じ文にしない。同じ月なら同じ文＝D-47 の安定のまま。70-fable-ruling 裁定 1-4）。
+function rotate(items, index) {
+  return items[((index % items.length) + items.length) % items.length];
+}
+
 function letterSeed(monthKey, usable) {
   return [monthKey, ...usable.map(({ day }) => `${day.day}/${day.mood}/${day.event}/${day.intuition}`)].join("|");
 }
@@ -90,11 +95,13 @@ export function composeLocalLetter(history, { year, month } = {}) {
       if (words) { quotes.push({ date: formatDay(day.day), words }); break; }
     }
   }
-  const paragraphs = [pick(letterSeasonOpenings(month)), facts.join("")];
+  // 書き出し: 同じ月の 3 種を年ごとに回す（3 年は同じ文にならない）
+  const paragraphs = [rotate(letterSeasonOpenings(month), year), facts.join("")];
   if (quotes.length) {
     const quote = pick(quotes);
     paragraphs.push(`${fill(pick(letterQuoteLines()), quote)}${pick(letterQuoteAfterLines())}`);
   }
-  paragraphs.push(pick(letterClosingQuestions()), letterSignature());
+  // 結び: 1 年で 12 種を 1 回ずつ。年が変わると 1 つずれる（毎年 1 月が同じ結びにならない）
+  paragraphs.push(rotate(letterClosingQuestions(), year * 13 + month), letterSignature());
   return paragraphs.join("\n\n");
 }

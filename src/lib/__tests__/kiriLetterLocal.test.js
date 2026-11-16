@@ -16,6 +16,15 @@ function record(day, { emoji = "😌", event = `出来事${day}`, intuition = ""
   };
 }
 const OCT = { year: 2026, month: 10 };
+// その月に 3 日ぶんの穏やかな記録（結びと書き出しの回り方を見る）
+function monthHistory(year, month) {
+  return [1, 2, 3].map((day) => ({
+    id: `m${year}-${month}-${day}`,
+    createdAt: new Date(year, month - 1, day, 21).toISOString(),
+    entry: { emoji: "😌", event: `出来事${day}`, intuition: "" },
+    result: { innerMessage: "霧", support: false, saju: { today: { day: "壬子" } } },
+  }));
+}
 
 function allTemplateLines() {
   const lines = [];
@@ -64,7 +73,8 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
   it("記録に無いもの（色・方角・数字）は言わない。2 日に満たない気分と巡りは言わない", () => {
     const sparse = [record(3, { emoji: "😆", dayPillar: "甲子" }), record(4, { emoji: "😢", dayPillar: "丙子" }), record(5, { emoji: "😌", dayPillar: "庚子" })];
     const letter = composeLocalLetter(sparse, OCT);
-    expect(letter).not.toMatch(/色|方角|ラッキー/);
+    // 書き出しの景色（「色づいて」）と結びの問い（「どんな色」）は記録の事実ではないので、事実と言葉の段落だけを見る
+    expect(letter.split("\n\n").slice(1, -2).join("")).not.toMatch(/色|方角|ラッキー/);
     expect(letter).not.toMatch(/いちばん多く|気分の欄|を選んだ日が/);
     expect(letter).not.toMatch(/巡り|の気の日|暦の上では/);
   });
@@ -83,6 +93,22 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
       expect(letter).not.toContain("しにたい");
       expect(letter).not.toContain("寄り添いの日の出来事");
       expect(letter).not.toContain("同じ日のべつの記録");
+    }
+  });
+
+  it("結びは同じ年の 12 か月で 1 つも重ならず、となりの月とも重ならない・年が変わると 1 月の結びがずれる・同じ月の書き出しは続く 3 年で重ならない（裁定 1-4）", () => {
+    const closingOf = (year, month) => composeLocalLetter(monthHistory(year, month), { year, month }).split("\n\n").at(-2);
+    for (const year of [2026, 2027, 2028]) {
+      const closings = [];
+      for (let month = 1; month <= 12; month += 1) closings.push(closingOf(year, month));
+      expect(new Set(closings).size).toBe(12);
+      expect(closingOf(year, 12)).not.toBe(closingOf(year + 1, 1));
+      expect(closingOf(year, 1)).not.toBe(closingOf(year + 1, 1));
+      for (const closing of closings) expect(templates.letterClosingQuestions()).toContain(closing);
+    }
+    for (let month = 1; month <= 12; month += 1) {
+      const openings = [2026, 2027, 2028].map((year) => composeLocalLetter(monthHistory(year, month), { year, month }).split("\n\n")[0]);
+      expect(new Set(openings).size).toBe(3);
     }
   });
 
@@ -112,14 +138,14 @@ describe("端末だけの月の手紙（D-47・kiriLetterLocal）", () => {
 });
 
 describe("手紙の部品（kiriLetterTemplates.js）の規律", () => {
-  it("書き出しは 12 か月それぞれ 3 つ以上、ほかは 3 つ以上、結びは 6 つ以上", () => {
+  it("書き出しは 12 か月それぞれ 3 つ以上、ほかは 3 つ以上、結びは 12 以上", () => {
     for (let month = 1; month <= 12; month += 1) expect(templates.letterSeasonOpenings(month).length).toBeGreaterThanOrEqual(3);
     expect(templates.letterDayCountLines().length).toBeGreaterThanOrEqual(3);
     expect(templates.letterMoodLines().length).toBeGreaterThanOrEqual(3);
     expect(templates.letterElementLines().length).toBeGreaterThanOrEqual(3);
     expect(templates.letterQuoteLines().length).toBeGreaterThanOrEqual(3);
     expect(templates.letterQuoteAfterLines().length).toBeGreaterThanOrEqual(3);
-    expect(templates.letterClosingQuestions().length).toBeGreaterThanOrEqual(6);
+    expect(templates.letterClosingQuestions().length).toBeGreaterThanOrEqual(12);
   });
 
   it("評価・予言・医療・占いの言葉を使わない", () => {
