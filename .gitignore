@@ -56,3 +56,7 @@ cloudflare-env.d.ts
 DerivedData/
 xcuserdata/
 *.xcuserstate
+
+# 眠る前の音楽（D-47）: 動作確認用のダミー（scripts/make-sleep-audio-dummies.sh）をコミットしない。
+# 本物の音源（Suno の 3 曲）を入れるときは、この行を消して sleep-01〜03.m4a をコミットする。
+/ios/App/App/SleepAudio/*.m4a
