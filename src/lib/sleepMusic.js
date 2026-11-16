@@ -14,6 +14,11 @@ export const SLEEP_MOCK_TRACK_SECONDS = 360;
 export const SLEEP_PREFS_STORAGE_KEY = "spiritual-diary.sleep.v1";
 
 export const SLEEP_MUSIC_TITLE = "Kiriのハミング";
+// 見出しの下に添える 1 行（70-fable-ruling 裁定 2-1・ひとみうさ判断待ち）。空なら出さない（いまは添えない＝案 B）。
+// 案 A（推奨）にするなら "霧の谷から届く、言葉のない3曲です。" を入れる。画面の声で書き、Kiri の口で勧めない・眠りへの効き目を言わない。
+export const SLEEP_MUSIC_LEAD = "";
+// 再生中の灯りの窓の縁（裁定 2-2 の 10・ひとみうさ判断待ち）。"line" = いまの薄い枠（案 B）／"fade" = 枠なし・上下の端で薄く消える（案 A・推奨）。
+export const SLEEP_GLOW_EDGE = "line";
 export const SLEEP_MUSIC_NOTE = "画面を消しても、流れつづけます。";
 export const SLEEP_PLAY_LABEL = "流す";
 export const SLEEP_STOP_LABEL = "止める";
@@ -91,6 +96,33 @@ export function validSleepRequest({ track, minutes, repeat } = {}) {
 
 function pad2(value) {
   return String(value).padStart(2, "0");
+}
+
+// 再生中の灯りの丸（設計書 60 C-追補-5・70-fable-ruling 裁定 2-2）。窓が出たときに 1 回だけ呼ぶ。
+// 霧の側の光: 読み解き中の灯りより暗く遅く（濃さ 下限 0.08〜0.14・上限 0.20〜0.30／呼吸 8〜12 秒／漂い 36〜60 秒／幅 ±24px）。
+// 丸は 3 つ・金は 1 つまで（色は既存トークンのクラスだけ）。音に合わせない。位置は窓を 3 つに分けた中で揺らす（重なりすぎない）。
+export function sleepGlowOrbs(random = Math.random) {
+  const between = (min, max) => min + random() * (max - min);
+  const step = () => `${Math.round(between(-24, 24))}px`;
+  return ["bg-kiri-lilac", "bg-kiri-gold", "bg-kiri-rain"].map((color, index) => {
+    const size = Math.round(between(44, 72));
+    return {
+      key: index,
+      color,
+      style: {
+        width: size,
+        height: size,
+        left: `${Math.round(between(6 + index * 26, 20 + index * 26))}%`,
+        top: `${Math.round(between(12, 46))}%`,
+        "--wander": `${between(36, 60).toFixed(1)}s`,
+        "--breathe": `${between(8, 12).toFixed(1)}s`,
+        "--delay": `-${between(0, 40).toFixed(1)}s`,
+        "--wx1": step(), "--wy1": step(), "--wx2": step(), "--wy2": step(), "--wx3": step(), "--wy3": step(),
+        "--fog-min": Number(between(0.08, 0.14).toFixed(2)),
+        "--fog-max": Number(between(0.2, 0.3).toFixed(2)),
+      },
+    };
+  });
 }
 
 // 流れているときの 1 行（終わる時刻。毎秒の残り時間は出さない）。endsAt はミリ秒。

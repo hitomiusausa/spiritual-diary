@@ -42,6 +42,8 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let audioFolder = "SleepAudio"
     private static let audioExtension = "m4a"
     private static let artistName = "Kiri"
+    // ロック画面のアルバム名＝機能の呼び名（70-fable-ruling 裁定 2-1）
+    private static let albumName = "Kiriのハミング"
 
     private var player: AVAudioPlayer?
     // 全曲くり返しで次に鳴らす曲（先に prepareToPlay しておき、切り替わりの待ちを短くする）
@@ -252,6 +254,7 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: title,
             MPMediaItemPropertyArtist: Self.artistName,
+            MPMediaItemPropertyAlbumTitle: Self.albumName,
             MPNowPlayingInfoPropertyPlaybackRate: 1.0,
         ]
     }

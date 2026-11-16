@@ -5,43 +5,22 @@ import { Moon, Music, Play, Square } from 'lucide-react';
 import { getSleepAudio } from '@/lib/sleepAudio';
 import { getStorage } from '@/lib/storage';
 import {
-  SLEEP_MUSIC_NOTE, SLEEP_MUSIC_TITLE, SLEEP_PLAY_LABEL, SLEEP_REPEAT_LABEL, SLEEP_STATUS_POLL_MS, SLEEP_STOP_LABEL, SLEEP_TIMER_LABEL,
+  SLEEP_GLOW_EDGE, SLEEP_MUSIC_LEAD, SLEEP_MUSIC_NOTE, SLEEP_MUSIC_TITLE, SLEEP_PLAY_LABEL, SLEEP_REPEAT_LABEL, SLEEP_STATUS_POLL_MS, SLEEP_STOP_LABEL, SLEEP_TIMER_LABEL,
   defaultSleepMinutes, defaultSleepRepeat, loadSleepRepeat, saveSleepRepeat, sleepEndLine, sleepErrorMessage, sleepRepeatOptions,
-  sleepTimerOptions, sleepTrackOf, sleepTracks,
+  sleepGlowOrbs, sleepTimerOptions, sleepTrackOf, sleepTracks,
 } from '@/lib/sleepMusic';
 
-// 再生中の灯り（設計書 60 C-追補-5）。丸ごとの位置・大きさ・速さ・遅れ・道筋を、窓が出たときに 1 回だけ決める。
-// 動きは CSS（kiri-wander の transform ＋ kiri-breathe の opacity）だけ。毎フレームの JS はない。
-const HUM_ORB_COLORS = ['bg-kiri-gold', 'bg-kiri-lilac', 'bg-kiri-rain', 'bg-kiri-fog', 'bg-kiri-gold'];
-
-function makeHumOrbs(random = Math.random) {
-  const between = (min, max) => min + random() * (max - min);
-  const step = () => `${Math.round(between(-40, 40))}px`;
-  return HUM_ORB_COLORS.map((color, index) => {
-    const size = Math.round(between(36, 72));
-    return {
-      key: index,
-      color,
-      style: {
-        width: size,
-        height: size,
-        left: `${Math.round(between(4, 84))}%`,
-        top: `${Math.round(between(8, 56))}%`,
-        '--wander': `${between(18, 34).toFixed(1)}s`,
-        '--breathe': `${between(5, 10).toFixed(1)}s`,
-        '--delay': `-${between(0, 30).toFixed(1)}s`,
-        '--wx1': step(), '--wy1': step(), '--wx2': step(), '--wy2': step(), '--wx3': step(), '--wy3': step(),
-        '--fog-min': Number(between(0.12, 0.22).toFixed(2)),
-        '--fog-max': Number(between(0.32, 0.5).toFixed(2)),
-      },
-    };
-  });
-}
-
+// 再生中の灯り（設計書 60 C-追補-5・70-fable-ruling 裁定 2-2）。丸の値は sleepMusic.js の sleepGlowOrbs（窓が出たときに 1 回だけ決める）。
+// 動きは CSS（kiri-wander の transform ＋ kiri-breathe の opacity）だけ。毎フレームの JS はない。画面を起こしたままにしない（Wake Lock は使わない）。
 function HummingGlow() {
-  const [orbs] = useState(() => makeHumOrbs());
+  const [orbs] = useState(() => sleepGlowOrbs());
   return (
-    <div data-kiri-hum-glow aria-hidden="true" className="relative h-28 overflow-hidden rounded-lg border border-white/5">
+    <div
+      data-kiri-hum-glow
+      data-edge={SLEEP_GLOW_EDGE}
+      aria-hidden="true"
+      className={`kiri-rise relative h-28 overflow-hidden rounded-lg ${SLEEP_GLOW_EDGE === 'fade' ? 'kiri-hum-fade' : 'border border-white/5'}`}
+    >
       {orbs.map((orb) => <div key={orb.key} className={`kiri-hum-orb ${orb.color}`} style={orb.style} />)}
     </div>
   );
@@ -110,6 +89,7 @@ export default function SleepMusicCard({ framed = true }) {
       <h3 id="kiri-sleep-title" className="flex items-center gap-2 font-display text-base font-bold text-kiri-gold">
         <Moon className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />{SLEEP_MUSIC_TITLE}
       </h3>
+      {SLEEP_MUSIC_LEAD && <p className="-mt-1 text-sm leading-relaxed text-kiri-fog">{SLEEP_MUSIC_LEAD}</p>}
 
       <div role="group" aria-label="曲" className="grid gap-2">
         {sleepTracks().map((item) => {

@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
-  SLEEP_FADE_SECONDS, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
-  loadSleepRepeat, nextSleepTrackId, saveSleepRepeat, showSleepMusic, sleepEndLine, sleepErrorMessage, sleepRepeatOptions,
+  SLEEP_FADE_SECONDS, SLEEP_GLOW_EDGE, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_LEAD, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
+  loadSleepRepeat, nextSleepTrackId, sleepGlowOrbs, saveSleepRepeat, showSleepMusic, sleepEndLine, sleepErrorMessage, sleepRepeatOptions,
   sleepTimerOptions, sleepTracks, validSleepRequest,
 } from "@/lib/sleepMusic";
 import { createMemoryStorage } from "@/lib/storage";
@@ -176,9 +176,35 @@ describe("再生中の灯り（C-追補-5）", () => {
   it("再生中だけ・読み上げない・既存トークンの色だけ", () => {
     const card = read("src/components/SleepMusicCard.jsx");
     expect(card).toContain("{playing && <HummingGlow />}");
-    expect(card).toMatch(/data-kiri-hum-glow aria-hidden="true"/);
-    const colors = card.match(/HUM_ORB_COLORS = \[([^\]]*)\]/)[1].match(/'([^']+)'/g).map((c) => c.slice(1, -1));
-    for (const color of colors) expect(["bg-kiri-gold", "bg-kiri-lilac", "bg-kiri-rain", "bg-kiri-fog"]).toContain(color);
-    expect(card).not.toMatch(/requestAnimationFrame/);
+    expect(card).toMatch(/data-kiri-hum-glow\s+data-edge={SLEEP_GLOW_EDGE}\s+aria-hidden="true"/);
+    expect(card).not.toMatch(/requestAnimationFrame|wakeLock/);
+  });
+
+  it("丸は 3 つ・金は 1 つまで・既存トークンの色・霧の側の暗さと遅さ（70-fable-ruling 裁定 2-2）", () => {
+    for (const random of [() => 0, () => 0.999, Math.random]) {
+      const orbs = sleepGlowOrbs(random);
+      expect(orbs).toHaveLength(3);
+      expect(orbs.filter((orb) => orb.color === "bg-kiri-gold")).toHaveLength(1);
+      for (const orb of orbs) {
+        expect(["bg-kiri-gold", "bg-kiri-lilac", "bg-kiri-rain", "bg-kiri-fog"]).toContain(orb.color);
+        const st = orb.style;
+        expect(st["--fog-max"]).toBeLessThanOrEqual(0.3);
+        expect(st["--fog-min"]).toBeGreaterThanOrEqual(0.08);
+        expect(st["--fog-min"]).toBeLessThanOrEqual(0.14);
+        expect(parseFloat(st["--breathe"])).toBeGreaterThanOrEqual(8);
+        expect(parseFloat(st["--breathe"])).toBeLessThanOrEqual(12);
+        expect(parseFloat(st["--wander"])).toBeGreaterThanOrEqual(36);
+        expect(parseFloat(st["--wander"])).toBeLessThanOrEqual(60);
+        for (const key of ["--wx1", "--wy1", "--wx2", "--wy2", "--wx3", "--wy3"]) expect(Math.abs(parseInt(st[key], 10))).toBeLessThanOrEqual(24);
+      }
+    }
+  });
+
+  it("見出しの下の 1 行と窓の縁は切り替えられる（いまは添えない・薄い枠）。効き目や Kiri の勧めの言葉を使わない", () => {
+    expect(SLEEP_MUSIC_LEAD).toBe("");
+    expect(["line", "fade"]).toContain(SLEEP_GLOW_EDGE);
+    expect(SLEEP_GLOW_EDGE).toBe("line");
+    const text = read("src/lib/sleepMusic.js").split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
+    for (const word of ["よく眠れ", "リラックス", "癒やし", "癒し", "睡眠の質", "聴いてみて"]) expect(text).not.toContain(word);
   });
 });
