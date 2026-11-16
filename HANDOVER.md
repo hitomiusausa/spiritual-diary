@@ -4,7 +4,12 @@
 - お試し：**1週間無料**（全 175 の国と地域・2026-11-16 から終了日なし）
 - 日本語の表示名「Kiriと話す」／説明「Kiriと言葉を交わせる月額購読。1日60通まで、月の手紙と書き出しの問いつき。」
 - **残り**：審査用スクリーンショット（購入画面の実機スクショ）・審査メモ（任意）→ これで「提出準備完了」に。最初のサブスクは**新しいアプリのバージョンと一緒に提出**が必要。配信可否（国と地域）は未設定のまま＝確認する
-- そのあと：RevenueCat（製品・entitlement・offering を `src/lib/purchases.js` の名前とそろえる・公開キーはひとみうさ）→ 実機の Sandbox で購入テスト
+- 配信可否：**日本だけ**（2026-11-17 ひとみうさ）
+- 出し方（ひとみうさと決定）：課金入りビルド → TestFlight で Sandbox 購入テスト → 購入画面のスクショをサブスクに → 版のページでサブスクを選んで版ごと審査へ
+- ASC のアプリ内課金キー「RevenueCat Kiri」（キー ID X599VSUS6F・.p8 はひとみうさが保管）
+- **RevenueCat 設定済み（2026-11-17）**：プロジェクト「Kiri」（7f33535b）／App Store アプリ「Kiri (App Store)」`com.kugainc.kiri.ios`（.p8・Issuer ID 登録済み）／商品 `com.kugainc.kiri.talk.monthly`（手で登録）／Entitlement `kiri_chat`（商品つなぎ済み）／Offering `default`（current・Monthly パッケージ）
+- **残り（ひとみうさ）**：RevenueCat のメール確認／API keys から iOS 公開キー（`appl_…`）を `npm run ios:build` の環境 `NEXT_PUBLIC_REVENUECAT_IOS_KEY` に／v1 秘密キー（`sk_…`）を Cloudflare Secrets `REVENUECAT_SECRET_KEY`（と `.dev.vars`）に。値はチャットに貼らない
+- そのあと：課金入りビルド → 実機の Sandbox で購入テスト（設計書 Ruling 15-3）
 
 # HANDOVER.md — Kiri 現在地
 
