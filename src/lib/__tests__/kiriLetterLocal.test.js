@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { composeLocalLetter, quotableWords, softSoundsBySentence } from "@/lib/kiriLetterLocal";
+import { composeLocalLetter, introduceFriends, quotableWords, softSoundsBySentence } from "@/lib/kiriLetterLocal";
 import * as templates from "@/lib/kiriLetterTemplates";
 import { LETTER_MAX_CHARS } from "@/lib/inputContract";
 import { buildReviewDemoBackup } from "../../../scripts/lib/reviewDemo.mjs";
@@ -30,6 +30,11 @@ function monthHistory(year, month) {
 // となりの文と同じ語尾になるときは「よ／ね」を外した形か、「よ」を添えた形になることがある
 // （kiriLetterLocal の withoutEndingParticle・withEndingParticle と同じ）
 function variants(line) {
+  const base = baseVariants(line);
+  return [...base, ...base.map(introduceFriends)];
+}
+
+function baseVariants(line) {
   return [line, line.replace(/([たるくいだ])[よね]。/g, "$1。"), line.replace(/([たいだ])。/g, (whole, last, offset) => (line[offset - 1] === "」" ? whole : `${last}よ。`))];
 }
 
@@ -572,5 +577,15 @@ describe("手紙の部品（kiriLetterTemplates.js）の規律", () => {
       const topLevel = text.split("\n").filter((line) => /^(export )?(const|let|var) /.test(line));
       for (const line of topLevel) expect(line).toMatch(/^const [A-Z_]+ = \d+;/);
     }
+  });
+});
+
+describe("introduceFriends", () => {
+  it("はじめて出るところだけ、だれなのかを添える", () => {
+    const out = introduceFriends("テイルが数えていた。テイルは跳ねた。ハリーは眠った。ハリーの鼻。");
+    expect(out).toBe("友だちのモモンガのテイルが数えていた。テイルは跳ねた。友だちのハリネズミのハリーは眠った。ハリーの鼻。");
+  });
+  it("名前が無ければそのまま", () => {
+    expect(introduceFriends("霧の谷から")).toBe("霧の谷から");
   });
 });

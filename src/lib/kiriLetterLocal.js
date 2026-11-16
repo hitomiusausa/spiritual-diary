@@ -256,6 +256,13 @@ function chatDaysOf(chat, monthKey) {
 // その月の手紙の本文。手紙に使える日（日記）が 3 日に満たなければ null（letterEligibility と同じ条件）。
 // chat: 端末に残る「Kiriと話す」の会話（無くてよい。無ければ日記だけで組み立てる）。
 // valleyNews: 谷の便りの置き場所（既定は LETTER_VALLEY_NEWS。"before"＝書き出しのすぐあと／"ps"＝署名のあとの追伸／"off"＝入れない）。
+// 手紙で仲間の名前がはじめて出るところだけ、だれなのかを添える（ひとみうさ 2026-11-17）。
+export function introduceFriends(text) {
+  return text
+    .replace("ハリー", "友だちのハリネズミのハリー")
+    .replace("テイル", "友だちのモモンガのテイル");
+}
+
 export function composeLocalLetter(history, { year, month, nickname = "", chat = [], valleyNews = LETTER_VALLEY_NEWS } = {}) {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return null;
   const usable = letterUsableDays(history, { year, month });
@@ -358,7 +365,7 @@ export function composeLocalLetter(history, { year, month, nickname = "", chat =
     // 結び（先に選んだもの）: 1 年で 12 種を 1 回ずつ。年が変わると 1 つずれる（毎年 1 月が同じ結びにならない）
     paragraphs.push(...record, closing, letterSignature());
     if (news && valleyNews === "ps") paragraphs.push(`追伸　${news}`);
-    return { letter: paragraphs.join("\n\n"), recordChars: charLength(record.join("")) };
+    return { letter: introduceFriends(paragraphs.join("\n\n")), recordChars: charLength(record.join("")) };
   };
 
   // 短い形（便りは 1 文目だけ）: つらい月・引用が 1 つも無い月・記録の側が短い月（73 の 4-2）
