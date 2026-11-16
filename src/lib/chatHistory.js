@@ -18,6 +18,8 @@ export function saveChatHistory(storage, messages) {
       role: message.role,
       content: message.content,
       ...(message.support ? { support: true } : {}),
+      // 送った時刻（端末の中だけ。/api/chat には送らない＝chatRequestBody は role と content だけ）
+      ...(typeof message.at === "string" ? { at: message.at } : {}),
     }))
     .slice(-MAX_CHAT_MESSAGES);
   storage?.setItem(CHAT_HISTORY_STORAGE_KEY, JSON.stringify(safeMessages));

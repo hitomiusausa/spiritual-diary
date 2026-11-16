@@ -34,7 +34,7 @@ describe("chat request cancellation boundary", () => {
 
 describe("outgoing chat minimization", () => {
   it("keeps the local 1000-message history untouched but sends only 12 role/content pairs and compact context", () => {
-    const messages = Array.from({ length: 1000 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}`, internal: "not sent" }));
+    const messages = Array.from({ length: 1000 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}`, internal: "not sent", at: "2026-10-05T13:00:00.000Z" }));
     const body = chatRequestBody({ messages, userProfile: { nickname: "audit", birthDate: "1990-01-01" }, entry: { event: "e", intuition: "i", secret: "no" }, result: { deepMessage: "d", innerMessage: "i", actionAdvice: "a", saju: { large: "no" } } });
     expect(messages).toHaveLength(1000);
     expect(body.messages).toHaveLength(12);
@@ -42,7 +42,7 @@ describe("outgoing chat minimization", () => {
     expect(body.messages[0]).toEqual({ role: "user", content: "m988" });
     expect(body.userProfile).toEqual({ nickname: "audit" });
     expect(body.context.entry).toEqual({ event: "e", intuition: "i" });
-    expect(JSON.stringify(body)).not.toMatch(/internal|birthDate|secret|saju/);
+    expect(JSON.stringify(body)).not.toMatch(/internal|birthDate|secret|saju|"at"/);
   });
 
   it("does not send system notices or their support flags as ordinary conversation", () => {

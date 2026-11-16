@@ -92,7 +92,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
     sending.current = true;
     setLoading(true);
     setPendingContent(content);
-    const nextMessages = [...messages, { role: 'user', content }];
+    const nextMessages = [...messages, { role: 'user', content, at: new Date().toISOString() }];
     try {
       const appUserId = getAppUserId ? await withChatAbort(getAppUserId(), request.signal) : null;
       if (!request.current()) return;
@@ -107,7 +107,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
         error.code = data?.code;
         throw error;
       }
-      const updated = [...nextMessages, { role: 'assistant', content: data.reply, ...(data.support ? { support: true } : {}) }];
+      const updated = [...nextMessages, { role: 'assistant', content: data.reply, at: new Date().toISOString(), ...(data.support ? { support: true } : {}) }];
       setMessages(updated);
       // 危機の固定文の返事には quota が無い（回数を使わない）ので、表示はそのまま。
       const nextQuota = chatQuotaOf(data.quota);

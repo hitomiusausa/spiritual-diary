@@ -27,6 +27,14 @@ describe("chat history storage", () => {
     ]);
   });
 
+  it("送った時刻（at）を端末に残す。読めない時刻の会話は受け付けない・古い会話（at なし）はそのまま読める（D-47 追補）", () => {
+    const store = storage();
+    const at = "2026-10-05T13:00:00.000Z";
+    saveChatHistory(store, [{ role: "user", content: "海を見た", at }, { role: "assistant", content: "うん" }]);
+    expect(loadChatHistory(store)).toEqual([{ role: "user", content: "海を見た", at }, { role: "assistant", content: "うん" }]);
+    expect(saveChatHistory(storage(), [{ role: "user", content: "x", at: "not a date" }])).toEqual([]);
+  });
+
   it("clears the local conversation", () => {
     const store = storage();
     saveChatHistory(store, [{ role: "assistant", content: "……" }]);

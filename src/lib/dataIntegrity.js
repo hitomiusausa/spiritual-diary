@@ -89,6 +89,8 @@ export function validChatMessage(message) {
   return plain(message) && ["user", "assistant"].includes(message.role)
     && typeof message.content === "string" && message.content.length <= MAX_TEXT_CHARS
     && (!own(message, "support") || typeof message.support === "boolean")
+    // 送った時刻（D-47 追補・月の手紙で「その月の会話」を見分ける）。古い会話には無い（無いまま読める）。
+    && (!own(message, "at") || (typeof message.at === "string" && message.at.length <= 40 && Number.isFinite(Date.parse(message.at))))
     && message.isSystem !== true;
 }
 
