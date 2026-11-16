@@ -280,8 +280,8 @@ describe("手紙が単調にならない（部品ごとの回し方・1 通の�
             expect({ part, template, months }).toEqual({ part, template, months: Math.min(months, 1) });
           }
         }
-        // 文そのものでも、12 か月で 2 回出る文が無い（日付や引用の入った文を含めて）
-        const all = letters.flatMap(sentencesOf);
+        // 文そのものでも、12 か月で 2 回出る文が無い（日付の入った文を含めて。見本は毎月同じ記録なので、本人の言葉だけの文は除く）
+        const all = letters.flatMap(sentencesOf).filter((sentence) => sentence.replace(/「[^」]*」/g, "").replace(/[。？]/g, "").trim());
         const repeated = all.filter((sentence, i) => all.indexOf(sentence) !== i);
         expect(repeated).toEqual([]);
       }

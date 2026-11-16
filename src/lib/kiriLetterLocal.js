@@ -107,18 +107,19 @@ function letterSeed(monthKey, usable, chatQuotes) {
   return [monthKey, ...usable.map(({ day }) => `${day.day}/${day.mood}/${day.event}/${day.intuition}`), ...chatQuotes.map((q) => `${q.day}/${q.words}`)].join("|");
 }
 
-// 部品ごとの回し方（掛ける数は 12 と互いに素＝同じ年の 12 か月で 12 種を 1 回ずつ。足す数で部品どうしをずらす）。
-// 結びは裁定 1-4 のまま（年が変わると 1 つずれる）。
+// 部品ごとの回し方 [掛ける数, ずらし, 年ごとのずらし]。掛ける数は 12 と互いに素＝同じ年の 12 か月で 12 種を 1 回ずつ。
+// ずらしで部品どうしの組み合わせを散らし、年ごとのずらしで「去年のひと月前と同じ組み合わせ」にならないようにする。
+// 結びは裁定 1-4 のまま（year * 13 + month。年が変わると 1 つずれる）。
 function partTurns() {
   return {
-    bridge: [5, 1], dayCount: [7, 2], mood: [11, 3], heavyMood: [5, 4], element: [7, 5], chatDays: [11, 6],
-    quote: [1, 7], chatQuote: [5, 8], quoteAfter: [7, 9], chatQuoteAfter: [11, 10], noQuote: [5, 11], closing: [1, 0], quiet: [7, 3],
+    bridge: [5, 1, 1], dayCount: [7, 2, 5], mood: [11, 3, 7], heavyMood: [5, 4, 2], element: [7, 5, 3], chatDays: [11, 6, 5],
+    quote: [1, 7, 4], chatQuote: [5, 8, 7], quoteAfter: [7, 9, 1], chatQuoteAfter: [11, 10, 5], noQuote: [5, 11, 3], closing: [1, 0, 0], quiet: [7, 3, 0],
   };
 }
 
 // 1 通ぶんの選び手。月の順番の候補から始めて、同じ言葉が 3 回目になる・同じ語尾が 3 文続く・同じ文をもう使った、
 // のどれかに当たれば次の候補へ。全部当たれば最初の候補（同じ月・同じ記録なら同じ文のまま）。
-function letterChooser(monthIndex) {
+function letterChooser(monthIndex, year) {
   const counts = new Map();
   const used = new Set();
   let endings = [];
@@ -143,8 +144,8 @@ function letterChooser(monthIndex) {
     note: (text) => take(text, "", true),
     // ending: false のときは語尾の並びを見ない・足さない（先に選んでおく結び用。結びは最後の段落で、問いか静かな言い切り）
     choose(part, templates, values = {}, { ending = true } = {}) {
-      const [step, shift] = partTurns()[part];
-      const base = monthIndex * step + shift;
+      const [step, shift, yearShift] = partTurns()[part];
+      const base = monthIndex * step + shift + year * yearShift;
       const userWords = values.words ?? "";
       const first = fill(rotate(templates, base), values);
       if (fits(first, userWords, ending)) return take(first, userWords, ending);
@@ -210,7 +211,7 @@ export function composeLocalLetter(history, { year, month, nickname = "", chat =
     }
   }
   const pick = stablePicker(letterSeed(monthKey, usable, chatQuotes));
-  const chooser = letterChooser(monthIndex);
+  const chooser = letterChooser(monthIndex, year);
 
   const paragraphs = [];
   const name = Array.from(String(nickname ?? "").trim()).slice(0, NICKNAME_MAX_CHARS).join("");
