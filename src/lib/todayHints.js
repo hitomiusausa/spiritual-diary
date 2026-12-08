@@ -1,7 +1,69 @@
 // 今日のヒント（色・数字・方角・距離感）と日運・時運の短い説明。
 // 同じ暦日（利用者の地域・D-45）・同じ入力なら同じ結果になるよう、選択はすべてシードつき（D-04, L-04）。Math.random は使わない。
 
-import { moodTodayPhrase } from "./moods";
+// 色・数字・方角の文の型（D-49）。日記の文章は引用しない。役は 3 つ:
+//   now＝「今は」で始める（記録とは「書きとめたこと」でつなぐ）／theme＝テーマの言葉（お金や判断 など）を使う／plain＝どちらも使わない。
+// 1 回の表示では 3 枚が別々の役を持つ＝「今は」もテーマの言葉も 1 回だけ。
+// 違う役どうしで同じ言葉（目に入る・窓・整理・急ぐ・大丈夫 など）を使わないこと（テストで見張る）。
+// 距離感の文はどれも「今日は」で始まるので、ここでは「今日は」を使わない。
+export const HINT_TEMPLATES = Object.freeze({
+  color: {
+    now: [
+      (w) => `今は、${w.color}を身近なものの中から探してみる。見つかったら、それで十分`,
+      (w) => `今は${w.color}を、気配をそっとあずける色に。空や手もとで見かけたら、ひと呼吸おく合図に`,
+    ],
+    theme: [
+      (w) => `身につけなくても大丈夫。${w.color}が目に入ったとき、${w.theme}を選び直す時間にできそう`,
+      (w) => `${w.color}は、${w.theme}を考えるときの目印に。そばにあると落ち着けそう`,
+    ],
+    plain: [
+      (w) => `${w.color}は、目に入ったときに思い出せばいい色。肩の力を抜くきっかけに`,
+      (w) => `身のまわりで${w.color}を探すのもいい。見つからなくても、探した時間がひと休みになる`,
+    ],
+  },
+  number: {
+    now: [
+      (w) => `「${w.number}」を見かけたら、今は書きとめたことを${w.number}分だけ整理する。答えは出なくていい`,
+      (w) => `今は、気になったことを${w.number}つまで書き出す。全部でなくていい`,
+    ],
+    theme: [
+      (w) => `数字は「${w.number}」。${w.theme}で迷ったら、候補を${w.number}個までに絞る目安に`,
+      (w) => `意味を当てにいかなくて大丈夫。${w.number}回深く息を吐いてから、${w.theme}の次の一手を選ぶ`,
+    ],
+    plain: [
+      (w) => `「${w.number}」は数えるための数字。${w.number}回、息を長く吐いて肩をおろす`,
+      (w) => `時計やレシートで「${w.number}」を見つけたら、いまの自分に戻ってくる小さなしるし`,
+    ],
+  },
+  direction: {
+    now: [
+      (w) => `今は、${w.direction}を向いて、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい`,
+      (w) => `今は、${w.direction}の方を眺めながら、ゆっくり思い返す時間に。言葉にならなくてもいい`,
+    ],
+    theme: [
+      (w) => `${w.direction}へ移動する必要はないよ。窓や画面の${w.direction}側に視線を置いて、${w.theme}を見直す場所に`,
+      (w) => `${w.direction}は「進む方向」ではなく「視線を戻す方向」。${w.theme}で急いでいたら、余白をひとつ置けそう`,
+    ],
+    plain: [
+      (w) => `${w.direction}の窓や壁で、しばらく視線を休める。遠くを見ると、心もゆるむ`,
+      (w) => `${w.direction}側にあるものを、ひとつ眺める。気持ちの向きが少し変わるかも`,
+    ],
+  },
+});
+
+// 1 回の表示で 2 度出したくない言葉（色・数字・方角・距離感の 4 枚を通して。テストでも使う）
+export const HINT_WATCHED_WORDS = Object.freeze([
+  "今は", "今日", "ひとつ", "大丈夫", "十分", "目に入", "見かけ", "窓", "整理", "急", "息", "呼吸", "目印", "合図", "しるし",
+  "目安", "視線", "眺め", "見つけ", "肩", "そっと", "少し", "書き", "いい色", "だけ", "てみる", "ゆっくり", "置", "余白",
+  "そのまま", "離れ", "近", "休",
+]);
+
+// 3 枚への役の割り当て（6 通り）
+export const HINT_ROLE_ORDERS = Object.freeze(
+  [['now', 'theme', 'plain'], ['now', 'plain', 'theme'], ['theme', 'now', 'plain'],
+   ['theme', 'plain', 'now'], ['plain', 'now', 'theme'], ['plain', 'theme', 'now']]
+    .map(([color, number, direction]) => Object.freeze({ color, number, direction })),
+);
 
 // ヒントの記録の引用に使う最大の文字数（コードポイント単位。絵文字を半分に割らない。L-05）
 const RECORD_LABEL_MAX_CHARS = 36;
@@ -51,7 +113,8 @@ export function recordLabel(event) {
   return Array.from(text).slice(0, RECORD_LABEL_MAX_CHARS).join('');
 }
 
-export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores, entry = {}, { gentle = false } = {}) {
+// 6 番目の引数（{ gentle }）は寄り添いモードで日記の引用を外すためのものだった。D-49 で引用そのものを無くしたので、今は使わない（呼び出し側の互換のため残す）。
+export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores, entry = {}) {
   // --- 基本指標 ---
   const pick = stablePicker(buildHintSeed(birthSaju, todaySaju, biorhythm, entry));
   const todayElement = getElement(todaySaju.day);
@@ -70,9 +133,6 @@ export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores
   const dominantTheme = Object.entries(themeScores)
     .sort(([, a], [, b]) => b - a)[0]?.[0] || 'work';
   const dominantLabel = themeLabels[dominantTheme];
-  // 書いた文章はヒントの文に引用しない（同じ文が色・数字・方角に並んで、書いたことに引っぱられすぎたため。D-49）。
-  // 代わりに選んだ気分でつなぐ（例: おだやかな今日）。寄り添いモード(D-15)では気分の言葉も出さない。
-  const recordLead = gentle ? 'ここに書いてくれた今日' : moodTodayPhrase(entry.emoji);
   
 // 色の計算（語彙バリエーション拡張版）
 const colorMap = {
@@ -161,12 +221,10 @@ const colorName = Array.isArray(variants) ? pick(variants) : variants;
   if (direction === '西' && biorhythm.e < -30) direction = '北西';
 
 // 距離感の計算（語彙さらに拡張版）
-let distanceValue = '';
-let distanceMessage = '';
-const chooseDistance = (values, messages) => {
-  const index = pick([...Array(Math.min(values.length, messages.length)).keys()]);
-  return { value: values[index], message: messages[index] };
-};
+// 距離感は段階（themeAvg）ごとの 5 つを候補として持っておき、色・数字・方角の文が決まったあとで選ぶ（D-49）。
+let distanceChoices = [];
+const chooseDistance = (values, messages) =>
+  [...Array(Math.min(values.length, messages.length)).keys()].map((index) => ({ value: values[index], message: messages[index] }));
 
 
 if (themeAvg >= 75) {
@@ -184,7 +242,7 @@ if (themeAvg >= 75) {
     '今日は呼吸が重なる距離が落ち着きそう\n合わせようとしなくていい。',
     '今日は安心が伝わる距離が向いていそう\n近さは、信頼の延長で'
   ];
-  ({ value: distanceValue, message: distanceMessage } = chooseDistance(values, messages));
+  distanceChoices = chooseDistance(values, messages);
 
 } else if (themeAvg >= 55) {
   const values = [
@@ -201,7 +259,7 @@ if (themeAvg >= 75) {
     '今日は気配がわかる距離が楽そう\n意識しすぎなくていい',
     '今日は視線が合う距離がちょうどよさそう\n確認できれば、それで足りる'
   ];
-  ({ value: distanceValue, message: distanceMessage } = chooseDistance(values, messages));
+  distanceChoices = chooseDistance(values, messages);
 
 } else if (themeAvg >= 40) {
   const values = [
@@ -218,7 +276,7 @@ if (themeAvg >= 75) {
     '今日は干渉しない距離が向いていそう\n関わらない＝冷たい、ではない',
     '今日は自分の輪郭を保つ距離が安心につながりそう\n曖昧にしなくていい'
   ];
-  ({ value: distanceValue, message: distanceMessage } = chooseDistance(values, messages));
+  distanceChoices = chooseDistance(values, messages);
 
 } else if (themeAvg >= 25) {
   const values = [
@@ -235,7 +293,7 @@ if (themeAvg >= 75) {
     '今日は関わりを減らす選択が心を守りそう\n減らすことも調整',
     '今日は視界の外に置くことで落ち着けそう\n今はそれで十分'
   ];
-  ({ value: distanceValue, message: distanceMessage } = chooseDistance(values, messages));
+  distanceChoices = chooseDistance(values, messages);
 
 } else {
   const values = [
@@ -252,46 +310,52 @@ if (themeAvg >= 75) {
     '今日は誰とも比べない距離が安心につながりそう\n測らなくていい',
     '今日は何もしない距離が回復を助けそう\n止まることも進むこと'
   ];
-  ({ value: distanceValue, message: distanceMessage } = chooseDistance(values, messages));
+  distanceChoices = chooseDistance(values, messages);
 }
+
+// 色・数字・方角の 3 枚で、「今は」（now）とテーマの言葉（theme）はそれぞれ 1 回だけ使う（D-49）。
+// どの札がどの役を持つかもシードで決める。残りの 1 枚は言葉を借りない文（plain）。
+const roles = pick(HINT_ROLE_ORDERS);
+const words = { color: colorName, number, direction, theme: dominantLabel };
+// 1 回の表示で同じ言葉を 2 度使わない（D-49）。色の名前・テーマの言葉が入ったあとの文で数える。
+// 色 → 数字 → 方角 → 距離感の順に、それまでの文と重ならない候補から選ぶ。どれも重なるときは全部から。
+// 距離感の文はどれも「今日は」で始まるので、「今日」は数えない（3 枚の型には「今日」を入れない）。
+const repeats = (text) => HINT_WATCHED_WORDS.some((word) => word !== '今日' && text.split(word).length - 1 > 1);
+const chosen = [];
+const pickFresh = (candidates, textOf = (item) => item) => {
+  const fresh = candidates.filter((item) => !repeats([...chosen, textOf(item)].join('\n')));
+  const picked = pick(fresh.length ? fresh : candidates);
+  chosen.push(textOf(picked));
+  return picked;
+};
+const renderRole = (card) => HINT_TEMPLATES[card][roles[card]].map((template) => template(words));
+const cardMessages = { color: pickFresh(renderRole('color')), number: pickFresh(renderRole('number')), direction: pickFresh(renderRole('direction')) };
+const distance = pickFresh(distanceChoices, (choice) => choice.message);
 
 return {
   color: {
     value: colorName,
-    message: pick([
-      `${recordLead}、${colorName}を身近なものの中からひとつ見つけてみる。${dominantLabel}を整理するときの目印にできそう`,
-      `${colorName}は今日の気配を置いておく色。${recordLead}、画面や窓の外で見つけたら、ひと呼吸ぶんだけ手を止める合図に`,
-      `身につけなくても大丈夫。${colorName}が目に入ったとき、${dominantLabel}をひとつだけ選び直す時間にできそう`
-    ]),
+    message: cardMessages.color,
     emoji: '💙',
     bgColor: colorData.bgColor,
     textColor: colorData.textColor
   },
 
-number: {
-  value: number,
-  message: pick([
-    `今日の数字は「${number}」。${dominantLabel}で迷ったら、候補を${number}個までに絞るための小さな目印に`,
-    `「${number}」を見かけたら、${recordLead}に残したことを${number}分だけ整理する。答えを急がなくていい`,
-    `意味を当てにいかなくて大丈夫。${number}回深く息を吐いてから、${dominantLabel}の次の一手をひとつ選ぶ`
-  ]),
-  emoji: '🔢'
-}
-,
+  number: {
+    value: number,
+    message: cardMessages.number,
+    emoji: '🔢'
+  },
 
   direction: {
     value: direction,
-    message: pick([
-      `${direction}へ移動する必要はないよ。窓や画面の${direction}側に視線を置いて、${dominantLabel}をひとつだけ見直す場所に`,
-      `帰り道や部屋の中で${direction}が目に入ったら、${recordLead}の続きを一行だけ書く。そこから先は明日に置いていい`,
-      `今日は${direction}を「進む方向」ではなく「視線を戻す方向」に。${dominantLabel}で急いでいたら、ひとつだけ余白を置けそう`
-    ]),
+    message: cardMessages.direction,
     emoji: '🧭',
   },
 
   distance: {
-    value: distanceValue,
-    message: distanceMessage,
+    value: distance.value,
+    message: distance.message,
     emoji: '👥'
   }
 };

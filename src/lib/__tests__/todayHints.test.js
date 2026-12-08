@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildHintSeed, calculateTodayHints, getDayDescription, getHourDescription, recordLabel } from "@/lib/todayHints";
+import { buildHintSeed, calculateTodayHints, getDayDescription, getHourDescription, HINT_ROLE_ORDERS, HINT_TEMPLATES, HINT_WATCHED_WORDS, recordLabel } from "@/lib/todayHints";
 
 const BIRTH = { year: "庚午", month: "己卯", day: "丙子", hour: "甲午" };
 const TODAY = { year: "丙午", month: "己亥", day: "壬寅", hour: "丙午" };
@@ -50,30 +50,48 @@ describe("record label (L-05: surrogate-safe 36 chars)", () => {
   });
 });
 
-describe("today hints do not quote the diary (D-49)", () => {
-  const messages = (hints) => [hints.color.message, hints.number.message, hints.direction.message, hints.distance.message].join("\n");
+describe("today hints do not quote the diary, and say 「今は」 and the theme once each (D-49)", () => {
+  const cards = (hints) => [hints.color.message, hints.number.message, hints.direction.message];
+  const count = (text, word) => text.split(word).length - 1;
 
-  it("never quotes the written event, and links to the record through the chosen mood", () => {
-    let usedMood = 0;
-    for (let i = 0; i < 60; i += 1) {
-      const event = `今日は遅く起きた。夕方はダンスのクラス${i}。`;
-      const text = messages(calculateTodayHints(BIRTH, TODAY, { p: i - 30, e: 10, i: 20 }, SCORES, { event, intuition: "お腹いっぱい", emoji: "😌", type: "past" }));
-      expect(text).not.toContain("遅く起きた");
-      expect(text).not.toContain("お腹いっぱい");
-      expect(text).not.toContain("と書いていた");
-      if (text.includes("おだやかな今日")) usedMood += 1;
+  it("never quotes the diary; 「今は」 and the theme label appear exactly once across color, number and direction", () => {
+    const roleSets = new Set();
+    for (let i = 0; i < 80; i += 1) {
+      const entry = { event: `今日は遅く起きた。夕方はダンスのクラス${i}。`, intuition: "お腹いっぱい", emoji: "😌", type: "past" };
+      const hints = calculateTodayHints(BIRTH, TODAY, { p: i - 40, e: 10, i: 20 }, SCORES, entry);
+      const text = cards(hints).join("\n");
+      expect(`${text}\n${hints.distance.message}`).not.toMatch(/遅く起きた|お腹いっぱい|と書いていた/);
+      expect(count(text, "今は")).toBe(1);
+      expect(count(text, "仕事や学び")).toBe(1); // SCORES でいちばん高いのは work
+      roleSets.add(cards(hints).map((m) => (m.includes("今は") ? "now" : m.includes("仕事や学び") ? "theme" : "plain")).join(","));
     }
-    expect(usedMood).toBeGreaterThan(0);
+    expect(roleSets.size).toBeGreaterThan(1); // 役の割り当てもシードで変わる
   });
 
-  it("falls back to a plain 「今日」 for an unknown mood, and keeps the gentle wording in gentle mode", () => {
-    for (let i = 0; i < 40; i += 1) {
-      const entry = { event: `記録${i}`, emoji: "?" };
-      const plain = messages(calculateTodayHints(BIRTH, TODAY, { p: 0, e: 0, i: 0 }, SCORES, entry));
-      expect(plain).not.toContain("記録");
-      expect(plain).not.toContain("振り返ると");
-      const gentle = messages(calculateTodayHints(BIRTH, TODAY, { p: 0, e: 0, i: 0 }, SCORES, { ...entry, emoji: "😢" }, { gentle: true }));
-      expect(gentle).not.toContain("悲しい今日");
+  it("rarely repeats a watched word across all four cards (the distance card is picked to avoid the others)", () => {
+    let repeated = 0;
+    const total = 1000;
+    for (let i = 0; i < total; i += 1) {
+      const bio = { p: (i % 21) * 10 - 100, e: ((i * 7) % 21) * 10 - 100, i: ((i * 13) % 21) * 10 - 100 };
+      const scores = { love: (i * 11) % 97, money: (i * 17) % 89, work: (i * 23) % 83, health: (i * 29) % 79 };
+      const hints = calculateTodayHints(BIRTH, TODAY, bio, scores, { event: `記録${i}`, emoji: "😌" });
+      const text = [hints.color.message, hints.number.message, hints.direction.message, hints.distance.message.replaceAll("今日", "")].join("\n");
+      if (HINT_WATCHED_WORDS.some((word) => word !== "今日" && count(text, word) > 1)) repeated += 1;
+    }
+    expect(repeated / total).toBeLessThan(0.05);
+  });
+
+  it("templates of different roles never share a watched word, for any role order", () => {
+    const words = { color: "柔らかな赤", number: 7, direction: "南", theme: "お金や判断" };
+    const watched = HINT_WATCHED_WORDS.filter((word) => word !== "今日");
+    for (const order of HINT_ROLE_ORDERS) {
+      const pools = ["color", "number", "direction"].map((card) => HINT_TEMPLATES[card][order[card]].map((t) => t(words)));
+      for (const a of pools[0]) for (const b of pools[1]) for (const c of pools[2]) {
+        const text = [a, b, c].join("\n");
+        for (const word of watched) {
+          expect(count(text, word), `${word}: ${text}`).toBeLessThanOrEqual(1);
+        }
+      }
     }
   });
 });
