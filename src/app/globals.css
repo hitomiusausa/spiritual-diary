@@ -553,3 +553,10 @@ dialog.kiri-modal::backdrop { background: transparent; }
   max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
 }
+
+/* 「灯りがともりました」の歓迎（チャット欄の最初）。枠なしで、上から灯りがにじむ塗り（TestFlight 1.0 (2) の声） */
+.kiri-welcome-glow {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 0%, rgba(232, 201, 142, 0.13), transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 100%, rgba(255, 255, 255, 0.035), transparent 80%);
+}

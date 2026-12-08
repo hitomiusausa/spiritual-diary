@@ -162,7 +162,8 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
   return (
     <ModalFrame onClose={closeChat} initialFocus="[data-kiri-chat-close]" className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label="Kiriとの対話">
       {/* 購読中（話せる状態）だけ data-kiri-lit を付ける。読むだけの欄は今の見た目のまま（D-46 Ruling 12） */}
-      <div data-kiri-lit={talkLitAttr(!readOnly)} className="bg-kiri-plum border border-kiri-gold/30 rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
+      {/* スマホ幅は会話が短くても画面の上の方から開く（h-[88dvh]・TestFlight 1.0 (2) の声）。sm 以上は中身の高さ */}
+      <div data-kiri-lit={talkLitAttr(!readOnly)} className="bg-kiri-plum border border-kiri-gold/30 rounded-2xl w-full max-w-lg h-[88dvh] sm:h-auto max-h-[88vh] flex flex-col overflow-hidden">
         <div className="relative shrink-0 p-4 border-b border-white/10 flex items-center justify-between">
           <span className="kiri-lit-topline kiri-lit-baseline" aria-hidden="true" />
           {/* 見出しと状態の文字は割らない。大きい文字では状態の文字を見出しの下の行へ（A1-03・kiri-dt-chathead） */}
@@ -180,8 +181,8 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
         <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0" style={{ minHeight: 'min(12rem, 25dvh)' }}>
           {/* 歓迎は最初の送信の前だけ（送ったあとは畳む。A1-01）。会話ログには保存しない（Ruling 13） */}
           {welcome && !readOnly && messages.length === 0 && (
-            <section data-kiri-lit={TALK_LOOK} aria-labelledby="kiri-chat-welcome-title" className="kiri-lit-card kiri-rise relative overflow-hidden rounded-2xl border border-kiri-gold/25 bg-white/[0.03] px-4 pt-5 pb-4 text-center">
-              <span className="kiri-lit-topline" aria-hidden="true" />
+            <section data-kiri-lit={TALK_LOOK} aria-labelledby="kiri-chat-welcome-title" className="kiri-welcome-glow kiri-rise relative overflow-hidden rounded-2xl px-4 pt-5 pb-4 text-center">
+              {/* 枠は付けず、背景にふわっと灯りの塗り（TestFlight 1.0 (2) の声・globals.css の kiri-welcome-glow） */}
               <span className="kiri-lit-orb left-1/2 top-2 w-28 h-28 -translate-x-1/2" aria-hidden="true" />
               <Image src="/kiri-avatar-144.png" alt="" width={56} height={56} className="kiri-lit-avatar relative mx-auto w-14 h-14 rounded-full border border-kiri-gold/25 object-cover" />
               <h3 id="kiri-chat-welcome-title" className="relative font-display text-base tracking-wider text-kiri-gold mt-3">{welcome.title}</h3>

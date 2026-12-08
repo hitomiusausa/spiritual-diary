@@ -99,7 +99,7 @@ export function paywallView(offering) {
       priceLabel: `月額 ${price}`,
       priceSub: `最初の${trial.periodLabel}は無料・その後は毎月自動で更新`,
       ctaLabel: `${trial.periodLabel} 無料で試す`,
-      fine: `無料期間が終わる24時間前までに解約しないと、月額${price}で自動更新されます。${CANCEL_NOTE}${FREE_NOTE}`,
+      fine: `無料期間が終わる24時間前までに解約しない場合、月額${price}で自動更新されます。${CANCEL_NOTE}${FREE_NOTE}`,
     };
   }
   return {
@@ -107,7 +107,7 @@ export function paywallView(offering) {
     priceLabel: `月額 ${price}`,
     priceSub: "毎月自動で更新",
     ctaLabel: `月額${price}で始める`,
-    fine: `次の更新日の24時間前までに解約しないと、自動で更新されます。${CANCEL_NOTE}${FREE_NOTE}`,
+    fine: `次の更新日の24時間前までに解約しない場合、自動で更新されます。${CANCEL_NOTE}${FREE_NOTE}`,
   };
 }
 
