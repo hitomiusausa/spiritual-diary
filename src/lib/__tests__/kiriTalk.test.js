@@ -186,7 +186,7 @@ describe("entryCardView（結果画面の入口カード）", () => {
     expect(entryCardView({ entitled: false, offering: eligible, hasLog: false })).toEqual({
       kicker: unsubscribedKicker,
       body: unsubscribedBody,
-      primaryLabel: "最初の1週間は無料で試す",
+      primaryLabel: "まずは1週間、無料で試す",
       note: "その後 月額¥480・いつでも解約できます",
       trialNote: null,
       showReadLog: false,

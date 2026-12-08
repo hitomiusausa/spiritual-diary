@@ -136,7 +136,7 @@ export function entryCardView({ entitled, offering, hasLog, isTrial = false, wil
   return {
     kicker: `${KIRI_TALK_NAME}（月額）`,
     body: "今日の読み解きと記録をふまえて、気になったところをKiriに話しかけられます。",
-    primaryLabel: trial ? `最初の${trial.periodLabel}は無料で試す` : "Kiriと話してみる",
+    primaryLabel: trial ? `まずは${trial.periodLabel}、無料で試す` : "Kiriと話してみる",
     note: price ? `${trial ? "その後 " : ""}月額${price}・いつでも解約できます` : null,
     trialNote: null,
     showReadLog: Boolean(hasLog),
