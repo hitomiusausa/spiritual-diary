@@ -1,6 +1,8 @@
 // 今日のヒント（色・数字・方角・距離感）と日運・時運の短い説明。
 // 同じ暦日（利用者の地域・D-45）・同じ入力なら同じ結果になるよう、選択はすべてシードつき（D-04, L-04）。Math.random は使わない。
 
+import { moodTodayPhrase } from "./moods";
+
 // ヒントの記録の引用に使う最大の文字数（コードポイント単位。絵文字を半分に割らない。L-05）
 const RECORD_LABEL_MAX_CHARS = 36;
 const FNV_OFFSET_BASIS = 2166136261;
@@ -68,11 +70,9 @@ export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores
   const dominantTheme = Object.entries(themeScores)
     .sort(([, a], [, b]) => b - a)[0]?.[0] || 'work';
   const dominantLabel = themeLabels[dominantTheme];
-  const eventLabel = recordLabel(entry.event);
-  // 寄り添いモード(D-15)では、つらい言葉を色や数字の話の中で引用しない
-  const recordLead = gentle
-    ? 'ここに書いてくれた今日'
-    : eventLabel ? `「${eventLabel}」と書いていた今日` : '今日の記録を振り返ると';
+  // 書いた文章はヒントの文に引用しない（同じ文が色・数字・方角に並んで、書いたことに引っぱられすぎたため。D-49）。
+  // 代わりに選んだ気分でつなぐ（例: おだやかな今日）。寄り添いモード(D-15)では気分の言葉も出さない。
+  const recordLead = gentle ? 'ここに書いてくれた今日' : moodTodayPhrase(entry.emoji);
   
 // 色の計算（語彙バリエーション拡張版）
 const colorMap = {

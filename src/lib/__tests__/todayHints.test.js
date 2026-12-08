@@ -49,3 +49,31 @@ describe("record label (L-05: surrogate-safe 36 chars)", () => {
     }
   });
 });
+
+describe("today hints do not quote the diary (D-49)", () => {
+  const messages = (hints) => [hints.color.message, hints.number.message, hints.direction.message, hints.distance.message].join("\n");
+
+  it("never quotes the written event, and links to the record through the chosen mood", () => {
+    let usedMood = 0;
+    for (let i = 0; i < 60; i += 1) {
+      const event = `今日は遅く起きた。夕方はダンスのクラス${i}。`;
+      const text = messages(calculateTodayHints(BIRTH, TODAY, { p: i - 30, e: 10, i: 20 }, SCORES, { event, intuition: "お腹いっぱい", emoji: "😌", type: "past" }));
+      expect(text).not.toContain("遅く起きた");
+      expect(text).not.toContain("お腹いっぱい");
+      expect(text).not.toContain("と書いていた");
+      if (text.includes("おだやかな今日")) usedMood += 1;
+    }
+    expect(usedMood).toBeGreaterThan(0);
+  });
+
+  it("falls back to a plain 「今日」 for an unknown mood, and keeps the gentle wording in gentle mode", () => {
+    for (let i = 0; i < 40; i += 1) {
+      const entry = { event: `記録${i}`, emoji: "?" };
+      const plain = messages(calculateTodayHints(BIRTH, TODAY, { p: 0, e: 0, i: 0 }, SCORES, entry));
+      expect(plain).not.toContain("記録");
+      expect(plain).not.toContain("振り返ると");
+      const gentle = messages(calculateTodayHints(BIRTH, TODAY, { p: 0, e: 0, i: 0 }, SCORES, { ...entry, emoji: "😢" }, { gentle: true }));
+      expect(gentle).not.toContain("悲しい今日");
+    }
+  });
+});
