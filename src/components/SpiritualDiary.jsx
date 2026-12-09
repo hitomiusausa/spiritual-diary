@@ -29,7 +29,7 @@ import {
   restorePurchases,
 } from '@/lib/purchases';
 import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
-import { questionLine, questionPlaceholder } from '@/lib/kiriQuestions';
+import { recordQuestionNote, recordQuestionParts } from '@/lib/kiriQuestions';
 import SupportCard from '@/components/SupportCard';
 import { entryNeedsSupport } from '@/lib/kiriSafety';
 import { apiUrl } from '@/lib/apiUrl';
@@ -292,7 +292,6 @@ export default function SpiritualDiary() {
   });
   const [placeholders, setPlaceholders] = useState({
     mood: '例: 穏やかで少し眠い',
-    event: '例: 朝のコーヒーが美味しくて気分が上がった。今日までの仕事も無事終わらせることができた。\nこれから買い物に行って、晩酌しながらドラマの続きを観る予定。',
     intuition: '例: 大切な人との繋がりを感じる'
   });
   const [result, setResult] = useState(null);
@@ -1905,13 +1904,11 @@ export default function SpiritualDiary() {
     }
 
     if (step === 'input') {
-      // 購読中の毎日の印（D-46 2-3・3 章）: 背景の金の小さな光と、「記録する」欄の書き出しの問い。
-      // 直近の記録が寄り添いモードなら問いは出さず、今の例文のまま（Ruling 6）。画面の組み方は変えない（Ruling 14）。
+      // 購読中の毎日の印（D-46 2-3・3 章）: 背景の金の小さな光。「記録する」欄の問いは全員に毎日同じものを出す（D-50）。
       const inputLit = CHAT_UI_BUILD && talkEntitled;
       // 直近が寄り添いの結果なら、次の記録を書くまで金の光も問いも出さない（Ruling 6・Ruling 19）。
       const supportRecent = Boolean(history[0]?.result?.support);
       const inputGlow = inputLit && !supportRecent;
-      const eventQuestion = inputGlow ? questionPlaceholder() : null;
       return (
         <>
           {renderWhiteoutTransition()}
@@ -2002,25 +1999,28 @@ export default function SpiritualDiary() {
 
                     <div>
                       <label className="block text-white text-sm mb-1 font-medium">記録する</label>
-                      <p className={`${eventQuestion ? 'kiri-dt-event-help ' : ''}text-xs text-kiri-lilac-ink mb-2`}>今日の予定や出来事を、自由に記録してください（1,200文字まで）</p>
-                      {/* 大きい文字では例文が欄の中で切れるので、説明の行の場所に問いを見える行で出す（CSS だけで切り替え。A2-01・Ruling 25）。
-                          ふだんは見えない。読み上げは下の sr-only の説明で読むので、この行は二重に読ませない */}
-                      {eventQuestion && <p className="kiri-dt-event-question text-xs text-kiri-lilac-ink mb-2" aria-hidden="true">{questionLine()}</p>}
+                      {/* 問いは全員に毎日同じ 1 つ。欄の上の見える行に出し、書いている間も消えない（D-50）。
+                          ことばの途中で折れないよう、かたまりごとに inline-block で折る */}
+                      <p id="kiri-event-question" className="text-[0.95rem] font-medium text-kiri-fog leading-relaxed">
+                        {recordQuestionParts().map((part, index) => (
+                          <span key={part} className="inline-block">{part}{index === 2 ? '\u00a0' : ''}</span>
+                        ))}
+                      </p>
+                      <p id="kiri-event-note" className="text-xs text-kiri-lilac-ink mt-0.5 mb-2">{recordQuestionNote()}</p>
                       {entry.event.length > ENTRY_EVENT_MAX_CHARS && <p role="alert" className="text-xs text-kiri-danger mb-2">出来事は1,200文字までです（現在{entry.event.length}文字）。入力は残しています。</p>}
-                      {/* 枠と内側の余白は外の箱に持たせ、文字は内側でスクロールさせる（上下の余白が文字で埋まらない。2026-10-09） */}
-                      <label className={`block w-full px-3 py-2.5 rounded-lg bg-white/10 border border-kiri-lilac/50 focus-within:ring-2 focus-within:ring-kiri-lilac h-32 kiri-dt-event${eventQuestion ? ' kiri-dt-event-asked' : ''} cursor-text`}>
+                      {/* 枠と内側の余白は外の箱に持たせ、文字は内側でスクロールさせる（上下の余白が文字で埋まらない。2026-10-09）。
+                          文字数の目安は欄の右下（D-50）。文字と重ならないよう下の余白を広げる */}
+                      <label className="relative block w-full px-3 pt-2.5 pb-6 rounded-lg bg-white/10 border border-kiri-lilac/50 focus-within:ring-2 focus-within:ring-kiri-lilac h-32 kiri-dt-event cursor-text">
                         <textarea
                           aria-invalid={entry.event.length > ENTRY_EVENT_MAX_CHARS || undefined}
                           value={entry.event}
                           onChange={(e) => setEntry({...entry, event: e.target.value})}
-                          placeholder={eventQuestion ?? placeholders.event}
                           aria-label="記録する"
-                          aria-describedby={eventQuestion ? 'kiri-event-question' : undefined}
-                          className="block w-full h-full p-0 text-sm bg-transparent text-white border-0 focus:outline-none resize-none placeholder-kiri-lilac-ink"
+                          aria-describedby="kiri-event-question kiri-event-note kiri-event-limit"
+                          className="block w-full h-full p-0 text-sm bg-transparent text-white border-0 focus:outline-none resize-none"
                         />
+                        <span id="kiri-event-limit" className="pointer-events-none absolute right-2.5 bottom-1.5 text-[0.6875rem] text-kiri-lilac-ink">1,200文字まで</span>
                       </label>
-                      {/* 例文は読み上げで飛ばされることがあるので、同じ問いを見えない説明として欄に結ぶ */}
-                      {eventQuestion && <span id="kiri-event-question" className="sr-only">{eventQuestion}</span>}
                     </div>
 
                     <div>

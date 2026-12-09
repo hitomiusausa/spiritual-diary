@@ -278,8 +278,8 @@ describe("約束と法務の読み合わせ（S-P2-1〜4・R-P2-6）", () => {
       expect(TEXT[name]).not.toContain("手紙のための記録の抜き書き");
     }
     expect(TEXT.terms).toContain("端末の地域の暦のひと月に3通まで");
-    // 書き出しの問いは約束に並べず、規約と特商法の役務の内容に 1 文だけ（70-fable-ruling 裁定 3）
-    for (const name of ["terms", "legal"]) expect(TEXT[name]).toContain("Kiriからの書き出しの問い（1日に1つ・あらかじめ用意した文で、AIは使いません）を表示します");
+    // 「記録する」欄の問いは全員に出すものになったので、購読の役務には書かない（D-50）
+    for (const name of ["terms", "legal"]) expect(TEXT[name]).not.toContain("書き出しの問い");
   });
 
   it("1 日の上限は日本時間で数えると、規約とサポートに書いてある", () => {

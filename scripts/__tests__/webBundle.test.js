@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WEB_BUNDLE_FORBIDDEN, findPurchaseUiInWebBundle } from "../lib/webBundle.mjs";
 import { KIRI_TALK_NAME, kiriTalkPromises, welcomeView } from "../../src/lib/kiriTalk.js";
-import { questionPlaceholder } from "../../src/lib/kiriQuestions.js";
 import { letterReceiveLabel } from "../../src/lib/kiriLetter.js";
 import { letterDayCountLines } from "../../src/lib/kiriLetterTemplates.js";
 import { SLEEP_MUSIC_TITLE } from "../../src/lib/sleepMusic.js";
@@ -38,9 +37,8 @@ describe("Web の本番バンドルに購入まわりが無いこと（F-B6）",
     expect(SLEEP_MUSIC_TITLE).toBe("Kiriのハミング");
   });
 
-  it("書き出しの問いの例文も目印に入っている（D-46 Ruling 16）", () => {
-    expect(WEB_BUNDLE_FORBIDDEN).toContain("思いつかなければ、今日あったことを");
-    expect(questionPlaceholder(new Date("2026-11-16T12:00:00+09:00"), "Asia/Tokyo")).toContain("思いつかなければ、今日あったことを");
+  it("「記録する」欄の問いは全員に出すので、目印に入れない（D-50）", () => {
+    expect(WEB_BUNDLE_FORBIDDEN).not.toContain("思いつかなければ、今日あったことを");
   });
 
   it("きれいなバンドルは問題なし", () => {

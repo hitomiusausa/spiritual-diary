@@ -234,24 +234,6 @@ describe("チャット欄を開いた直後（A2-02・Ruling 26）と残り通�
   });
 });
 
-describe("大きい文字の書き出しの問い（A2-01・Ruling 25）", () => {
-  const diary = readFileSync(join(process.cwd(), "src/components/SpiritualDiary.jsx"), "utf8");
-  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-  it("問いがある日は、説明の行・見える問いの行・欄に目印を付け、読み上げの結びつきは保つ", () => {
-    expect(diary).toContain("kiri-dt-event-help");
-    expect(diary).toContain("className={`block w-full px-3 py-2.5 rounded-lg bg-white/10 border border-kiri-lilac/50 focus-within:ring-2 focus-within:ring-kiri-lilac h-32 kiri-dt-event${eventQuestion ? ' kiri-dt-event-asked' : ''} cursor-text`}");
-    expect(diary).toMatch(/<p className="kiri-dt-event-question text-xs text-kiri-lilac-ink mb-2" aria-hidden="true">\{questionLine\(\)\}<\/p>/);
-    expect(diary).toContain("aria-describedby={eventQuestion ? 'kiri-event-question' : undefined}");
-    expect(diary).toContain('<span id="kiri-event-question" className="sr-only">{eventQuestion}</span>');
-  });
-  it("ふだんは見える問いの行を隠し、大きい文字では説明の行と例文を隠して問いの行を出す（CSS だけ）", () => {
-    expect(css).toMatch(/\.kiri-dt-event-question \{[^}]*clip: rect\(0, 0, 0, 0\)/);
-    expect(css).toMatch(/html\[data-kiri-large-text\] \.kiri-dt-event-question \{[^}]*position: static/);
-    expect(css).toMatch(/html\[data-kiri-large-text\] \.kiri-dt-event-help \{\s*display: none;/);
-    expect(css).toMatch(/html\[data-kiri-large-text\] \.kiri-dt-event-asked textarea::placeholder \{\s*color: transparent;/);
-  });
-});
-
 describe("寄り添いの日のあと（A2-P2-3・Ruling 19）", () => {
   const diary = readFileSync(join(process.cwd(), "src/components/SpiritualDiary.jsx"), "utf8");
   it("入力画面の光は直近が寄り添いのとき出さず、振り返りの手紙のカードに supportRecent を渡す", () => {

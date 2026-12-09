@@ -149,7 +149,6 @@ export function talkBenefits(letterFeature = LETTER_FEATURE, humming = HUMMING_P
     `Kiriと話す（1日${talkDailyLimit()}通まで）`,
     ...(letterFeatureOn(letterFeature) ? ["月の手紙（月が明けたら1通）"] : []),
     ...(hummingPromiseOn(humming) ? [`Kiriのハミング（${sleepTracks().length}曲・おやすみタイマー）`] : []),
-    "書き出しの問い（毎日ひとつ）",
   ];
 }
 

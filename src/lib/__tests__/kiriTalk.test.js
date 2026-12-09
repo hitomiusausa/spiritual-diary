@@ -31,7 +31,7 @@ import {
 } from "@/lib/kiriTalk";
 import { sleepTracks } from "@/lib/sleepMusic";
 import { LETTER_USER_MONTHLY_LIMIT_DEFAULT, USER_DAILY_LIMIT_DEFAULT } from "@/lib/apiGuard";
-import { questionPlaceholder } from "@/lib/kiriQuestions";
+import { recordQuestion, recordQuestionNote } from "@/lib/kiriQuestions";
 
 const eligible = { priceString: "¥480", productId: "p", trial: { eligible: true, periodLabel: "1週間" } };
 const ineligible = { priceString: "¥480", productId: "p", trial: { eligible: false, periodLabel: "1週間" } };
@@ -73,7 +73,7 @@ describe("商品名と約束（D-30）", () => {
     for (const word of ["ロック中も", "いつでも", "ぐっすり", "癒やし", "聴き放題", "よく眠れ", "リラックス"]) expect(JSON.stringify(on)).not.toContain(word);
     expect(kiriTalkPromises("off", "on").map((promise) => promise.icon)).toEqual(["talk", "humming", "keep"]);
     expect(talkBenefits()).not.toContain(`Kiriのハミング（${count}曲・おやすみタイマー）`);
-    expect(talkBenefits("on", "on")).toEqual(["Kiriと話す（1日60通まで）", "月の手紙（月が明けたら1通）", `Kiriのハミング（${count}曲・おやすみタイマー）`, "書き出しの問い（毎日ひとつ）"]);
+    expect(talkBenefits("on", "on")).toEqual(["Kiriと話す（1日60通まで）", "月の手紙（月が明けたら1通）", `Kiriのハミング（${count}曲・おやすみタイマー）`]);
     const sheet = readFileSync(join(process.cwd(), "src/components/PaywallSheet.jsx"), "utf8");
     expect(sheet).toMatch(/humming: Music/);
   });
@@ -216,8 +216,8 @@ describe("entryCardView（結果画面の入口カード）", () => {
 describe("購読中にできること・残り通数（D-46 2-4・4-3）", () => {
   it("上限の数字はサーバーの既定（USER_DAILY_LIMIT_DEFAULT）と同じ", () => {
     expect(kiriTalkPromises()[0].title).toBe(`Kiriと話せる（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`);
-    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "月の手紙（月が明けたら1通）", "書き出しの問い（毎日ひとつ）"]);
-    expect(talkBenefits("off")).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "書き出しの問い（毎日ひとつ）"]);
+    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "月の手紙（月が明けたら1通）"]);
+    expect(talkBenefits("off")).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`]);
     expect(remainingLabel(null)).toBe(`1日${USER_DAILY_LIMIT_DEFAULT}通まで`);
   });
 
@@ -433,7 +433,8 @@ describe("文言の規律", () => {
       ...talkBenefits("off"),
       remainingLabel(null),
       remainingLabel({ used: 3, limit: 60 }),
-      questionPlaceholder(new Date("2026-11-16T12:00:00+09:00"), "Asia/Tokyo"),
+      recordQuestion(),
+      recordQuestionNote(),
     ];
     for (const text of views) expect(text).not.toMatch(FORBIDDEN);
   });
