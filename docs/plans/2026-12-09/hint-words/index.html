@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri 今日のヒントの言葉の読み直し</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#d6cbe7;--gold:#e8c98e;--line:rgba(199,184,220,.25);--wood:#8fbf9f;--fire:#d9a180;--earth:#d3b98a;--metal:#c9c4bd;--water:#94aed6}
+*{box-sizing:border-box}body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 120px;max-width:1100px;margin:auto}
+h1{font-size:21px;margin:0 0 8px}h2{font-size:17px;color:var(--gold);margin:32px 0 6px}.lead{color:var(--ink);font-size:14px;margin:0 0 10px}.lead b{color:#fff}
+ul.lead{padding-left:1.2em}
+.item{display:grid;grid-template-columns:120px 1fr 1fr 220px;gap:12px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+@media (max-width:800px){.item{grid-template-columns:1fr}}
+.grp{font-size:13px;color:var(--ink)}.grp .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.w{display:inline-block;font-size:11px;border-radius:999px;padding:0 8px;margin-top:4px}.w.must{background:rgba(227,154,154,.18);color:#efb4b4}.w.may{background:rgba(214,203,231,.12);color:var(--ink)}
+.old,.new{font-family:"Shippori Mincho",serif;font-weight:700;font-size:17px}.old{color:#bdb4cc;text-decoration:line-through;text-decoration-color:rgba(227,154,154,.6)}.new{color:#fff}
+.msg{font-family:"Shippori Mincho",serif;font-weight:600;font-size:14px;color:var(--ink);margin-top:4px;white-space:pre-line}
+.why{font-size:13px;color:var(--ink);margin-top:6px}
+.ctl label{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:4px}
+.ctl input[type=text]{width:100%;font:inherit;font-size:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 8px;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(23,21,34,.96);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.bar button{font:inherit;font-weight:700;background:var(--gold);color:#20182b;border:0;border-radius:10px;padding:10px 18px;cursor:pointer}.bar .s{font-size:13px;color:var(--ink)}
+.bulk{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;margin-right:6px}
+</style></head><body>
+<h1>今日のヒントの言葉の読み直し</h1>
+<p class="lead">新しい係4人（色：自然さ・正確さ／距離感：自然さ・正確さ）の結果を1つにまとめて、私（く！ちゃん）が言いかえ案を1つずつ選んだよ。<b>どれも最初は「採用」</b>にしてあるので、元のままがいいもの・別の言葉にしたいものだけ変えて、最後に「結果をコピー」で貼ってね。</p>
+<ul class="lead">
+<li><b>色の名前の決まり（係の2人の意見から）</b>：①目で見つけられる「身近なもの＋色」の形にする（気分・体の感覚・標語のような言葉を先に置かない） ②五行のしるしの色に合わせる（特に金は<b>白・銀・灰</b>。金色・真鍮・水晶・空気をやめる） ③沈んだ日（dark）も「静か・しっとり」に（溶岩・紅蓮・鉛・深海のような重い言葉をやめる） ④「やさしい」「やわらかな」「そば」はひらがなにそろえる</li>
+<li><b>距離感の決まり</b>：言葉は「人との近さ・遠さ」にする（休む・手放す・比べない のような「すること」をやめる）。点の絵の離れぐあいと合うように。いちばん離れる段（1）は全部入れかえ</li>
+<li><b>しくみ</b>：同じ場所の言葉を入れかえるだけなので、同じ日・同じ入力なら同じヒントが出るのは変わらない。距離感は、昔の記録の言葉も段階がわかるように、古い言葉の対応表を残す（正確さの係の指摘）</li>
+<li>きょう先に直した18個のうち「澄んだ水晶の色」（水晶も無色透明）と「研ぎ澄まされた銀の光」（刃物の連想）と「重心が下がる焦げ茶」（体の感覚）は、係に指摘されたのでもう一度入れかえ案を出した。「鼓動のような赤」も「目で探せない」と言われたので案を出した（ひとみうさが決めたものなので、元のままでも大丈夫）</li>
+</ul>
+<div id="list"></div>
+<div class="bar"><span class="s" id="count"></span><button type="button" id="copy">結果をコピー</button></div>
+<script>
+const C=(g,e,old,nw,why,w)=>({kind:'色',g,e,old,new:nw,why,w});
+const D=(lv,old,nw,msg,why,w)=>({kind:'距離感',g:'段階'+lv+(lv==5?'（いちばん近い）':lv==1?'（いちばん離れる）':''),old,new:nw,msg,why,w});
+const ITEMS=[
+// 木
+C('木・明るい日','wood','風が抜ける葉の色','風にゆれる葉の色','「風が抜ける」は動きで、色として浮かばない','may'),
+C('木・明るい日','wood','生まれたばかりの緑','陽に透ける葉の色','若葉・芽吹き・新緑と似すぎ','may'),
+C('木・明るい日','wood','光を吸い込む新緑','光にすける新緑','新緑は光を透かす。「吸い込む」だと暗い','may'),
+C('木・明るい日','wood','上へと伸びる蔦の色','伸びはじめた若芽の緑','動きの描写。蔦は濃い緑で明るい日に合いにくい','may'),
+C('木・ふつう','wood','優しい緑','やさしい緑','ひらがなにそろえる','may'),
+C('木・ふつう','wood','呼吸しやすい緑','やわらかな若草色','体の感覚の言葉で、目で探せない','must'),
+C('木・ふつう','wood','木漏れ日のエメラルド','木漏れ日に光る葉の緑','木漏れ日は黄色い光でエメラルドとずれる','may'),
+C('木・ふつう','wood','深呼吸を誘うミント','澄んだミントグリーン','前半が気分の言葉','may'),
+C('木・沈んだ日','wood','根を張る力強い緑','常緑樹の濃い緑','根は緑ではない。「力強い」が強い','may'),
+C('木・沈んだ日','wood','苔むした静寂の緑','しっとりとした苔の緑','「苔むした静寂」がぎこちない。静寂は色ではない','must'),
+C('木・沈んだ日','wood','古木に宿る深い緑','古木の葉かげの緑','同じ段の「深い緑」と重なる','may'),
+// 火
+C('火・明るい日','fire','火花のような色','線香花火の灯りの色','火花はとがった印象で、色も定まらない','may'),
+C('火・明るい日','fire','焚き火の先の色','焚き火のゆらぐ橙','「先」が先端か向こうか読み分けられない','must'),
+C('火・明るい日','fire','生まれたての陽光色','昇りたての朝日の色','「陽光色」はふだん使わない。陽光は黄寄り','may'),
+C('火・明るい日','fire','心に火を灯すマゼンタ','夕映えのオレンジ','標語のよう。マゼンタは赤紫で火の赤橙とずれる','must'),
+C('火・ふつう','fire','柔らかな赤','やわらかな赤','ひらがなにそろえる','may'),
+C('火・ふつう','fire','ぬくもりの街灯色','窓にともる灯りの色','「街灯色」がこなれていない','may'),
+C('火・ふつう','fire','鼓動のような赤','熟れた木の実の赤','鼓動は目に見えず、探す色として弱い（きょう決めたもの。元のままでも可）','may'),
+C('火・ふつう','fire','暖炉の傍のアンバー','暖炉のそばのアンバー','「傍」が読みにくい','may'),
+C('火・沈んだ日','fire','熾火の色','炭に残る火の色','「熾」が読めない人がいそう','may'),
+C('火・沈んだ日','fire','情熱が沈んだ赤','落ち着いたワインレッド','抽象的で、気分が落ちているようにも読める','may'),
+C('火・沈んだ日','fire','地表を流れる溶岩の赤','囲炉裏の炭の赤','災害を思わせて強い。流れる溶岩は明るく光るので沈んだ日に合わない','must'),
+C('火・沈んだ日','fire','静かに燃え続ける真紅','静かに灯る真紅','少し熱が強い','may'),
+C('火・沈んだ日','fire','記憶の底に眠る紅蓮','古い漆器の深紅','紅蓮は燃えさかる炎・地獄の連想。「眠る」と食いちがう','must'),
+// 土
+C('土・明るい日','earth','祝祭を彩る黄金色','実った稲穂の黄金色','祝祭は抽象的でにぎやかすぎる','may'),
+C('土・明るい日','earth','輝きを秘めた砂岩色','日なたの砂岩の色','「秘めた」は見て分からない','may'),
+C('土・明るい日','earth','未来を照らす山吹色','咲きはじめの山吹色','標語のようで、色として探せない','must'),
+C('土・ふつう','earth','優しいベージュ','やさしいベージュ','ひらがなにそろえる','may'),
+C('土・ふつう','earth','やわらかな生成り色','やわらかな麦わら色','生成りは白に近く、土の黄土より金（白）寄り','may'),
+C('土・ふつう','earth','足もとの土の色','日なたの赤土色','同じ段の「土の色」とほぼ同じ','may'),
+C('土・ふつう','earth','すべてを包むテラコッタ','素焼きの鉢のテラコッタ','「すべてを包む」が大げさ','may'),
+C('土・ふつう','earth','懐かしい砂利道の色','懐かしい土の道の色','砂利は灰色で、土の黄土と食いちがう','must'),
+C('土・沈んだ日','earth','重心が下がる焦げ茶','煎った豆の焦げ茶','体の感覚の言葉で色にならない','must'),
+C('土・沈んだ日','earth','命を育む肥沃な黒土','畑のしっとりした黒土','「肥沃」が硬い','may'),
+C('土・沈んだ日','earth','祈りが染み込んだ大地色','雨を吸った大地の色','宗教的で重い。「大地色」も不自然','must'),
+C('土・沈んだ日','earth','深く根付く樹皮の茶','大きな木の幹の茶','樹皮に「根付く」は合わない','may'),
+// 金
+C('金・明るい日','metal','朝の空気の色','朝もやの白','空気は無色で探せない','must'),
+C('金・明るい日','metal','反射する光の色','磨いた銀のきらめき','ばくぜんとしていて何の色か浮かばない','may'),
+C('金・明るい日','metal','輪郭が輝く金色','輪郭が光る銀色','金色（黄）はしるしの白銀・灰と食いちがう','must'),
+C('金・明るい日','metal','研ぎ澄まされた銀の光','銀のスプーンの光','「研ぎ澄ます」は刃物を連想（きょう直したもの）','must'),
+C('金・ふつう','metal','柔らかな銀','やわらかな銀','ひらがなにそろえる','may'),
+C('金・ふつう','metal','整った白','洗いたてのシーツの白','「整った」は色の形容として不自然','may'),
+C('金・ふつう','metal','澄んだ水晶の色','磨いた白磁の色','水晶も無色透明で「目に入る」と合わない（きょう直したもの）','must'),
+C('金・ふつう','metal','まどろみの中の乳白色','ミルクのような乳白色','「まどろみの中」は目に見えない','may'),
+C('金・ふつう','metal','月明かりを映すシルク','月明かりを映す絹の色','素材の名前で終わっていて色として弱い','may'),
+C('金・ふつう','metal','境界線を溶かす淡い灰','朝霧のような淡い灰','抽象的で色の手がかりがない','must'),
+C('金・沈んだ日','metal','古い真鍮の輝き','くすんだいぶし銀','真鍮は黄色系。「輝き」も沈んだ日に合わない','must'),
+C('金・沈んだ日','metal','沈黙を守る鉛の色','雨雲のような鈍い灰','沈黙も鉛も重い（鉛は毒の連想）','must'),
+C('金・沈んだ日','metal','歴史を刻んだ古銀色','使いこまれた古い銀色','「歴史を刻んだ」が大きく硬い','may'),
+C('金・沈んだ日','metal','凛として冷たい鉄の色','古い鉄瓶の黒','「冷たい」が突き放すように感じる','may'),
+// 水
+C('水・明るい日','water','風を感じる青','風の日の空の青','気分の言葉で、色として浮かびにくい','may'),
+C('水・明るい日','water','氷河を溶かすペールブルー','雪どけ水のペールブルー','温暖化の連想。動詞もぎこちない','must'),
+C('水・明るい日','water','解き放たれる泉の青','湧き水の澄んだ青','抽象的で意味がつかめない','must'),
+C('水・明るい日','water','境界のない空と水の色','空を映した湖の青','長くて抽象的','may'),
+C('水・ふつう','water','静まった夜の青','夕方の静かな青','夜の青は暗く、ふつうの段より沈んだ日寄り','may'),
+C('水・ふつう','water','深く息をする青','夜明け前の空の青','体の感覚の言葉で、目で探せない','may'),
+C('水・ふつう','water','潤いを与える雨の色','雨にぬれた紫陽花の青','雨の色が浮かばない。化粧品の宣伝のよう','may'),
+C('水・ふつう','water','思考を癒すラベンダーブルー','夕暮れのラベンダーブルー','硬く、宣伝のよう','must'),
+C('水・ふつう','water','静寂を湛えた池の水面','静かな池の水の色','色ではなく場所で終わっている。「湛えた」も硬い','may'),
+C('水・沈んだ日','water','星さえ届かない深海の藍','深い海の藍色','光がなく孤独な印象で重い','must'),
+C('水・沈んだ日','water','永遠を映す真夜中の紺','月のない夜の藍','「永遠」が大げさ。紺が3つで似すぎ','may'),
+// 距離感
+D(5,'安心が伝わる距離','隣に並ぶ距離','今日は隣に並ぶくらいが心地よさそう\n近さは、信頼の延長で','気持ちの言葉で、どれくらい近いかが点の絵とつながらない','may'),
+D(5,'呼吸が重なる距離（2行目）','句点をとる','合わせようとしなくていい','2行目だけ「。」がついている（画面には出ない行）','may'),
+D(4,'気配がわかる距離','同じ部屋にいる距離','今日は同じ部屋にいるくらいが楽そう\n意識しすぎなくていい','段階4の中で遠く感じる（段階3寄り）','may'),
+D(3,'干渉しない距離','口を出さない距離','今日は口を出さずに見ているくらいがちょうどいい\n関わらない＝冷たい、ではない','「干渉」が硬く、突き放して聞こえる','may'),
+D(3,'自分の輪郭を保つ距離','自分のペースを守る距離','今日は自分のペースを守れるくらいが安心できそう\n曖昧にしなくていい','抽象的で、近いか遠いかが絵と結びつかない','may'),
+D(2,'視界の外に置く','姿が見えないくらい','今日はおたがいの姿が見えないくらいが落ち着けそう\n今はそれで十分','誰を置くのかが抜けている。人に向けると「無視する」とも読めて冷たい','must'),
+D(2,'関わりを減らす','ほどよく間をあける','今日はほどよく間をあけると楽になりそう\n減らすことも調整','行動の指示。「心を守る」は相手が害になる含みがある','may'),
+D(2,'距離を保つ','少し遠くにいる','今日は少し遠くにいるくらいで安心できそう\n無理に関わらなくてもいい','見出し「距離感」のくり返し。どれくらい離れるか伝わらない','may'),
+D(1,'ゆっくり休む','ひとりで過ごす','今日はひとりで過ごすくらいがいちばんかも\n離れても、戻ってこられるから大丈夫','人との距離ではなく「すること」','must'),
+D(1,'一度手放す','いったん離れる','今日はいったん離れてみてもいい日かも\n休むことを選んでいい','何を手放すのか分からない。「関係を断つ」とも読める','must'),
+D(1,'自分の内側に戻る','自分の場所にこもる','今日は自分の場所にこもるくらいが安心できそう\n何もしなくても、価値は変わらない','心の中の話で、人との距離ではない','must'),
+D(1,'誰とも比べない','静かに離れている','今日は静かに離れているくらいが回復を助けそう\n比べなくていい','心がまえで距離ではない。「比べない距離」も不自然','must'),
+D(1,'何もしない距離','扉を閉めておく','今日は扉をそっと閉めておくくらいが休まりそう\n止まることも進むこと','「何もしない」と「距離」がつながらない（25個でいちばん不自然）','must'),
+];
+const KEY='kiri-hint-words-review-v1';
+const st=JSON.parse(localStorage.getItem(KEY)||'{}');
+const list=document.getElementById('list');let last='';
+ITEMS.forEach((it,i)=>{
+  if(it.kind!==last){list.insertAdjacentHTML('beforeend',`<h2>${it.kind==='色'?'色の名前（'+ITEMS.filter(x=>x.kind==='色').length+'個）':'距離感（'+ITEMS.filter(x=>x.kind==='距離感').length+'個）'}</h2>${i===0?'':''}<div><button class="bulk" data-k="${it.kind}" data-v="adopt">この節を全部「採用」</button><button class="bulk" data-k="${it.kind}" data-v="keep">この節を全部「元のまま」</button></div>`);last=it.kind;}
+  const s=st[i]||{v:'adopt',c:''};
+  list.insertAdjacentHTML('beforeend',`<div class="item"><div class="grp">${it.e?`<span class="dot" style="background:var(--${it.e})"></span>`:''}${it.g}<br><span class="w ${it.w}">${it.w==='must'?'要修正':'できれば'}</span></div>
+  <div><div class="old">${it.old}</div><div class="why">${it.why}</div></div>
+  <div><div class="new">${it.new}</div>${it.msg?`<div class="msg">${it.msg}</div>`:''}</div>
+  <div class="ctl"><label><input type="radio" name="r${i}" value="adopt" ${s.v==='adopt'?'checked':''}>採用</label><label><input type="radio" name="r${i}" value="keep" ${s.v==='keep'?'checked':''}>元のまま</label><input type="text" placeholder="別の言葉・コメント（任意）" value="${s.c.replace(/"/g,'&quot;')}" data-i="${i}"></div></div>`);
+});
+function save(){const o={};ITEMS.forEach((_,i)=>{o[i]={v:document.querySelector(`input[name=r${i}]:checked`).value,c:document.querySelector(`input[data-i="${i}"]`).value}});localStorage.setItem(KEY,JSON.stringify(o));
+  const a=Object.values(o).filter(x=>x.v==='adopt').length;document.getElementById('count').textContent=`採用 ${a}／元のまま ${ITEMS.length-a}／コメント ${Object.values(o).filter(x=>x.c.trim()).length}`;return o;}
+document.addEventListener('change',save);document.addEventListener('input',save);
+document.querySelectorAll('.bulk').forEach(b=>b.addEventListener('click',()=>{ITEMS.forEach((it,i)=>{if(it.kind===b.dataset.k)document.querySelector(`input[name=r${i}][value=${b.dataset.v}]`).checked=true});save();}));
+document.getElementById('copy').addEventListener('click',async()=>{const o=save();const lines=ITEMS.map((it,i)=>{const s=o[i];if(s.v==='adopt'&&!s.c.trim())return null;return `${it.kind}｜${it.old} → ${s.v==='adopt'?it.new:'（元のまま）'}${s.c.trim()?'｜'+s.c.trim():''}`}).filter(Boolean);
+  const txt=`今日のヒントの言葉：${lines.length?'変更点だけ書きます（ほかは全部採用）':'全部採用'}\n`+lines.join('\n');await navigator.clipboard.writeText(txt);document.getElementById('copy').textContent='コピーしました';setTimeout(()=>document.getElementById('copy').textContent='結果をコピー',1600);});
+save();
+</script></body></html>
