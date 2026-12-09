@@ -1,3 +1,11 @@
+## ★★★★ 次回はここから（2026-12-09 深夜・ハミングが実機で鳴った・未 push）
+- **Kiriのハミングの3曲を同梱**（ひとみうさが Suno で作曲・23df0b3〜6818d06）：① 霧の谷の子守唄＝ハミングの声入り（4:42・元 Whispers of the Mist）② 木の葉からこぼれ落ちる星たち（6:00・元 Lullaby 6分版）③ 月の湖（7:34）。英語名②は仮。.gitignore の SleepAudio 行を外した。素材と作り方は docs/plans/2026-12-09/humming/suno-prompts.md・仕上げは /private/tmp/claude-501/humming/（数日で消える）
+- **ハミングは11月から実機で一度も鳴っていなかった**→ df65289 で直した。原因：Capacitor のプラグインは then にも反応する Proxy（thenable）なのに、src/lib/sleepAudio.js が async 関数から plugin を返して await していた→ネイティブの「then」を待ち続けて「流す」が押されたまま。回帰テストは sleepMusic.test.js の末尾。**ほかでも registerPlugin の戻り値を await・return しないこと**
+- **D-57 ロックから戻ったら結果の画面へ**（7ecd3cf・src/lib/lastView.js）：iOS がロック中に WebView を読み込み直すと入力画面から始まっていた。結果を見ていたら端末に覚え、**朝5時まで**（ひとみうさ指定。0〜1時はまだ前の夜）は結果へ戻す。入力・始めの画面へ移ると忘れる。記録の削除でも消える
+- **iPhone 実機（開発ビルド）で確認済み 12-09**：鳴る・画面ロック中も鳴る・ロック画面に曲名・ロックを外すと結果の画面のまま・睡眠モードで止まらない。**残り＝おやすみタイマー30分でそっと止まるか**（ひとみうさが寝る前に）。鳴らし始めのとき iPhone の音量が0だった（最初の「聞こえない」はこれも重なっていた）
+- 次：① タイマーの結果を聞く ② push（ひとみうさ）→ TestFlight build 4（ヒントの？・名前の白・3曲・鳴らない直し・D-57）③ HUMMING_PROMISE（src/lib/kiriTalk.js）を入れる・/legal と規約・サポート・ASC 説明・審査メモにハミング ④ 特別サイトにハミング ⑤ 審査前に ASC サブスク説明の「書き出しの問いつき」・「サインインが必要です」のチェック
+- Kiri の印の絵：/private/tmp/claude-501/kiri-mark/compare.html の A〜D をひとみうさが選ぶ待ち。kugainc の Kiri ページ文言は patch 0003〜0006（docs/plans/2026-11-16/premium/kuga-site/）
+
 ## ★★★ 次回はここから（2026-12-09 夜・main push＋TestFlight 1.0 (3) アップロード済み）
 - **main=8ee1440 を push（ひとみうさの依頼）→ Cloudflare 自動デプロイ**。この枝の 99 コミット（季節の会話・/api/letter・ハミング・D-48〜D-56）が本番に入った。伝統色ヒント（D-55）・余白の決まり（D-56）・最後の行の1文字落ち対策（src/lib/keepLastLine.js＝段落の終わり4文字を nowrap。WebKit 375 でヒント 372 文の1字落ち 39→0・2字落ち 48→0）
 - **TestFlight 1.0 (3)**：build 番号 3（ad0b11b）・`ios:sync -- --require-iap`（公開キーあり）→ 署名なし archive → export（JQU8USCS8L）→ upload 成功 22:19。成果とログは /private/tmp/claude-501/kiri-tf-build3/（数日で消える）。次＝Apple の処理後に内部グループ「Kiri 内部テスト」へ追加→iPhone で確認
