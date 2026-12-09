@@ -27,6 +27,9 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // 終わりにゆっくり小さくする長さ（秒）。src/lib/sleepMusic.js の SLEEP_FADE_SECONDS と同じ（テストで照合）。
     private static let fadeSeconds: TimeInterval = 60
+    // 「止める」を押したとき、ぷつっと切らずに小さくしていく長さ（秒）。2026-12-10 ひとみうさ「音もやさしくとめたい」。
+    // src/lib/sleepMusic.js の SLEEP_SOFT_STOP_SECONDS と同じ（テストで照合）。
+    private static let softStopSeconds: TimeInterval = 1.0
     // おやすみタイマー（分）。src/lib/sleepMusic.js の sleepTimerOptions と同じ（テストで照合）。
     private static let allowedMinutes: Set<Int> = [30, 60, 90]
     // くり返し。src/lib/sleepMusic.js の sleepRepeatOptions と同じ。
@@ -57,6 +60,9 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var fadeStartedAt: Date?
     private var fadeWork: DispatchWorkItem?
     private var stopWork: DispatchWorkItem?
+    // 「止める」で消えていく途中の曲（状態はもう止まったことにしてある）と、消え終わりの処理
+    private var fadingOut: AVAudioPlayer?
+    private var fadeOutWork: DispatchWorkItem?
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
     private var interruptionObserver: NSObjectProtocol?
 
@@ -92,6 +98,7 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("missing audio", "missing_audio")
                 return
             }
+            self.finishFadeOut()
             self.stopPlayback(deactivate: false)
             do {
                 let session = AVAudioSession.sharedInstance()
@@ -120,7 +127,7 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func stop(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            self.stopPlayback(deactivate: true)
+            self.stopSoftly()
             call.resolve(self.status())
         }
     }
@@ -212,6 +219,40 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         // 壁時計で数える（端末の時刻どおりに止まる）
         DispatchQueue.main.asyncAfter(wallDeadline: .now() + max(0, total - Self.fadeSeconds), execute: fade)
         DispatchQueue.main.asyncAfter(wallDeadline: .now() + total, execute: stop)
+    }
+
+    // 「止める」：状態はすぐ止まったことにし（画面・ロック画面・タイマーはすぐ片づく）、音だけ softStopSeconds かけて小さくしてから止める。
+    // 消えていく途中で「流す」が押されたら、play の先頭の finishFadeOut で残りをすぐ止める。
+    private func stopSoftly() {
+        guard let current = player else {
+            stopPlayback(deactivate: true)
+            return
+        }
+        current.delegate = nil
+        player = nil
+        stopPlayback(deactivate: false)
+        finishFadeOut()
+        fadingOut = current
+        current.setVolume(0, fadeDuration: Self.softStopSeconds)
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.fadingOut?.stop()
+            self.fadingOut = nil
+            self.fadeOutWork = nil
+            if self.player == nil {
+                // ほかのアプリの音に「戻ってよい」と知らせる
+                try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            }
+        }
+        fadeOutWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.softStopSeconds + 0.1, execute: work)
+    }
+
+    private func finishFadeOut() {
+        fadeOutWork?.cancel()
+        fadeOutWork = nil
+        fadingOut?.stop()
+        fadingOut = nil
     }
 
     private func stopPlayback(deactivate: Bool) {

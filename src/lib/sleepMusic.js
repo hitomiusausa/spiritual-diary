@@ -5,6 +5,8 @@
 
 // 終わりにゆっくり小さくする長さ（秒）。ネイティブ側（KiriSleepAudioPlugin.swift の fadeSeconds）と同じ数（テストで照合）。
 export const SLEEP_FADE_SECONDS = 60;
+// 「止める」を押したとき、音を小さくしていく長さ（秒）。ネイティブ（KiriSleepAudioPlugin.swift の softStopSeconds）と同じ（テストで照合）。
+export const SLEEP_SOFT_STOP_SECONDS = 1.0;
 // 前面にいるあいだ、再生の状態を読み直す間隔（ミリ秒）。バックグラウンド中の知らせを取りこぼしても表示がずれないように。
 export const SLEEP_STATUS_POLL_MS = 20_000;
 

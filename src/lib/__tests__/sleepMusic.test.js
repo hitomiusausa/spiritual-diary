@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
-  SLEEP_FADE_SECONDS, SLEEP_GLOW_EDGE, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_LEAD, SLEEP_PLAYING_LINE, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
+  SLEEP_FADE_SECONDS, SLEEP_SOFT_STOP_SECONDS, SLEEP_GLOW_EDGE, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_LEAD, SLEEP_PLAYING_LINE, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
   loadSleepRepeat, nextSleepTrackId, sleepGlowOrbs, saveSleepRepeat, showSleepMusic, sleepErrorMessage, sleepRepeatOptions,
   sleepTimerOptions, sleepTracks, validSleepRequest,
 } from "@/lib/sleepMusic";
@@ -81,6 +81,7 @@ describe("Kiriのハミングの曲とタイマー（D-47・設計書 60 C・C-�
   it("フェードの秒数・タイマー・くり返し・曲の順はネイティブ（Swift）と同じ", () => {
     const swift = read("ios/App/App/KiriSleepAudioPlugin.swift");
     expect(swift).toContain(`fadeSeconds: TimeInterval = ${SLEEP_FADE_SECONDS}`);
+    expect(swift).toContain(`softStopSeconds: TimeInterval = ${SLEEP_SOFT_STOP_SECONDS}`);
     expect(swift).toContain(`allowedMinutes: Set<Int> = [${sleepTimerOptions().join(", ")}]`);
     expect(swift).toContain(`allowedRepeats: Set<String> = [${sleepRepeatOptions().map((o) => `"${o.id}"`).reverse().join(", ")}]`);
     expect(swift).toContain(`trackOrder = [${sleepTracks().map((t) => `"${t.id}"`).join(", ")}]`);
@@ -98,7 +99,7 @@ describe("Kiriのハミングの曲とタイマー（D-47・設計書 60 C・C-�
   it("Web の本番バンドルから消えるよう、モジュール直下は数・文字列・関数（と null）だけ", () => {
     for (const file of ["src/lib/sleepMusic.js", "src/lib/sleepAudio.js"]) {
       const topLevel = read(file).split("\n").filter((line) => /^(export )?(const|let|var) /.test(line));
-      for (const line of topLevel) expect(line).toMatch(/^(export const [A-Z_]+ = ("[^"]*"|[\d_]+);|let \w+ = null;|const stopped = \(\) => .*)$/);
+      for (const line of topLevel) expect(line).toMatch(/^(export const [A-Z_]+ = ("[^"]*"|[\d_.]+);|let \w+ = null;|const stopped = \(\) => .*)$/);
     }
   });
 });
@@ -178,7 +179,9 @@ describe("再生中の灯り（C-追補-5）", () => {
 
   it("再生中だけ・読み上げない・既存トークンの色だけ", () => {
     const card = read("src/components/SleepMusicCard.jsx");
-    expect(card).toContain("{playing && <HummingGlow />}");
+    // 再生中（と、止めたあと消え終わるまで）だけ中身を置き、出し入れは .kiri-hum-reveal でゆっくり（2026-12-10）
+    expect(card).toContain("{(playing || lingering) && (");
+    expect(card).toMatch(/className="kiri-hum-reveal" data-open=\{playing \? 'true' : 'false'\} aria-hidden=\{!playing\}/);
     expect(card).toMatch(/data-kiri-hum-glow\s+data-edge={SLEEP_GLOW_EDGE}\s+aria-hidden="true"/);
     expect(card).not.toMatch(/requestAnimationFrame|wakeLock/);
   });

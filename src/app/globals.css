@@ -322,6 +322,32 @@ input[type="time"]::-webkit-date-and-time-value {
 }
 
 /*
+  Kiriのハミングの「流す／止める」で、灯りの窓と再生中の行をゆっくり出し入れする（2026-12-10 ひとみうさ「遷移が急」）。
+  出すとき：高さを広げてから濃く。しまうとき：薄くしてから高さを閉じる。長さは SleepMusicCard の SLEEP_REVEAL_MS（900ms）以内。
+*/
+.kiri-hum-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: opacity 450ms ease-out, grid-template-rows 650ms ease-in-out 250ms;
+}
+.kiri-hum-reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 650ms ease-in-out, opacity 700ms ease-out 200ms;
+}
+.kiri-hum-reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiri-hum-reveal,
+  .kiri-hum-reveal[data-open="true"] {
+    transition: none;
+  }
+}
+
+/*
   Kiriのハミングの再生中の灯り（D-47 設計書 60 C-追補-5）。読み解き中の霧の光と同じ考え。
   動きは transform（kiri-wander・丸ごとの道筋は --wx1〜3 / --wy1〜3）と opacity（kiri-breathe）だけ。
   blur は止まったまま。色はトークンのクラス（bg-kiri-*）で付ける。霧の側の光（70-fable-ruling 裁定 2-2）: scale は 0.97〜1.04。

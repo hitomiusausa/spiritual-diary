@@ -12,6 +12,9 @@ import {
 
 // 再生中の灯り（設計書 60 C-追補-5・70-fable-ruling 裁定 2-2）。丸の値は sleepMusic.js の sleepGlowOrbs（窓が出たときに 1 回だけ決める）。
 // 動きは CSS（kiri-wander の transform ＋ kiri-breathe の opacity）だけ。毎フレームの JS はない。画面を起こしたままにしない（Wake Lock は使わない）。
+// 灯りの窓と再生中の行を出し入れする長さ（ミリ秒）。globals.css の .kiri-hum-reveal と合わせる。
+const SLEEP_REVEAL_MS = 900;
+
 function HummingGlow() {
   const [orbs] = useState(() => sleepGlowOrbs());
   return (
@@ -19,7 +22,7 @@ function HummingGlow() {
       data-kiri-hum-glow
       data-edge={SLEEP_GLOW_EDGE}
       aria-hidden="true"
-      className={`kiri-rise relative h-28 overflow-hidden rounded-lg ${SLEEP_GLOW_EDGE === 'fade' ? 'kiri-hum-fade' : 'border border-white/5'}`}
+      className={`relative h-28 overflow-hidden rounded-lg ${SLEEP_GLOW_EDGE === 'fade' ? 'kiri-hum-fade' : 'border border-white/5'}`}
     >
       {orbs.map((orb) => <div key={orb.key} className={`kiri-hum-orb ${orb.color}`} style={orb.style} />)}
     </div>
@@ -55,6 +58,19 @@ export default function SleepMusicCard({ framed = true }) {
     return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); unsubscribe(); };
   }, [audio]);
 
+  // 止めたあと、灯りが消え終わるまで中身を残す（SLEEP_REVEAL_MS は globals.css の .kiri-hum-reveal と同じ長さ）
+  const [lingering, setLingering] = useState(false);
+  const [wasPlaying, setWasPlaying] = useState(status.playing);
+  if (wasPlaying !== status.playing) {
+    setWasPlaying(status.playing);
+    setLingering(!status.playing);
+  }
+  useEffect(() => {
+    if (!lingering) return undefined;
+    const timer = setTimeout(() => setLingering(false), SLEEP_REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [lingering]);
+
   if (!audio.available) return null;
 
   const playing = status.playing;
@@ -75,7 +91,7 @@ export default function SleepMusicCard({ framed = true }) {
   };
   const shownRepeat = playing && status.repeat ? status.repeat : repeat;
 
-  const choiceClass = (selected) => `min-h-11 rounded-lg border px-3 text-sm transition-colors disabled:opacity-60 ${
+  const choiceClass = (selected) => `min-h-11 rounded-lg border px-3 text-sm transition-[color,background-color,border-color,opacity] duration-500 ease-out motion-reduce:transition-none disabled:opacity-60 ${
     selected ? 'border-kiri-gold/60 bg-kiri-gold/10 text-kiri-gold' : 'border-white/10 text-kiri-fog hover:bg-white/10'
   }`;
 
@@ -150,24 +166,31 @@ export default function SleepMusicCard({ framed = true }) {
         onClick={toggle}
         disabled={busy}
         aria-busy={busy}
-        className={playing
-          ? 'w-full min-h-11 flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 text-sm text-kiri-fog hover:bg-white/10 disabled:opacity-60'
-          : 'w-full min-h-11 flex items-center justify-center gap-2 rounded-full bg-kiri-gold px-4 text-sm font-bold tracking-wider text-kiri-night hover:brightness-105 disabled:opacity-60'}
+        // 流す⇔止めるは、色と枠をゆっくり入れ替える（押した直後の返事待ちでは薄くしない＝ちらつかせない）
+        className={`w-full min-h-11 flex items-center justify-center gap-2 rounded-full border px-4 text-sm tracking-wider transition-[color,background-color,border-color] duration-700 ease-out motion-reduce:transition-none ${playing
+          ? 'border-white/15 bg-transparent text-kiri-fog hover:bg-white/10'
+          : 'border-kiri-gold bg-kiri-gold font-bold text-kiri-night hover:brightness-105'}`}
       >
         {playing
           ? <><Square className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />{SLEEP_STOP_LABEL}</>
           : <><Play className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />{SLEEP_PLAY_LABEL}</>}
       </button>
 
-      {playing && <HummingGlow />}
-
+      {/* 灯りの窓と「流れています」の行は、高さと濃さをゆっくり変えて出し入れする（kiri-hum-reveal）。止めたあとも消え終わるまで残す */}
       <div role="status" className="space-y-1">
-        {playing && (
-          <p className="flex items-start gap-2 text-sm leading-relaxed text-kiri-fog">
-            <span className="kiri-ember inline-block w-1.5 h-1.5 shrink-0 mt-[0.6em] rounded-full bg-kiri-gold" aria-hidden="true" />
-            <span className="min-w-0">{SLEEP_PLAYING_LINE}</span>
-          </p>
-        )}
+        <div className="kiri-hum-reveal" data-open={playing ? 'true' : 'false'} aria-hidden={!playing}>
+          <div>
+            {(playing || lingering) && (
+              <div className="space-y-3">
+                <HummingGlow />
+                <p className="flex items-start gap-2 text-sm leading-relaxed text-kiri-fog">
+                  <span className="kiri-ember inline-block w-1.5 h-1.5 shrink-0 mt-[0.6em] rounded-full bg-kiri-gold" aria-hidden="true" />
+                  <span className="min-w-0">{SLEEP_PLAYING_LINE}</span>
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
         {error && <p className="kiri-voice text-sm text-kiri-fog">{error}</p>}
       </div>
       <p className="text-xs leading-relaxed text-kiri-lilac-ink">{SLEEP_MUSIC_NOTE}</p>
