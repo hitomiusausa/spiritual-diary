@@ -4,9 +4,11 @@ import { clearCachedAnalyses } from "./analysisCache";
 import { clearChatHistory, loadChatHistory } from "./chatHistory";
 import { clearHistory, clearHistoryQuarantine, hasQuarantinedHistory } from "./history";
 import { clearLetters, hasStoredLetters } from "./letterStore";
+import { clearLastView } from "./lastView";
 
 export function clearAllRecords(storage) {
   clearCachedAnalyses(storage);
+  clearLastView(storage); // ロックから戻る先の結果（D-57）も日記の一部
   clearChatHistory(storage);
   clearLetters(storage);
   // 別に保管した読み込めない記録の原本（R2-03）も日記の一部なので、ここで一緒に消す。

@@ -42,6 +42,7 @@ import { applyStatusBar, armSplashFallback, haptic, hideSplash, isNativePlatform
 import { CONSENT_STORAGE_KEY, hasConsent, recordConsent, revokeConsent } from '@/lib/consent';
 import ConsentModal from '@/components/ConsentModal';
 import { browserSessionStorage, saveEntryDraft, takeEntryDraft } from '@/lib/entryDraft';
+import { LAST_VIEW_STORAGE_KEY, clearLastView, loadLastView, saveLastView } from '@/lib/lastView';
 import { MOODS, findMood } from '@/lib/moods';
 import MoodPicker from '@/components/MoodPicker';
 import { WEEKDAY_LABELS, buildMonthGrid, compareMonth, dayKeyOf, formatDayJa, formatMonthJa, groupRecordsByDay, initialSelectedDay, kiriLineOf, monthOf, monthRange, recordDayKey, shiftMonth, topMoodsOfMonth } from '@/lib/lookback';
@@ -595,10 +596,17 @@ export default function SpiritualDiary() {
         reloadLetters();
         setDataIssues(getDataIssues(storage));
         setAiConsent(hasConsent(storage));
-        const initialStep = initialStepFor(storedProfile);
+        let initialStep = initialStepFor(storedProfile);
         // 同意画面からポリシーを読みに行って戻ったときは、書きかけの記録を戻す。
         const draft = takeEntryDraft(browserSessionStorage());
         if (draft && initialStep === 'input') setEntry((current) => ({ ...current, ...draft }));
+        // ロック中に画面が読み込み直されても、同じ夜（朝5時まで）に見ていた結果へ戻す（D-57）
+        const lastView = !draft && initialStep === 'input' ? loadLastView(storage) : null;
+        if (lastView) {
+          setEntry((current) => ({ ...current, ...lastView.entry }));
+          setResult(lastView.result);
+          initialStep = 'result';
+        }
         // ロックの判定を画面より先に、同じ同期処理の中で反映する（Ruling 6・8。ロック画面と復元した画面は同じ描画で出て、
         // スプラッシュはその後に隠れる）。順序は lockBoot.test.js で固定。
         commitBoot({
@@ -938,6 +946,15 @@ export default function SpiritualDiary() {
   const manageSubscription = () => {
     window.open(talk.managementUrl || APPLE_SUBSCRIPTIONS_URL, '_blank', 'noopener,noreferrer');
   };
+
+  // 見ている結果を覚えておき、入力画面へ移ったら忘れる（D-57。起動時の復元は上の hydrate で）
+  useEffect(() => {
+    if (step === 'boot') return;
+    if (step === 'result' && result) saveLastView(getStorage(), { result, entry });
+    else if (step === 'input' || step === 'start') clearLastView(getStorage());
+    // entry は結果を出したときの記録。結果画面にいる間は変わらない
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, result]);
 
   const cancelAnalysis = () => {
     if (analysisSaving || isTransitioning) return;
@@ -1419,9 +1436,10 @@ export default function SpiritualDiary() {
       } else {
         deleteHistoryItem(getStorage(), target.id);
         clearCachedAnalyses(getStorage());
+        clearLastView(getStorage());
       }
       setHistory(loadHistory(getStorage()));
-      await flushStorageWrites({ keys: [HISTORY_STORAGE_KEY, HISTORY_QUARANTINE_KEY, CHAT_HISTORY_STORAGE_KEY, ANALYSIS_CACHE_STORAGE_KEY, LETTERS_STORAGE_KEY] });
+      await flushStorageWrites({ keys: [HISTORY_STORAGE_KEY, HISTORY_QUARANTINE_KEY, CHAT_HISTORY_STORAGE_KEY, ANALYSIS_CACHE_STORAGE_KEY, LETTERS_STORAGE_KEY, LAST_VIEW_STORAGE_KEY] });
       let text = all ? '記録と会話をすべて削除しました' : '記録を削除しました';
       if (all && isNativePlatform()) {
         const cleanup = await cleanupBackupCacheNative();
