@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri 数字と方角の言葉の読み直し</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#d6cbe7;--gold:#e8c98e;--line:rgba(199,184,220,.25);--wood:#8fbf9f;--fire:#d9a180;--earth:#d3b98a;--metal:#c9c4bd;--water:#94aed6}
+*{box-sizing:border-box}body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 120px;max-width:1100px;margin:auto}
+h1{font-size:21px;margin:0 0 8px}h2{font-size:17px;color:var(--gold);margin:32px 0 6px}.lead{color:var(--ink);font-size:14px;margin:0 0 10px}.lead b{color:#fff}
+ul.lead{padding-left:1.2em}
+.item{display:grid;grid-template-columns:120px 1fr 1fr 220px;gap:12px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+@media (max-width:800px){.item{grid-template-columns:1fr}}
+.grp{font-size:13px;color:var(--ink)}.grp .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.w{display:inline-block;font-size:11px;border-radius:999px;padding:0 8px;margin-top:4px}.w.must{background:rgba(227,154,154,.18);color:#efb4b4}.w.may{background:rgba(214,203,231,.12);color:var(--ink)}
+.old,.new{font-family:"Shippori Mincho",serif;font-weight:700;font-size:17px}.old{color:#bdb4cc;text-decoration:line-through;text-decoration-color:rgba(227,154,154,.6)}.new{color:#fff}
+.msg{font-family:"Shippori Mincho",serif;font-weight:600;font-size:14px;color:var(--ink);margin-top:4px;white-space:pre-line}
+.why{font-size:13px;color:var(--ink);margin-top:6px}
+.ctl label{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:4px}
+.ctl input[type=text]{width:100%;font:inherit;font-size:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 8px;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(23,21,34,.96);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.bar button{font:inherit;font-weight:700;background:var(--gold);color:#20182b;border:0;border-radius:10px;padding:10px 18px;cursor:pointer}.bar .s{font-size:13px;color:var(--ink)}
+.bulk{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;margin-right:6px}
+</style></head><body>
+<h1>数字と方角の言葉の読み直し</h1>
+<p class="lead">新しい係2人（自然さ・正確さ）の結果をまとめて、言いかえ案を出したよ。<b>どれも最初は「採用」</b>。見本の文は数字＝3、方角＝東、テーマは例で入れてある（実際は日ごとに変わる）。元のままがいいもの・別の言葉にしたいものだけ変えて、最後に「結果をコピー」で貼ってね。</p>
+<ul class="lead">
+<li><b>いちばん大きいのは「中央」</b>：土の日（10日に2日）は方角が「中央」になるけど、6つの文のどれに入れても「中央を向いて」「中央側の窓」のように文が成り立たない。まんなかの日だけ専用の文を用意して、見出しの下の名前も「まんなか」にする案</li>
+<li><b>数字</b>：数を「上限」に使う文（1個まで・9つまで）が端の数で崩れるので、「◯つ数えるあいだ」「◯分ほど」のように量の目安にそろえる</li>
+<li><b>？の説明</b>：「干支の数理」「五行の方位から導いています」は言いすぎ（実際はKiriの独自の表とずらし）なので、正直に書く</li>
+<li>正確さの係の確認では、数字はいつも1〜9、方角の名前も羅針の8方向とそろっていて、絵とずれることはない。文の終わり方も、言い切りばかりにならないよう少しやわらげた</li>
+</ul>
+<div id="list"></div>
+<div class="bar"><span class="s" id="count"></span><button type="button" id="copy">結果をコピー</button></div>
+<script>
+const T=(kind,g,old,nw,why,w)=>({kind,g,old,new:nw,why,w});
+const ITEMS=[
+T('方角の名前','「中央」の日（10日に2日）','中央','まんなか','「方角：中央」は方角に見えにくく、針もないので「何も出ていない？」と読める。中は今までどおり「中央」で記録して、画面と文だけ「まんなか」にする（昔の記録もそのまま）','must'),
+T('数字','いま書いた日記の話','「3」を見かけたら、今は書きとめたことを3分だけ整理する。答えは出なくていい','今は、書きとめたことを3分ほど見返してみる。答えは出なくていい','「見かけたら（いつか）」と「今は」がぶつかる。9のとき「9分だけ」も強い','must'),
+T('数字','いま書いた日記の話','今は、気になったことを3つまで書き出す。全部でなくていい','今は、3つ数えるあいだに浮かんだことを、ひとことだけ書きとめておく','1のとき「1つまで」が変。9のとき「9つまで…全部でなくていい」の釣り合いが悪い','may'),
+T('数字','テーマの話','数字は「3」。仕事や学びで迷ったら、候補を3個までに絞る目安に','数字は「3」。仕事や学びで迷ったら、選べる道を書き出して、いちばん軽いものを選ぶ目安に','1なら「1個までに絞る」で、もう決めてしまう。8・9個では絞ったことにならない。お金の決め方の指図にも読める','must'),
+T('数字','テーマの話','意味を当てにいかなくて大丈夫。3回深く息を吐いてから、お金や判断の次の一手を選ぶ','意味を当てにいかなくて大丈夫。3つ数えながら息を吐いて、お金や判断について次に考えることを、ゆっくり決めればいい','「次の一手」は勝負ごとの言葉で、お金のときは売買をすすめるようにも読める（お金の判断をしない方針）','must'),
+T('数字','ふだんの話','「3」は数えるための数字。3回、息を長く吐いて肩をおろす','「3」は、息を数えるための小さな目印に。3つ数えながら長く吐いて、肩をおろす','「数えるための数字」が冷たく、意味が伝わりにくい','may'),
+T('方角','いま書いた日記の話','今は、東を向いて、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい','今は、だいたい東のほうを向いて、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい','部屋の中ではどっちが東かわからない人が多い。「だいたい」でいいと添える','may'),
+T('方角','いま書いた日記の話','今は、東の方を眺めながら、ゆっくり思い返す時間に。言葉にならなくてもいい','今は、東のほうを眺めながら、ゆっくり思い返す時間に。言葉にならなくてもいい','「方（かた／ほう）」の読み分けを、ひらがなにそろえる','may'),
+T('方角','テーマの話','東へ移動する必要はないよ。窓や画面の東側に視線を置いて、人とのやりとりを見直す場所に','東へ行かなくて大丈夫。東側の窓に目をやって、人とのやりとりを見直すひと休みに','「画面の東側」は意味が通らない。「〜を見直す場所に」も何が場所なのかわからない','must'),
+T('方角','テーマの話','東は「進む方向」ではなく「視線を戻す方向」。体と休息で急いでいたら、余白をひとつ置けそう','東は「進む方向」ではなく「視線を戻す方向」。体と休息のことで気が急いていたら、余白をひとつ置けそう','「体と休息で急いでいたら」がかみ合わない。どのテーマでも自然な形に','may'),
+T('方角','ふだんの話','東の窓や壁で、しばらく視線を休める。遠くを見ると、心もゆるむ','東の窓の外に目をやって、しばらく視線を休める。遠くを見ると、心もゆるむ','「窓や壁で」の助詞が変。壁は遠くないので「遠くを見ると」につながらない','must'),
+T('方角','ふだんの話','東側にあるものを、ひとつ眺める。気持ちの向きが少し変わるかも','東側にあるものを、ひとつ眺めてみる。気持ちの向きが少し変わるかも','言い切りの指図が続くので、やわらかく','may'),
+T('まんなかの日の文','いま書いた日記の話','今は、中央を向いて、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい','今は、動かずにその場で、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい','「中央を向いて」は体の向きとして成り立たない。まんなかの日だけ別の文にする','must'),
+T('まんなかの日の文','いま書いた日記の話','今は、中央の方を眺めながら、ゆっくり思い返す時間に。言葉にならなくてもいい','今は、その場で目を閉じて、ゆっくり思い返す時間に。言葉にならなくてもいい','「中央の方を眺める」は意味がぼやける','must'),
+T('まんなかの日の文','テーマの話','中央へ移動する必要はないよ。窓や画面の中央側に視線を置いて、仕事や学びを見直す場所に','どこへも行かなくて大丈夫。自分のいる場所をまんなかにして、仕事や学びを見直すひと休みに','「中央側」は日本語として不自然','must'),
+T('まんなかの日の文','テーマの話','中央は「進む方向」ではなく「視線を戻す方向」。仕事や学びで急いでいたら、余白をひとつ置けそう','まんなかの日は、動かなくていい日。仕事や学びのことで気が急いていたら、余白をひとつ置けそう','中央は「方向」ではないので、文が成り立たない','must'),
+T('まんなかの日の文','ふだんの話','中央の窓や壁で、しばらく視線を休める。遠くを見ると、心もゆるむ','部屋のまんなかあたりに目をやって、しばらく視線を休める。足もとが落ち着くと、心もゆるむ','窓や壁は中央にない','must'),
+T('まんなかの日の文','ふだんの話','中央側にあるものを、ひとつ眺める。気持ちの向きが少し変わるかも','手もとにあるものを、ひとつ眺めてみる。気持ちの向きが少し変わるかも','「中央側」が不自然','must'),
+T('？の説明','今日の数字について','この数字は、干支の数理とバイオリズムの周期から導いています。／十二支にはそれぞれ数字が割り当てられていて、今日の巡りとあなたのバイオリズムから、今日のペースに合いそうな数字をKiriが選んでいます。','この数字は、十二支ごとにKiriが決めた1〜9の数字と、バイオリズムの周期から選んでいます。／今日の巡りとあなたのバイオリズムから、今日のペースに合いそうな数字を選んでいます。','「干支の数理」は伝統の決まりがあるように読めるが、実際はKiriの独自の表（設計書にもそう書いてある）。言いすぎない','must'),
+T('？の説明','今日の方角について','この方角は、五行の方位の考え方から導いています。／五行（木火土金水）にはそれぞれ方角があり、今日の巡りの五行とバイオリズムから、Kiriが感じた方向をお伝えしています。','この方角は、五行の方位（木＝東、火＝南、土＝まんなか、金＝西、水＝北）をもとにしています。／バイオリズムが大きく振れている日は、Kiriが北東・南東などに少しずらしてお伝えしています。','北東などの四隅は五行の方位からは出てこない（Kiriの独自のずらし）。そう正直に書く','may'),
+];
+
+const KEY='kiri-hint-words-review-v2';
+const st=JSON.parse(localStorage.getItem(KEY)||'{}');
+const list=document.getElementById('list');let last='';
+ITEMS.forEach((it,i)=>{
+  if(it.kind!==last){list.insertAdjacentHTML('beforeend',`<h2>${it.kind}</h2>`);last=it.kind;}
+  const s=st[i]||{v:'adopt',c:''};
+  list.insertAdjacentHTML('beforeend',`<div class="item"><div class="grp">${it.g}<br><span class="w ${it.w}">${it.w==='must'?'要修正':'できれば'}</span></div>
+  <div><div class="old" style="font-size:15px">${it.old}</div><div class="why">${it.why}</div></div>
+  <div><div class="new" style="font-size:15px">${it.new}</div></div>
+  <div class="ctl"><label><input type="radio" name="r${i}" value="adopt" ${s.v==='adopt'?'checked':''}>採用</label><label><input type="radio" name="r${i}" value="keep" ${s.v==='keep'?'checked':''}>元のまま</label><input type="text" placeholder="別の言葉・コメント（任意）" value="${s.c.replace(/"/g,'&quot;')}" data-i="${i}"></div></div>`);
+});
+function save(){const o={};ITEMS.forEach((_,i)=>{o[i]={v:document.querySelector(`input[name=r${i}]:checked`).value,c:document.querySelector(`input[data-i="${i}"]`).value}});localStorage.setItem(KEY,JSON.stringify(o));
+  const a=Object.values(o).filter(x=>x.v==='adopt').length;document.getElementById('count').textContent=`採用 ${a}／元のまま ${ITEMS.length-a}／コメント ${Object.values(o).filter(x=>x.c.trim()).length}`;return o;}
+document.addEventListener('change',save);document.addEventListener('input',save);
+document.getElementById('copy').addEventListener('click',async()=>{const o=save();const lines=ITEMS.map((it,i)=>{const s=o[i];if(s.v==='adopt'&&!s.c.trim())return null;return `${it.kind}｜${it.g}｜${s.v==='adopt'?'採用':'元のまま'}${s.c.trim()?'｜'+s.c.trim():''}｜（案：${it.new}）`}).filter(Boolean);
+  const txt=`数字と方角の言葉：${lines.length?'変更点だけ書きます（ほかは全部採用）':'全部採用'}\n`+lines.join('\n');await navigator.clipboard.writeText(txt);document.getElementById('copy').textContent='コピーしました';setTimeout(()=>document.getElementById('copy').textContent='結果をコピー',1600);});
+save();
+</script></body></html>
