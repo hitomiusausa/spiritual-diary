@@ -31,6 +31,7 @@ import {
 import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
 import { recordQuestionNote, recordQuestionParts } from '@/lib/kiriQuestions';
 import SupportCard from '@/components/SupportCard';
+import HintLamps from '@/components/HintLamps';
 import { entryNeedsSupport } from '@/lib/kiriSafety';
 import { apiUrl } from '@/lib/apiUrl';
 import { getStorage, initStorage, flushStorageWrites, getStorageStatus, subscribeStorageStatus, retryStorageWrites } from '@/lib/storage';
@@ -180,37 +181,6 @@ const InfoPopup = ({ show, onClose, title, children }) => {
         <div className="text-right mt-1">
           <span className="text-white text-xs font-bold">{value}%</span>
         </div>
-      </div>
-    );
-  };
-
-  const HintItem = ({ icon, title, value, message, bgColor, textColor, onInfoClick }) => {
-    return (
-      <div className="bg-white/[0.03] rounded-lg p-3">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1">
-            <span className="text-kiri-fog">{icon}</span>
-            <span className="text-xs font-bold text-white">{title}</span>
-          </div>
-          <button
-            type="button"
-            aria-label={`${title}の説明`}
-            onClick={(event) => { event.currentTarget.focus(); onInfoClick(); }}
-            className="kiri-hit text-kiri-lilac-ink hover:text-kiri-gold transition-colors"
-          >
-            <HelpCircle className="w-3 h-3" />
-          </button>
-        </div>
-
-        <div className="relative mb-2 text-center">
-          <p className={`text-2xl font-bold ${textColor}`} style={{textShadow: '0 1px 8px rgba(255,255,255,0.12)'}}>
-            {value}
-          </p>
-        </div>
-
-        <p className="text-sm text-white/90 leading-relaxed text-center">
-          {message.split('\n')[0]}
-        </p>
       </div>
     );
   };
@@ -2485,47 +2455,8 @@ export default function SpiritualDiary() {
                     isExpanded={expandedSections.hints}
                     onToggle={() => setExpandedSections({...expandedSections, hints: !expandedSections.hints})}
                   >
-                    <div className="kiri-dt-hint-grid grid grid-cols-2 gap-2">
-                      <HintItem
-                        icon={<Palette className="w-4 h-4" />}
-                        title="色"
-                        value={result.todayHints.color.value}
-                        message={result.todayHints.color.message}
-                        bgColor={result.todayHints.color.bgColor}
-                        textColor={result.todayHints.color.textColor}
-                        onInfoClick={() => setShowHintInfo({...showHintInfo, color: true})}
-                      />
-                      
-                      <HintItem
-                        icon={<Star className="w-4 h-4" />}
-                        title="数字"
-                        value={result.todayHints.number.value}
-                        message={result.todayHints.number.message}
-                        bgColor="bg-kiri-lilac"
-                        textColor="text-kiri-lilac-ink"
-                        onInfoClick={() => setShowHintInfo({...showHintInfo, number: true})}
-                      />
-                      
-                      <HintItem
-                        icon={<Zap className="w-4 h-4" />}
-                        title="方角"
-                        value={result.todayHints.direction.value}
-                        message={result.todayHints.direction.message}
-                        bgColor="bg-kiri-rain"
-                        textColor="text-kiri-rain-ink"
-                        onInfoClick={() => setShowHintInfo({...showHintInfo, direction: true})}
-                      />
-                      
-                      <HintItem
-                        icon={<Heart className="w-4 h-4" />}
-                        title="距離感"
-                        value={result.todayHints.distance.value}
-                        message={result.todayHints.distance.message}
-                        bgColor="bg-kiri-rose"
-                        textColor="text-kiri-rose-ink"
-                        onInfoClick={() => setShowHintInfo({...showHintInfo, distance: true})}
-                      />
-                    </div>
+                    {/* 4つの灯り（D-54・案1）。しるしを押したものだけ値と Kiri の文を出す */}
+                    <HintLamps hints={result.todayHints} onInfoClick={(key) => setShowHintInfo({...showHintInfo, [key]: true})} />
                   </CollapsibleSection>
                 )}
 

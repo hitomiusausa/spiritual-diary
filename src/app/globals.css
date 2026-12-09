@@ -195,8 +195,10 @@ html[data-kiri-large-text] .kiri-dt-paywall-title {
 html[data-kiri-large-text] .kiri-dt-paywall-gap {
   margin-top: 12px;
 }
-html[data-kiri-large-text] .kiri-dt-hint-grid {
-  grid-template-columns: minmax(0, 1fr);
+/* 今日のヒントの4つの灯り（D-54）は、大きい文字でも横一列のまま。しるしを少し小さくして項目名を1行に */
+html[data-kiri-large-text] .kiri-dt-hint-grid .kiri-hint-glyph {
+  width: 44px;
+  height: 44px;
 }
 html[data-kiri-large-text] .kiri-dt-actions {
   flex-wrap: wrap;
@@ -617,4 +619,39 @@ html[data-kiri-large-text] .kiri-side { display: none; }
 .kiri-side {
   background: radial-gradient(circle, rgba(232, 201, 142, 0.18), rgba(255, 255, 255, 0.04) 70%);
   box-shadow: 0 0 0 1px rgba(232, 201, 142, 0.3);
+}
+
+/* 今日のヒント「4つの灯り」（D-54・案1）。しるしは中身そのものを描く。色はしるしの中だけ */
+.kiri-hint-glyph {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02) 70%);
+  box-shadow: 0 0 0 1px rgba(199, 184, 220, 0.25);
+  transition: box-shadow 0.25s ease;
+}
+.kiri-hint-glyph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kiri-hint-numeral {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #fff;
+}
+/* 選んでいる灯り＝金のふち（気分を選ぶ画面と同じ。D-52） */
+.kiri-hint-lamp[aria-selected="true"] { background: rgba(232, 201, 142, 0.08); }
+.kiri-hint-lamp[aria-selected="true"] .kiri-hint-glyph { box-shadow: 0 0 0 1.5px #e8c98e, 0 0 14px rgba(232, 201, 142, 0.25); }
+.kiri-hint-lamp[aria-selected="true"] .kiri-hint-lamp-label { color: #e8c98e; font-weight: 700; }
+.kiri-hint-value { word-break: keep-all; overflow-wrap: anywhere; }
+/* 灯りを移ったとき、読みものをふわっと出す */
+.kiri-hint-reading { animation: kiri-hint-in 0.35s ease both; }
+@keyframes kiri-hint-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .kiri-hint-reading { animation: none; }
+  .kiri-hint-glyph { transition: none; }
 }

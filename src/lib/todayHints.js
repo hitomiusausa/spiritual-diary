@@ -114,6 +114,53 @@ export function recordLabel(event) {
 }
 
 // 6 番目の引数（{ gentle }）は寄り添いモードで日記の引用を外すためのものだった。D-49 で引用そのものを無くしたので、今は使わない（呼び出し側の互換のため残す）。
+// 距離感の言葉（段階ごと。5＝いちばん近い〜1＝いちばん離れる）。画面のしるし（2つの点の離れぐあい）にも使う（D-54）
+export const DISTANCE_VALUES = Object.freeze({
+  5: Object.freeze([
+    'ぴったり寄り添う',
+    '肩が触れるくらい',
+    '同じ空気を分け合う',
+    '呼吸が重なる距離',
+    '安心が伝わる距離'
+  ]),
+  4: Object.freeze([
+    'そばにいる',
+    '手が届く距離',
+    '声が届くくらい',
+    '気配がわかる距離',
+    '視線が合う距離'
+  ]),
+  3: Object.freeze([
+    'すこし離れて眺める',
+    '一歩引いて見る',
+    '間に余白を置く',
+    '干渉しない距離',
+    '自分の輪郭を保つ距離'
+  ]),
+  2: Object.freeze([
+    '遠くから見守る',
+    '距離を保つ',
+    'そっと離れておく',
+    '関わりを減らす',
+    '視界の外に置く'
+  ]),
+  1: Object.freeze([
+    'ゆっくり休む',
+    '一度手放す',
+    '自分の内側に戻る',
+    '誰とも比べない',
+    '何もしない距離'
+  ]),
+});
+
+// 距離感の言葉から段階（1〜5）を出す。昔の記録にも使えるよう、言葉から逆に引く。見つからなければ 3（まん中）
+export function distanceLevel(value) {
+  for (const [level, values] of Object.entries(DISTANCE_VALUES)) {
+    if (values.includes(value)) return Number(level);
+  }
+  return 3;
+}
+
 export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores, entry = {}) {
   // --- 基本指標 ---
   const pick = stablePicker(buildHintSeed(birthSaju, todaySaju, biorhythm, entry));
@@ -228,13 +275,7 @@ const chooseDistance = (values, messages) =>
 
 
 if (themeAvg >= 75) {
-  const values = [
-    'ぴったり寄り添う',
-    '肩が触れるくらい',
-    '同じ空気を分け合う',
-    '呼吸が重なる距離',
-    '安心が伝わる距離'
-  ];
+  const values = DISTANCE_VALUES[5];
   const messages = [
     '今日はぴったり寄り添うくらいが心地よさそう\n近くにいても大丈夫、そのままで',
     '今日は肩が触れるくらいが安心できそう\n言葉がなくても、そこにいれば十分',
@@ -245,13 +286,7 @@ if (themeAvg >= 75) {
   distanceChoices = chooseDistance(values, messages);
 
 } else if (themeAvg >= 55) {
-  const values = [
-    'そばにいる',
-    '手が届く距離',
-    '声が届くくらい',
-    '気配がわかる距離',
-    '視線が合う距離'
-  ];
+  const values = DISTANCE_VALUES[4];
   const messages = [
     '今日はそばにいるくらいがちょうどよさそう\n近づきすぎなくても、遠ざからなくても',
     '今日は手が届く距離が安心できそう\n必要なときに動ければ、それで十分',
@@ -262,13 +297,7 @@ if (themeAvg >= 75) {
   distanceChoices = chooseDistance(values, messages);
 
 } else if (themeAvg >= 40) {
-  const values = [
-    'すこし離れて眺める',
-    '一歩引いて見る',
-    '間に余白を置く',
-    '干渉しない距離',
-    '自分の輪郭を保つ距離'
-  ];
+  const values = DISTANCE_VALUES[3];
   const messages = [
     '今日はすこし離れて眺めるくらいが心地よさそう\n近づきすぎなくていい、そのままで',
     '今日は一歩引いて見るのが楽かもしれない\n全体が見えやすくなる',
@@ -279,13 +308,7 @@ if (themeAvg >= 75) {
   distanceChoices = chooseDistance(values, messages);
 
 } else if (themeAvg >= 25) {
-  const values = [
-    '遠くから見守る',
-    '距離を保つ',
-    'そっと離れておく',
-    '関わりを減らす',
-    '視界の外に置く'
-  ];
+  const values = DISTANCE_VALUES[2];
   const messages = [
     '今日は遠くから見守るくらいが楽かも\n距離があっても、つながりは変わらない',
     '今日は距離を保つことで安心できそう\n無理に関わらなくてもいい',
@@ -296,13 +319,7 @@ if (themeAvg >= 75) {
   distanceChoices = chooseDistance(values, messages);
 
 } else {
-  const values = [
-    'ゆっくり休む',
-    '一度手放す',
-    '自分の内側に戻る',
-    '誰とも比べない',
-    '何もしない距離'
-  ];
+  const values = DISTANCE_VALUES[1];
   const messages = [
     '今日はゆっくり休むのがいちばんかも\n離れても、戻ってこられるから大丈夫',
     '今日は一度手放してもいい日\n守るより、休むことを選んで',

@@ -171,7 +171,8 @@ describe("結線", () => {
     }
     const diary = read("src/components/SpiritualDiary.jsx");
     expect(diary).toContain("kiri-dt-section-head");
-    expect(diary).toContain("kiri-dt-hint-grid");
+    // 今日のヒントの灯りは HintLamps に分けた（D-54）
+    expect(read("src/components/HintLamps.jsx")).toContain("kiri-dt-hint-grid");
     expect(read("src/components/ConsentModal.jsx")).toContain("kiri-dt-actions");
   });
 
