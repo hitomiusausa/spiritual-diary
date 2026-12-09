@@ -14,6 +14,7 @@ import { detectCrisis } from '@/lib/kiriSafety';
 import { CHAT_USER_MAX_CHARS } from '@/lib/inputContract';
 import { createChatRequestSession, withChatAbort, chatRequestBody } from '@/lib/chatRequest';
 import { deviceTimeZone } from '@/lib/localTime';
+import { keepLastLine } from '@/lib/keepLastLine';
 
 const CONSENT_REQUIRED_MESSAGE = '……ここで話した言葉は、Anthropic社のAI（Claude）に送られるの。いまは送信への同意が取り消されているから、届けられないみたい。「Kiriに読み解いてもらう」を押したときの確認画面で同意すると、また話せるよ。';
 
@@ -186,7 +187,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
               <span className="kiri-lit-orb left-1/2 top-2 w-28 h-28 -translate-x-1/2" aria-hidden="true" />
               <Image src="/kiri-avatar-144.png" alt="" width={56} height={56} className="kiri-lit-avatar relative mx-auto w-14 h-14 rounded-full border border-kiri-gold/25 object-cover" />
               <h3 id="kiri-chat-welcome-title" className="relative font-display text-base tracking-wider text-kiri-gold mt-3">{welcome.title}</h3>
-              <p className="kiri-voice relative text-sm text-kiri-fog mt-2">{welcome.voice}</p>
+              <p className="kiri-voice relative text-sm text-kiri-fog mt-2">{keepLastLine(welcome.voice)}</p>
               {welcome.note && <p className="relative text-xs leading-relaxed text-kiri-lilac-ink mt-3">{welcome.note}</p>}
             </section>
           )}
@@ -200,7 +201,7 @@ export default function KiriChatPanel({ userProfile, entry, result, onClose, rea
           {messages.map((message, index) => (
             <div key={`${message.role}-${index}`} className="space-y-2">
               <div className={`rounded-xl p-3 text-sm whitespace-pre-line ${message.role === 'user' ? 'bg-kiri-lilac/20 ml-8 text-white leading-relaxed' : 'kiri-voice bg-white/[0.055] mr-8 text-kiri-fog'}`}>
-                {message.content}
+                {message.role === 'user' ? message.content : keepLastLine(message.content)}
               </div>
               {message.support && <div className="mr-8"><SupportCard compact /></div>}
             </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { keepLastLine } from '@/lib/keepLastLine';
 import { Mail } from 'lucide-react';
 import ModalFrame from '@/components/ModalFrame';
 import SupportCard from '@/components/SupportCard';
@@ -61,7 +62,7 @@ export default function LetterCard({ month, history, letters, entitled, supportR
       <h3 className="flex items-center gap-2 font-display text-sm font-bold text-kiri-gold">
         <Mail className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />{title}
       </h3>
-      <p className="kiri-voice text-sm text-kiri-text whitespace-pre-line">{content}</p>
+      <p className="kiri-voice text-sm text-kiri-text whitespace-pre-line">{keepLastLine(content)}</p>
       <p className="text-[0.75rem] leading-relaxed text-kiri-lilac-ink">{aiMode ? KIRI_TALK_AI_GENERATED_NOTE : LETTER_LOCAL_NOTE}</p>
     </>
   );

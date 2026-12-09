@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { distanceLevel } from '@/lib/todayHints';
+import { keepLastLine } from '@/lib/keepLastLine';
 
 // 今日のヒント「4つの灯り」（D-54・案1）。
 // 上に4つの「しるし」を横一列。押したものだけ、下の淡い塗りの中に値と Kiri の文が出る。
@@ -184,7 +185,7 @@ export default function HintLamps({ hints, onInfoClick }) {
           </button>
         </div>
         {voiceParts(current.key, hint).map((part, index) => (
-          <p key={index} className={`kiri-voice text-white${index ? ' mt-2' : ''}`}>{part}</p>
+          <p key={index} className={`kiri-voice text-white${index ? ' mt-2' : ''}`}>{keepLastLine(part)}</p>
         ))}
       </div>
     </div>

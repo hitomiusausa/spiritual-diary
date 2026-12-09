@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { keepLastLine } from '@/lib/keepLastLine';
 import Link from 'next/link';
 import { useCallback, useState, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { flushSync } from 'react-dom';
@@ -721,6 +722,9 @@ export default function SpiritualDiary() {
     
     // **テキスト** を太字+黄色に変換
     const parts = text.split(/(\*\*[^*]+\*\*)/g);
+    // 最後の行に1文字だけ落とさない（keepLastLine）。強調で終わる文は、その直前をくっつけない
+    let lastPlain = parts.length - 1;
+    while (lastPlain > 0 && !parts[lastPlain]) lastPlain -= 1;
     
     return parts.map((part, index) => {
       if (part.startsWith('**') && part.endsWith('**')) {
@@ -731,7 +735,7 @@ export default function SpiritualDiary() {
           </strong>
         );
       }
-      return <span key={index}>{part}</span>;
+      return <span key={index}>{keepLastLine(part, { end: index === lastPlain, keyPrefix: `t${index}` })}</span>;
     });
   };
 
