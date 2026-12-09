@@ -211,3 +211,30 @@ describe("再生中の灯り（C-追補-5）", () => {
     for (const word of ["よく眠れ", "リラックス", "癒やし", "癒し", "睡眠の質", "聴いてみて"]) expect(text).not.toContain(word);
   });
 });
+
+// Capacitor のプラグインは then も含めどの名前でもメソッドを返す Proxy（thenable）。
+// 返り値として await すると止まる（2026-12-09 実機で「流す」が戻らなかった）。同じ形の偽物で確かめる。
+describe("createSleepAudio（Capacitor のプラグイン Proxy）", () => {
+  it("then に反応するプラグインでも、play・getStatus・stop が戻ってくる", async () => {
+    const calls = [];
+    const fakePlugin = new Proxy({}, {
+      get(_, prop) {
+        return (...args) => {
+          calls.push(String(prop));
+          if (prop === "then") return new Promise(() => {}); // ネイティブに無い呼び出しは返事が来ない
+          if (prop === "play") return Promise.resolve({ playing: true, track: args[0].track, minutes: args[0].minutes, repeat: args[0].repeat, endsAt: 1 });
+          return Promise.resolve({ playing: false });
+        };
+      },
+    });
+    const { createSleepAudio } = await import("../sleepAudio.js");
+    const audio = createSleepAudio({ native: true, loadCore: async () => ({ registerPlugin: () => fakePlugin }) });
+    const withTimeout = (p) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error("hung")), 500))]);
+    const played = await withTimeout(audio.play({ track: "sleep-01", minutes: 30, repeat: "all" }));
+    expect(played.ok).toBe(true);
+    expect(played.status.playing).toBe(true);
+    await withTimeout(audio.getStatus());
+    await withTimeout(audio.stop());
+    expect(calls).not.toContain("then");
+  });
+});

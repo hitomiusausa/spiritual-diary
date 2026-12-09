@@ -30,17 +30,19 @@ function failure(error) {
 
 function createNativeBackend(loadCore) {
   let plugin = null;
-  const get = async () => {
+  // 注意: Capacitor のプラグインは Proxy で、then を含むどの名前もネイティブの呼び出しになる（＝thenable）。
+  // async 関数から plugin を返したり await したりすると、ネイティブの「then」を待ち続けて止まる
+  // （2026-12-09 実機で「流す」が押されたまま鳴らなかった原因）。plugin は変数に置き、await しない。
+  const ensure = async () => {
     if (!plugin) {
       const { registerPlugin } = await loadCore();
       plugin = registerPlugin("KiriSleepAudio");
     }
-    return plugin;
   };
   return {
-    async play(request) { return normalizeStatus(await (await get()).play(request)); },
-    async stop() { await (await get()).stop(); return stopped(); },
-    async getStatus() { return normalizeStatus(await (await get()).getStatus()); },
+    async play(request) { await ensure(); return normalizeStatus(await plugin.play(request)); },
+    async stop() { await ensure(); await plugin.stop(); return stopped(); },
+    async getStatus() { await ensure(); return normalizeStatus(await plugin.getStatus()); },
   };
 }
 
