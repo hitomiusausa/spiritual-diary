@@ -19,7 +19,8 @@ const BACKGROUND = {
     'radial-gradient(circle at 50% -10%, rgba(126, 104, 156, 0.2), transparent 42%), linear-gradient(180deg, #171522 62%, rgba(40, 35, 58, 0.55) 100%)',
 };
 
-export default function LockScreen({ view, onUnlock }) {
+// leaving: ロックを解いたあとの、ふわっと消えていく間（D-53）。操作も読み上げもさせない
+export default function LockScreen({ view, onUnlock, leaving = false }) {
   const [showSupport, setShowSupport] = useState(false);
   const primaryRef = useRef(null);
   const supportCloseRef = useRef(null);
@@ -35,7 +36,8 @@ export default function LockScreen({ view, onUnlock }) {
 
   return (
     <ModalFrame
-      className="fixed inset-0 z-[90] overflow-y-auto text-kiri-text"
+      className={`fixed inset-0 z-[90] overflow-y-auto text-kiri-text${leaving ? ' kiri-lock-leave' : ''}`}
+      inert={leaving || undefined}
       style={BACKGROUND}
       role="dialog"
       aria-modal="true"

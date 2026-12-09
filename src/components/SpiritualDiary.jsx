@@ -77,6 +77,8 @@ const TALK_NOT_ENTITLED = { entitled: false, expiresAt: null, willRenew: false, 
 // 読み解きの後の霧の画面切り替え: 覆うのにかかる時間・覆ったまま待つ時間（そのあと同じ時間で晴れる）
 const FOG_FADE_MS = 900;
 const FOG_HOLD_MS = 400;
+// ロックを解いたあと、ロック画面がふわっと消えるまで（D-53。globals.css の .kiri-lock-leave と同じ長さ）
+const LOCK_FADE_MS = 700;
 
 // 振り返りの「すべての記録」で、同じ日の記録を見分けられるよう時刻まで出す（例「2026年11月14日 21:30」）
 function formatRecordTime(createdAt) {
@@ -407,6 +409,18 @@ export default function SpiritualDiary() {
   const [lockBusy, setLockBusy] = useState(false);
   // 閉じたフェイルオープンの帯の回数。新しくフェイルオープンしたら（failOpenSeq が進んだら）もう一度出す（監査 P2-7）。
   const [failOpenDismissedSeq, setFailOpenDismissedSeq] = useState(0);
+  // ロックを解いたあと、ロック画面をすぐ消さずにふわっと消す（D-53）。描画中に前回の locked と比べて切りかえる
+  const [prevLocked, setPrevLocked] = useState(lockState.locked);
+  const [lockLeaving, setLockLeaving] = useState(false);
+  if (prevLocked !== lockState.locked) {
+    setPrevLocked(lockState.locked);
+    setLockLeaving(!lockState.locked);
+  }
+  useEffect(() => {
+    if (!lockLeaving) return undefined;
+    const timer = setTimeout(() => setLockLeaving(false), LOCK_FADE_MS);
+    return () => clearTimeout(timer);
+  }, [lockLeaving]);
 
   // OS 認証・再認証・オン/オフの結線は lockController.js（テスト済み）。状態は reduceLock に dispatch する。
   // 切り替え画面の目隠しは OS 認証の間も付けたまま（@capacitor/privacy-screen 2.0.1 の不具合はパッチで直した。D-25）。
@@ -2020,9 +2034,10 @@ export default function SpiritualDiary() {
                       {/* 「記録する」は小さな札、問いを主役に（D-52・案2）。問い2行はしめて1つのかたまり、
                           「ひとことでも大丈夫」は問いのすぐ下、欄までは広く空ける */}
                       <label className="block text-xs text-kiri-lilac-ink font-medium tracking-[0.08em]">記録する</label>
-                      <div className="flex items-center gap-3 mt-1">
+                      {/* 問いの下にふんわりした塗り（D-53）。Kiri の横顔は上半身を丸く切り抜いて小さく */}
+                      <div className="kiri-question-panel flex items-center gap-2.5 mt-1.5 rounded-xl px-2.5 py-2">
                         {/* Kiri の横顔（右向き＝問いのほうを見る）。目も口も描かないシルエット */}
-                        <Image src="/kiri-side.png" alt="" width={43} height={56} className="kiri-side shrink-0 w-[43px] h-14" />
+                        <Image src="/kiri-side.png" alt="" width={36} height={36} className="kiri-side shrink-0 w-9 h-9 rounded-full" />
                         {/* 問いは全員に毎日同じ 1 つ。欄の上の見える行に出し、書いている間も消えない（D-50）。
                             ことばの途中で折れないよう、かたまりごとに inline-block で折る。Kiri の言葉なので明朝（D-13） */}
                         <p id="kiri-event-question" className="font-display text-lg font-semibold text-kiri-fog leading-[1.6] tracking-[0.02em]">
@@ -2031,11 +2046,11 @@ export default function SpiritualDiary() {
                           ))}
                         </p>
                       </div>
-                      <p id="kiri-event-note" className="text-xs text-kiri-lilac-ink mt-1 mb-3">{recordQuestionNote()}</p>
+                      <p id="kiri-event-note" className="text-xs text-kiri-lilac-ink mt-2 mb-3">{recordQuestionNote()}</p>
                       {entry.event.length > ENTRY_EVENT_MAX_CHARS && <p role="alert" className="text-xs text-kiri-danger mb-2">出来事は1,200文字までです（現在{entry.event.length}文字）。入力は残しています。</p>}
                       {/* 枠と内側の余白は外の箱に持たせ、文字は内側でスクロールさせる（上下の余白が文字で埋まらない。2026-10-09）。
                           文字数の目安は欄の右下（D-50）。文字と重ならないよう下の余白を広げる */}
-                      <label className="relative block w-full px-3 pt-2.5 pb-6 rounded-lg bg-white/10 border border-kiri-lilac/50 focus-within:ring-2 focus-within:ring-kiri-lilac h-32 kiri-dt-event cursor-text">
+                      <label className="relative block w-full px-3 pt-2.5 pb-6 rounded-lg bg-white/10 border border-kiri-lilac/50 focus-within:ring-2 focus-within:ring-kiri-lilac h-26 kiri-dt-event cursor-text">
                         <textarea
                           aria-invalid={entry.event.length > ENTRY_EVENT_MAX_CHARS || undefined}
                           value={entry.event}
@@ -2691,11 +2706,12 @@ export default function SpiritualDiary() {
   // ロック画面（最上位 z-[90]・同意モーダル z-[80] より上）と、フェイルオープンの理由の帯。
   const renderLockLayer = () => {
     if (!lockNative) return null;
-    if (lockState.locked) {
+    if (lockState.locked || lockLeaving) {
       return (
         <LockScreen
           view={lockScreenView(lockState, lockAvailability?.biometryType)}
           onUnlock={() => unlockApp()}
+          leaving={!lockState.locked}
         />
       );
     }

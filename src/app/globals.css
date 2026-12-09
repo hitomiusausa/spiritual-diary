@@ -597,3 +597,24 @@ html[data-kiri-large-text] .kiri-birth-row > span { display: flex; flex-directio
 html[data-kiri-large-text] .kiri-birth-change { position: static; transform: none; translate: none; margin-left: 0; }
 /* 大きい文字では Kiri の横顔をかくして、問いに幅をゆずる（横顔があると問いが4行に折れた。D-52） */
 html[data-kiri-large-text] .kiri-side { display: none; }
+/* ロックを解いたあと、ロック画面をふわっと消す（D-53。SpiritualDiary の LOCK_FADE_MS と同じ長さ） */
+.kiri-lock-leave {
+  pointer-events: none;
+  animation: kiri-lock-leave 700ms ease forwards;
+}
+@keyframes kiri-lock-leave {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiri-lock-leave { animation: none; opacity: 0; }
+}
+/* 問いの下のふんわりした塗り（D-53）。金から薄紫へ、ごく淡く */
+.kiri-question-panel {
+  background: linear-gradient(120deg, rgba(232, 201, 142, 0.10), rgba(169, 130, 181, 0.12) 70%, rgba(169, 130, 181, 0.06));
+}
+/* Kiri の丸い横顔。気分の輪と同じ、淡い金の光と細いふち */
+.kiri-side {
+  background: radial-gradient(circle, rgba(232, 201, 142, 0.18), rgba(255, 255, 255, 0.04) 70%);
+  box-shadow: 0 0 0 1px rgba(232, 201, 142, 0.3);
+}
