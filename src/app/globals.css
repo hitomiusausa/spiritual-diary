@@ -578,3 +578,13 @@ html[data-kiri-large-text] .kiri-mood-again {
   transform: none;
   translate: none; /* Tailwind v4 の -translate-y-1/2 は translate で付くので、これも外す */
 }
+/* 「記録する」と「ひらめき」の区切り（D-51・案B）。両はしが消えていく金色の細い線 */
+.kiri-record-rule {
+  height: 1px;
+  margin-inline: -4px;
+  /* 上下の間を 10px ずつに詰めて、小さい iPhone でもボタンまで見えるように。
+     space-y-4 は前の欄の下に 16px・この線の下に 16px を付けるので、上は -6px、下は 10px に置きかえる */
+  margin-top: -6px;
+  margin-bottom: 10px !important;
+  background: linear-gradient(90deg, transparent, rgba(232, 201, 142, 0.45), transparent);
+}

@@ -41,4 +41,11 @@ describe("今日の気分を選んだあとの流れ（D-51）", () => {
   it("問いは Kiri の言葉なので明朝（D-13）", () => {
     expect(diary).toContain('<p id="kiri-event-question" className="font-display');
   });
+
+  it("「記録する」と「ひらめき」の間に金色の細い線（案B）。600文字の目安は見出しの行", () => {
+    expect(diary).toContain('<div className="kiri-record-rule" aria-hidden="true" />');
+    expect(css).toContain("linear-gradient(90deg, transparent, rgba(232, 201, 142, 0.45), transparent)");
+    expect(diary).toContain('<span id="kiri-intuition-limit"');
+    expect(diary).not.toContain(">600文字まで書けます。</p>");
+  });
 });

@@ -2031,6 +2031,9 @@ export default function SpiritualDiary() {
                       </label>
                     </div>
 
+                    {/* 「記録する」と「ひらめき」の区切り＝両はしが消えていく金色の細い線（D-51・案B） */}
+                    <div className="kiri-record-rule" aria-hidden="true" />
+
                     <div>
                       {/* 文字数の目安は見出しの行の右はし（説明の行をやめて縦を詰める。欄の中だと例文が切れる。D-51） */}
                       <div className="flex items-baseline justify-between gap-2 mb-1.5">
