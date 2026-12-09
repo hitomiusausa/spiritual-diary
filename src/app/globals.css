@@ -42,8 +42,8 @@
   --color-kiri-leaf-ink: #afd5bc;
   --color-kiri-rose-ink: #e3b9c7;
 
-  /* いちばん小さい文字を 12px → 13px に（D-32。行の高さの比率は Tailwind 既定のまま） */
-  --text-xs: 0.8125rem;
+  /* いちばん小さい文字を 12px → 13px（D-32）→ 14px（D-52・案B）。行の高さの比率は Tailwind 既定のまま */
+  --text-xs: 0.875rem;
 
   --color-kiri-wood: #8fbf9f;
   --color-kiri-fire: #d9a180;
@@ -253,6 +253,10 @@ input[type="time"]::-webkit-date-and-time-value {
 /* Kiriの言葉（読み解き文）: 明朝でゆったり組む */
 .kiri-voice {
   font-family: var(--font-kiri-display), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  /* Kiriの言葉は 14px・500 → 16px・600（D-52・案B＋C）。明朝の細い横線が薄く見えるのを防ぐ。
+     レイヤー外の指定なので、各所の text-sm より優先される */
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 2;
   letter-spacing: 0.02em;
   /*

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri 文字の大きさと太さの見比べ</title>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fog:#e6def0;--ink:#d6cbe7;--gold:#e8c98e;--line:rgba(199,184,220,.28)}
+*{box-sizing:border-box}
+body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 64px}
+h1{font-size:20px;margin:0 0 6px}.lead{color:var(--ink);font-size:14px;margin:0 0 20px;max-width:1150px}
+h3{font-size:14px;color:var(--ink);margin:28px 0 8px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{width:375px}.col h2{font-size:15px;color:var(--gold);margin:0 0 4px}.col .note{font-size:12.5px;color:var(--ink);margin:0 0 10px;min-height:4.8em}
+.phone{position:relative;background:linear-gradient(#211d30,#171522 40%);border:1px solid #3a3550;border-radius:24px;padding:16px;height:812px;overflow:hidden}
+.fold{position:absolute;left:0;right:0;top:734px;border-top:1px dashed #e39a9a;font-size:10px;color:#e39a9a;text-align:right;padding-right:8px}
+/* 変数で大きさを切りかえる */
+.v{--xs:13px;--sm:14px;--mood:12px;--voice:14px;--vw:500}
+.v.B{--xs:14px;--mood:13px;--voice:16px}
+.v.BC{--xs:14px;--mood:13px;--voice:16px;--vw:600}
+.head{text-align:center}.head .t{font-family:"Shippori Mincho",serif;font-size:20px;font-weight:600}
+.head .s{font-size:var(--xs);color:var(--ink);line-height:1.9}.head .n{font-size:var(--sm);color:var(--gold)}
+.mood{display:flex;flex-direction:column;align-items:center;margin-top:8px}.mood .tt{font-size:var(--sm);font-weight:500}
+.ring{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);background:radial-gradient(circle,rgba(232,201,142,.22),rgba(232,201,142,.04) 70%);box-shadow:0 0 0 1px rgba(232,201,142,.45)}.ring svg{width:34px;height:34px}
+.lr{position:relative;width:100%;height:44px;display:flex;align-items:center;justify-content:center}.lr b{color:var(--gold);font-size:15px}.lr u{position:absolute;right:0;font-size:var(--xs);color:var(--ink);text-underline-offset:4px}
+.card{background:rgba(255,248,238,.055);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}
+.lb{font-size:var(--sm);font-weight:500;margin:0}.q{font-family:"Shippori Mincho",serif;font-size:16px;font-weight:500;color:var(--fog);line-height:1.8;margin:4px 0 0}
+.nt{font-size:var(--xs);color:var(--ink);margin:0 0 8px}
+.box{position:relative;background:rgba(255,255,255,.1);border:1px solid rgba(199,184,220,.5);border-radius:8px;height:128px}.cnt{position:absolute;right:10px;bottom:6px;font-size:var(--xs);color:var(--ink)}
+.rule{height:1px;margin:10px -4px;background:linear-gradient(90deg,transparent,rgba(232,201,142,.45),transparent)}
+.ih{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.ih span{font-size:var(--xs);color:var(--ink)}
+.in{background:rgba(255,255,255,.1);border:1px solid rgba(199,184,220,.5);border-radius:8px;padding:9px 12px;font-size:16px;color:var(--ink)}
+.btn{margin-top:16px;background:#a982b5;color:#20182b;border-radius:12px;text-align:center;font-weight:700;padding:12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.m{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border-radius:12px;background:rgba(255,255,255,.055);color:var(--fog);font-size:var(--mood)}.m svg{width:26px;height:26px}
+.read{background:rgba(49,42,67,.82);border:1px solid rgba(232,201,142,.35);border-radius:16px;padding:16px}
+.read h4{font-family:"Shippori Mincho",serif;font-size:18px;margin:0 0 10px;display:flex;gap:8px;align-items:center}.read h4 svg{width:22px;height:22px}
+.voice{font-family:"Shippori Mincho",serif;font-size:var(--voice);font-weight:var(--vw);line-height:2;letter-spacing:.02em;text-align:justify;background:rgba(0,0,0,.18);border-radius:12px;padding:14px;margin:0;color:#fff}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px}
+.meas{display:block;font-size:11px}
+</style></head><body>
+<h1>文字の大きさと太さの見比べ</h1>
+<p class="lead">左がいまの形。<b>案B</b>は字をひとまわり大きく（読み解きの文章 14→16px・説明の文字 13→14px・気分の名前 12→13px）。<b>案B＋C</b>は、それに加えて読み解きの明朝体を少し太く（500→600）。上の段は記録の画面（iPhone 12 mini・名前の行あり。赤い点線より下はスクロールしないと見えない）、下の段は気分を選ぶ前の画面と、読み解きの文章。</p>
+<div class="row" id="row"></div>
+<template id="cols">
+<div class="col" data-v="">
+  <h2 data-title></h2><p class="note" data-note></p>
+  <div class="phone v" data-k="rec"></div>
+  <h3>気分を選ぶ前</h3><div class="phone v" data-k="pick" style="height:auto;padding-bottom:20px"></div>
+  <h3>読み解きの文章</h3><div class="v" data-k="read"></div>
+</div>
+</template>
+<script>
+const COLS=[
+ ['','いま','読み解きは14px・説明は13px・気分の名前は12px。'],
+ ['B','案B　字をひとまわり大きく<span class="tag">おすすめ</span>','読み解き16px・説明14px・気分の名前13px。記録の画面は少し縦に長くなる。'],
+ ['BC','案B＋C　大きく＋明朝体を少し太く','案B に加えて、読み解きの明朝体を 500→600 に。細い横線が見えやすくなる。'],
+];
+const rec=`<div class="head"><div class="t">今日の心のエネルギー</div><div class="n">ひとみさん</div><div class="s">1979年5月15日生まれ ・ <u style="color:var(--gold)">変更する</u></div><div class="s">2026/12/9</div></div>
+<div class="mood"><div class="tt">今日の気分</div><div class="ring"><i data-lucide="cloud-fog"></i></div><div class="lr"><b>もやもや</b><u>気分を選びなおす</u></div></div>
+<div class="card"><p class="lb">記録する</p><p class="q">きょうはどんな1日だった？<br>心に残っていることを教えて</p><p class="nt">ひとことでも大丈夫</p><div class="box"><span class="cnt">1,200文字まで</span></div>
+<div class="rule"></div><div class="ih"><p class="lb">ひらめき・直感的な一言</p><span>600文字まで</span></div><div class="in">例: 大切な人との繋がりを感じる</div><div class="btn">Kiriに読み解いてもらう</div></div><div class="fold">ここから下はスクロール</div>`;
+const M=[["うれしい","laugh"],["愛おしい","heart"],["おだやか","leaf"],["わくわく","sparkles"],["るんるん","music"],["元気","sun"],["ねむい","moon"],["不安","cloud-rain"],["悲しい","droplet"],["イライラ","angry"],["もやもや","cloud-fog"],["ふつう","meh"]];
+const pick=`<div class="head"><div class="t">今日の心のエネルギー</div><div class="s">2026/12/9</div></div><p class="lb" style="text-align:center;margin-top:14px">今日の気分を選んでください</p><div class="grid">${M.map(([l,i])=>`<div class="m"><i data-lucide="${i}"></i>${l}</div>`).join('')}</div>`;
+const read=`<div class="read"><h4><i data-lucide="moon"></i>Kiriが映すあなたのエネルギー</h4><p class="voice">ひとみさん、午後四時の霧は、昼のざわめきがまだ葉の先に残っていて、夕方の色がほんの少し混ざりはじめているよ。ちょうど、動いたあとの体温が静かに降りてくる時間だね。<br><br>日柱の壬は、ゆったり流れる大きな水。今日の日運の丁巳は、小さな灯りがぽっと点るような巡りで、水の上にあかりが揺れて見えやすい日だよ。</p></div>`;
+const row=document.getElementById('row'),tpl=document.getElementById('cols').innerHTML;
+COLS.forEach(([v,t,n])=>{const d=document.createElement('div');d.innerHTML=tpl;const c=d.firstElementChild;c.querySelector('[data-title]').innerHTML=t;c.querySelector('[data-note]').textContent=n;
+ c.querySelectorAll('.v').forEach(e=>{if(v)e.classList.add(v)});c.querySelector('[data-k=rec]').innerHTML=rec;c.querySelector('[data-k=pick]').innerHTML=pick;c.querySelector('[data-k=read]').innerHTML=read;row.appendChild(c);});
+lucide.createIcons();
+setTimeout(()=>document.querySelectorAll('.col').forEach(c=>{const p=c.querySelector('[data-k=rec]'),b=p.querySelector('.btn').getBoundingClientRect(),y=Math.round(b.bottom-p.getBoundingClientRect().top);c.querySelector('h2').insertAdjacentHTML('beforeend',`<span class="meas" style="color:${y<=734?'#9cc7ab':'#e39a9a'}">記録の画面のボタンの下はし：上から${y}px（${y<=734?'見える':'はみ出す'}）</span>`);}),800);
+</script></body></html>

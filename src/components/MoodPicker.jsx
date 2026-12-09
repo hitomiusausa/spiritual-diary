@@ -172,7 +172,7 @@ export default function MoodPicker({ value, choosing, onPick, onChoose, onLand, 
             className={`flex flex-col items-center gap-1 py-2.5 rounded-xl transition-colors text-kiri-fog ${value === mood.value ? 'bg-kiri-lilac/25 text-kiri-gold ring-1 ring-kiri-gold/70' : 'bg-white/[0.055] hover:bg-white/20'}`}
           >
             {renderIcon(mood.value, 'w-7 h-7')}
-            <span className="text-[0.75rem] leading-none">{mood.label}</span>
+            <span className="text-[0.8125rem] leading-none">{mood.label}</span>
           </button>
         ))}
       </div>
