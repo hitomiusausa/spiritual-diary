@@ -32,8 +32,9 @@ export function hintElementColor(bgColor) {
   return ELEMENT_COLORS[match ? match[1] : 'water'];
 }
 
-function ColorGlyph({ bgColor, id }) {
-  const color = hintElementColor(bgColor);
+// 伝統色の日は、その色のカラーコードで塗る（D-55）。古い記録は五行の色
+function ColorGlyph({ bgColor, hex, id }) {
+  const color = /^#[0-9a-fA-F]{6}$/.test(hex ?? '') ? hex : hintElementColor(bgColor);
   return (
     <svg viewBox="0 0 44 44" aria-hidden="true">
       <defs>
@@ -93,12 +94,18 @@ function DistanceGlyph({ value }) {
 function Glyph({ hintKey, hint, id }) {
   return (
     <span className="kiri-hint-glyph" aria-hidden="true">
-      {hintKey === 'color' && <ColorGlyph bgColor={hint.bgColor} id={id} />}
+      {hintKey === 'color' && <ColorGlyph bgColor={hint.bgColor} hex={hint.hex} id={id} />}
       {hintKey === 'number' && <span className="kiri-hint-numeral font-display">{hint.value}</span>}
       {hintKey === 'direction' && <CompassGlyph direction={hint.value} />}
       {hintKey === 'distance' && <DistanceGlyph value={hint.value} />}
     </span>
   );
+}
+
+// 画面に出す値。方角の「中央」は「まんなか」と出す（記録の中身は「中央」のまま。D-55）
+export function hintDisplayValue(key, hint) {
+  if (key === 'direction' && hint?.value === '中央') return 'まんなか';
+  return String(hint?.value ?? '');
 }
 
 export default function HintLamps({ hints, onInfoClick }) {
@@ -130,7 +137,7 @@ export default function HintLamps({ hints, onInfoClick }) {
             id={`${baseId}-tab-${key}`}
             aria-selected={index === selected}
             aria-controls={`${baseId}-panel`}
-            aria-label={`${label}：${hints[key].value}`}
+            aria-label={`${label}：${hintDisplayValue(key, hints[key])}`}
             tabIndex={index === selected ? 0 : -1}
             onClick={() => setSelected(index)}
             className="kiri-hint-lamp flex flex-col items-center gap-1.5 rounded-xl pt-2 pb-1.5 transition-colors"
@@ -151,7 +158,11 @@ export default function HintLamps({ hints, onInfoClick }) {
         <div className="flex items-start gap-2">
           <div className="min-w-0">
             <p className="text-xs text-kiri-lilac-ink tracking-[0.08em]">{current.label}</p>
-            <p className="kiri-hint-value font-display text-xl font-bold text-white tracking-[0.03em] leading-snug mt-0.5 mb-2">{hint.value}</p>
+            <p className={`kiri-hint-value font-display text-xl font-bold text-white tracking-[0.03em] leading-snug mt-0.5 ${hint.note ? 'mb-1' : 'mb-2'}`}>
+              {hintDisplayValue(current.key, hint)}
+              {hint.kana && <span className="kiri-hint-kana font-sans text-sm font-medium text-kiri-lilac-ink tracking-normal ml-0.5">（{hint.kana}）</span>}
+            </p>
+            {hint.note && <p className="kiri-hint-note text-xs text-kiri-lilac-ink leading-relaxed mb-2">{hint.note}</p>}
           </div>
           <button
             type="button"

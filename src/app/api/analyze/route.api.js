@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { preflightResponse, withCors } from "@/lib/cors";
 import { calculateSaju, parseBirthInput } from "@/lib/saju";
 import { calculateBiorhythm } from "@/lib/biorhythm";
-import { normalizeTimeZone, zonedHour } from "@/lib/localTime";
+import { normalizeTimeZone, zonedDateKey, zonedHour } from "@/lib/localTime";
 import { KIRI_PERSONA } from "@/lib/kiriPersonality";
 import { extractReplyText } from "@/lib/claudeResponse";
 import { CRISIS_FORTUNE_GUIDANCE, SAFETY_GUIDANCE, entryNeedsSupport } from "@/lib/kiriSafety";
@@ -230,7 +230,9 @@ async function handlePost(request) {
     const themeScores = calculateThemeScores(birthSaju, todaySaju, biorhythm, entry.emoji, hasBirthTime);
     
     // 今日のヒントを計算（同日同入力で同じになるようシードで選ぶ。D-04）
-    const todayHints = calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores, entry, { gentle: crisis });
+    // 文の型・言葉は日付で順番に回す（D-55）。利用者の地域の暦日を 1970-01-01 からの日数にする
+    const dayNumber = Math.floor(Date.parse(`${zonedDateKey(now, timeZone)}T00:00:00Z`) / 86400000);
+    const todayHints = calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores, entry, { gentle: crisis, dayNumber });
     const hintSeed = buildHintSeed(birthSaju, todaySaju, biorhythm, entry);
 
     const sajuNote = saju.note + (

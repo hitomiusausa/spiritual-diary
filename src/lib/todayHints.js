@@ -6,50 +6,91 @@
 // 1 回の表示では 3 枚が別々の役を持つ＝「今は」もテーマの言葉も 1 回だけ。
 // 違う役どうしで同じ言葉（目に入る・窓・整理・急ぐ・大丈夫 など）を使わないこと（テストで見張る）。
 // 距離感の文はどれも「今日は」で始まるので、ここでは「今日は」を使わない。
+import { TRADITIONAL_COLORS } from './hintColors';
+
 export const HINT_TEMPLATES = Object.freeze({
-  color: {
-    now: [
-      (w) => `今は、${w.color}を身近なものの中から探してみる。見つかったら、それで十分`,
-      (w) => `今は${w.color}を、気配をそっとあずける色に。空や手もとで見かけたら、ひと呼吸おく合図に`,
-    ],
-    theme: [
-      (w) => `身につけなくても大丈夫。${w.color}が目に入ったとき、${w.theme}を選び直す時間にできそう`,
-      (w) => `${w.color}は、${w.theme}を考えるときの目印に。そばにあると落ち着けそう`,
-    ],
-    plain: [
-      (w) => `${w.color}は、目に入ったときに思い出せばいい色。肩の力を抜くきっかけに`,
+  color: Object.freeze({
+    now: Object.freeze([
+      (w) => `今は、部屋のどこかに${w.color}がないか、さがしてみる？見つからなくても、それで十分`,
+      (w) => `今は、書きとめたことに${w.color}の光が差すところを思い描く。明るく見えなくてもいい`,
+      (w) => `今は、温かい飲み物をひと口どうかな。湯気の向こうに、${w.color}を思い浮かべるつもりで`,
+      (w) => `今は、${w.color}を思い出したら、ひと呼吸おく合図に。目の前になくてもかまわない`,
+    ]),
+    theme: Object.freeze([
+      (w) => `身につけなくても大丈夫。${w.color}が目に入ったら、${w.theme}のことから、ひととき手を離してみる？`,
+      (w) => `${w.color}は、${w.theme}を考えるときの目印に。手帳の端や小物にあると、気持ちが落ち着けそう`,
+      (w) => `${w.theme}のことで胸がざわついたら、${w.color}に染まる空を思い浮かべてみるのもいい`,
+      (w) => `${w.theme}を書き出すなら、${w.color}のペンや付箋にしてもいい。なければ、色を思うだけで足りる`,
+    ]),
+    plain: Object.freeze([
+      (w) => `${w.color}は、目に入ったときに思い出せばいい色。肩の力をふっと抜くきっかけに`,
       (w) => `身のまわりで${w.color}を探すのもいい。見つからなくても、探した時間がひと休みになる`,
-    ],
-  },
-  number: {
-    now: [
-      (w) => `「${w.number}」を見かけたら、今は書きとめたことを${w.number}分だけ整理する。答えは出なくていい`,
-      (w) => `今は、気になったことを${w.number}つまで書き出す。全部でなくていい`,
-    ],
-    theme: [
-      (w) => `数字は「${w.number}」。${w.theme}で迷ったら、候補を${w.number}個までに絞る目安に`,
-      (w) => `意味を当てにいかなくて大丈夫。${w.number}回深く息を吐いてから、${w.theme}の次の一手を選ぶ`,
-    ],
-    plain: [
-      (w) => `「${w.number}」は数えるための数字。${w.number}回、息を長く吐いて肩をおろす`,
+      (w) => `少し歩くなら、${w.color}に似たものを道ばたで見つけるのもいい。足どりが軽くなるかも`,
+      (w) => `${w.color}の布にくるまるところを想像して、手足の力をほどく。眠る前にもどうかな`,
+    ]),
+  }),
+  number: Object.freeze({
+    now: Object.freeze([
+      (w) => `今は、書きとめたことを${w.number}分ほど見返してみる。答えは出なくていい`,
+      (w) => `今は、${w.number}つ数えるあいだに浮かんだことを、ひとことだけ書きとめておく`,
+      (w) => `今は、${w.number}分ほど画面から目をあげて、手をおろしてみる？戻ってきたら、続きを読めばいい`,
+      (w) => `今は、温かいものをゆっくり飲みながら、${w.number}つ数える時間に。書いた気持ちも一緒にあたためて`,
+    ]),
+    theme: Object.freeze([
+      (w) => `数字は「${w.number}」。${w.theme}で迷ったら、選べる道を書き出して、いちばん軽いものを選ぶ目安に`,
+      (w) => `意味を当てにいかなくて大丈夫。${w.number}つ数えながら息を吐いて、${w.theme}について次に考えることを、ゆっくり決めればいい`,
+      (w) => `${w.theme}のことは、${w.number}分ほど考えたら、いったん手を離してもいい。続きは、あとの自分にまかせて`,
+      (w) => `${w.theme}が頭をめぐるときは、肩を${w.number}回まわしてみる？答えを急がなくていい`,
+    ]),
+    plain: Object.freeze([
+      (w) => `「${w.number}」は、息を数えるための小さな目印に。${w.number}つ数えながら長く吐いて、肩をおろす`,
       (w) => `時計やレシートで「${w.number}」を見つけたら、いまの自分に戻ってくる小さなしるし`,
-    ],
-  },
-  direction: {
-    now: [
-      (w) => `今は、${w.direction}を向いて、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい`,
-      (w) => `今は、${w.direction}の方を眺めながら、ゆっくり思い返す時間に。言葉にならなくてもいい`,
-    ],
-    theme: [
-      (w) => `${w.direction}へ移動する必要はないよ。窓や画面の${w.direction}側に視線を置いて、${w.theme}を見直す場所に`,
-      (w) => `${w.direction}は「進む方向」ではなく「視線を戻す方向」。${w.theme}で急いでいたら、余白をひとつ置けそう`,
-    ],
-    plain: [
-      (w) => `${w.direction}の窓や壁で、しばらく視線を休める。遠くを見ると、心もゆるむ`,
-      (w) => `${w.direction}側にあるものを、ひとつ眺める。気持ちの向きが少し変わるかも`,
-    ],
-  },
+      (w) => `外の空気にふれて、深く吸うのを${w.number}回。胸のあたりが、ふわっと広がるかも`,
+      (w) => `ゆるい伸びを${w.number}回どうかな。背中がほどけたら、そのまましばらく目を閉じていてもいい`,
+    ]),
+  }),
+  direction: Object.freeze({
+    now: Object.freeze([
+      (w) => `今は、だいたい${w.direction}のほうを向いて、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい`,
+      (w) => `今は、${w.direction}のほうを眺めながら、ゆっくり思い返す時間に。言葉にならなくてもいい`,
+      (w) => `今は、だいたい${w.direction}の方角に向かって、ふうっと吐き出してみる。書いた重さが、すうっと抜けていくかも`,
+      (w) => `今は、${w.direction}のほうへ椅子ごと向きを変えて、座り直してみる？景色が変わると、気持ちも入れかわるかも`,
+    ]),
+    theme: Object.freeze([
+      (w) => `${w.direction}へ行かなくて大丈夫。${w.direction}側の窓に目をやって、${w.theme}を見直すひと休みに`,
+      (w) => `${w.direction}は「進む方向」ではなく「視線を戻す方向」。${w.theme}のことで気が急いていたら、余白をひとつ置けそう`,
+      (w) => `${w.theme}のことは、しばらく${w.direction}の空へ預けておくつもりで。抱えこまなくてもいい`,
+      (w) => `${w.direction}のほうからやわらかな風が来るところを想像して、${w.theme}で固まった考えを、軽くほどいてみる？`,
+    ]),
+    plain: Object.freeze([
+      (w) => `${w.direction}の窓の外に目をやって、しばらく視線を休める。遠くを見ると、心もゆるむ`,
+      (w) => `${w.direction}側にあるものを、ひとつ眺めてみる。気持ちの向きが少し変わるかも`,
+      (w) => `だいたい${w.direction}のほうへ、ゆっくり伸びをしてみる。背中から指先まで、気持ちよく届くといい`,
+      (w) => `${w.direction}のほうに耳をすませて、遠くの音を聞くのもいい。車でも風でも、聞こえたままでいい`,
+    ]),
+  }),
+  directionCenter: Object.freeze({
+    now: Object.freeze([
+      (w) => `今は、動かずにその場で、書きとめたことの続きを一行だけ考える。そこから先は明日に置いていい`,
+      (w) => `今は、その場で目を閉じて、ゆっくり思い返す時間に。言葉にならなくてもいい`,
+      (w) => `今は、座ったまま足の裏を床にあずけてみる。書いたことを、足もとがそっと受けとめてくれるかも`,
+      (w) => `今は、手もとのカップや紙にふれて、ぬくもりや手ざわりを確かめる時間にどうかな`,
+    ]),
+    theme: Object.freeze([
+      (w) => `どこへも行かなくて大丈夫。自分のいる場所をまんなかにして、${w.theme}を見直すひと休みに`,
+      (w) => `まんなかの日は、動かなくていい日。${w.theme}のことで気が急いていたら、余白をひとつ置けそう`,
+      (w) => `${w.theme}のことは、いまいる場所から見える範囲だけで考えればいい。遠くまで広げなくていい`,
+      (w) => `足もとを確かめるような日。${w.theme}のことも、手の届くところから眺めるくらいでちょうどいい`,
+    ]),
+    plain: Object.freeze([
+      (w) => `部屋のまんなかあたりに目をやって、しばらく視線を休める。足もとが落ち着くと、心もゆるむ`,
+      (w) => `手もとにあるものを、ひとつ眺めてみる。気持ちの向きが少し変わるかも`,
+      (w) => `おへそのあたりを体のまんなかと思って、手を当ててみる。ぬくもりが戻ってくるかも`,
+      (w) => `その場で小さく足ぶみをして、足の裏を感じてみる？動かなくても、体はちゃんとめぐっているかも`,
+    ]),
+  }),
 });
+
 
 // 1 回の表示で 2 度出したくない言葉（色・数字・方角・距離感の 4 枚を通して。テストでも使う）
 export const HINT_WATCHED_WORDS = Object.freeze([
@@ -118,43 +159,85 @@ export function recordLabel(event) {
 export const DISTANCE_VALUES = Object.freeze({
   5: Object.freeze([
     'ぴったり寄り添う',
-    '肩が触れるくらい',
+    '肩が触れる',
     '同じ空気を分け合う',
-    '呼吸が重なる距離',
-    '隣に並ぶ距離'
+    '呼吸が重なる',
+    '隣に並ぶ',
+    '手をつなぐ',
+    '背中を預け合う',
+    '同じ毛布にくるまる',
   ]),
   4: Object.freeze([
     'そばにいる',
-    '手が届く距離',
-    '声が届くくらい',
-    '同じ部屋にいる距離',
-    '視線が合う距離'
+    '手が届く',
+    '声が届く',
+    '同じ部屋にいる',
+    '視線が合う',
+    '向かい合って座る',
+    '同じテーブルを囲む',
+    '呼べば振り向く',
   ]),
   3: Object.freeze([
     'すこし離れて眺める',
     '一歩引いて見る',
     '間に余白を置く',
-    '口を出さない距離',
-    '自分のペースを守る距離'
+    '口を出さない',
+    '自分のペースを守る',
+    '隣の部屋にいる',
+    '輪の外側に腰かける',
+    '声をかけられたら応える',
   ]),
   2: Object.freeze([
     '遠くから見守る',
     '少し遠くにいる',
     'そっと離れておく',
     'ほどよく間をあける',
-    '姿が見えないくらい'
+    '姿が見えない',
+    '別々の道を歩く',
+    '手紙で言葉を交わす',
+    '窓越しに手を振る',
   ]),
   1: Object.freeze([
     'ひとりで過ごす',
     'いったん離れる',
     '自分の場所にこもる',
     '静かに離れている',
-    '扉を閉めておく'
+    '扉を閉めておく',
+    '霧の向こうにいる',
+    '巣穴で丸くなる',
+    '誰もいない丘で過ごす',
   ]),
 });
 
+// 距離感の文の型（D-55）。言葉は DISTANCE_VALUES から日付で回す
+// 型には監視語（HINT_WATCHED_WORDS。「今日」を除く）を入れない。言葉の側に最大 2 個あるため
+export const DISTANCE_TEMPLATES = Object.freeze([
+  (w) => `今日は${w.distance}くらいが、ちょうどいいかも。気持ちの温度に合わせて変えていい`,
+  (w) => `${w.distance}くらいが、今日のあなたの居心地のいいところ。明日はまた違っていい`,
+  (w) => `今日のうさぎの見立てでは、${w.distance}くらいがやさしい加減。合わなければ聞き流してね`,
+  (w) => `夜風がささやいているみたい、今日は${w.distance}くらいが心地いい日なんだって`,
+  (w) => `今日は${w.distance}くらいでいるほうが、おたがい気負わずにいられて楽かもしれない`,
+  (w) => `人との間合いは、今日は${w.distance}くらいでどうかな。決めるのはあなたのほう`,
+  (w) => `今日は${w.distance}くらいでいられたら、心がほどけていきそう。できる範囲でいい`,
+  (w) => `どんな形でもまちがいはないけれど、今日は${w.distance}くらいがしっくりきそう`,
+  (w) => `${w.theme}に気持ちが向きやすい日は、人とのあいだも${w.distance}くらいが合っていそう`,
+  (w) => `今日は${w.theme}のほうに心が動きそう。それなら${w.distance}くらいで、ちょうどいいかも`,
+  (w) => `${w.distance}くらいの間合いでいると、${w.theme}のことも見通しがよくなっていきそう`,
+  (w) => `今日は${w.theme}が気になる日、${w.distance}くらいでいると気持ちが軽くなるかもしれない`,
+]);
+
 // 2026-12-09 に言いかえる前の距離感の言葉（昔の記録の点の絵を正しく出すため。D-54）
 const LEGACY_DISTANCE_LEVELS = Object.freeze({
+  '肩が触れるくらい': 5,
+  '呼吸が重なる距離': 5,
+  '隣に並ぶ距離': 5,
+  '手が届く距離': 4,
+  '声が届くくらい': 4,
+  '同じ部屋にいる距離': 4,
+  '視線が合う距離': 4,
+  '口を出さない距離': 3,
+  '自分のペースを守る距離': 3,
+  '姿が見えないくらい': 2,
   '安心が伝わる距離': 5,
   '気配がわかる距離': 4,
   '干渉しない距離': 3,
@@ -177,9 +260,22 @@ export function distanceLevel(value) {
   return LEGACY_DISTANCE_LEVELS[value] ?? 3;
 }
 
-export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores, entry = {}) {
+// 日付で順番に回す（D-55）。dayNumber（1970-01-01 からの日数・利用者の地域の暦日）が 1 進むと、
+// どの一覧も次の候補へ 1 つ進む＝同じ文・同じ言葉は一覧の長さの日数たつまで続けて出ない。
+// 出だしの位置は生年月日の柱で人ごとにずらす。日記の中身には左右されない＝同じ日は同じ文（矛盾しない）。
+// dayNumber が無いとき（古い呼び出し）は、今日の柱で出だしを決める（同じ日なら同じ）。
+export function hintRotation(birthSaju, todaySaju, dayNumber) {
+  const personal = [birthSaju.year, birthSaju.month, birthSaju.day, birthSaju.hour].join('|');
+  const today = Number.isFinite(dayNumber) ? null : [todaySaju.year, todaySaju.month, todaySaju.day].join('|');
+  return (items, salt) => {
+    const start = stablePicker(`${personal}|${today ?? ''}|${salt}`)([...Array(997).keys()]) + (today ? 0 : dayNumber);
+    return items.map((_, i) => items[(start + i) % items.length]);
+  };
+}
+
+export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores, entry = {}, options = {}) {
   // --- 基本指標 ---
-  const pick = stablePicker(buildHintSeed(birthSaju, todaySaju, biorhythm, entry));
+  const rotate = hintRotation(birthSaju, todaySaju, options?.dayNumber);
   const todayElement = getElement(todaySaju.day);
   const bioAvg = (biorhythm.p + biorhythm.e + biorhythm.i) / 3;
   const themeAvg =
@@ -197,56 +293,24 @@ export function calculateTodayHints(birthSaju, todaySaju, biorhythm, themeScores
     .sort(([, a], [, b]) => b - a)[0]?.[0] || 'work';
   const dominantLabel = themeLabels[dominantTheme];
   
-// 色の計算（語彙バリエーション拡張版）
-const colorMap = {
-  '木': {
-    bright: ['若葉の緑', '芽吹きのグリーン', '朝の森の色', '風にゆれる葉の色', '陽に透ける葉の色', '光にすける新緑', '伸びはじめた若芽の緑'],
-    mid: ['やさしい緑', '草原の色', 'やわらかな若草色', '日陰の草の色', '木漏れ日に光る葉の緑', '揺れるシダの葉色', '澄んだミントグリーン'],
-    dark: ['深い緑', '静かな森の色', '常緑樹の濃い緑', '雨上がりの森の色', 'しっとりとした苔の緑', '古木の葉かげの緑', '深い山の青緑'],
-    bgColor: 'bg-kiri-wood',
-    textColor: 'text-kiri-wood'
-  },
-  '火': {
-    bright: ['陽だまりのオレンジ', '灯る朱色', '朝焼けの色', '線香花火の灯りの色', '焚き火のゆらぐ橙', '昇りたての朝日の色', '夕映えのオレンジ'],
-    mid: ['やわらかな赤', '窓にともる灯りの色', '熟れた木の実の赤', '夕暮れの茜色', '体温を感じるコーラル', '頬を染める淡い朱', '暖炉のそばのアンバー'],
-    dark: ['深い赤', '炭に残る火の色', '落ち着いたワインレッド', '夜に残る赤', '囲炉裏の炭の赤', '静かに灯る真紅', '古い漆器の深紅'],
-    bgColor: 'bg-kiri-fire',
-    textColor: 'text-kiri-fire'
-  },
-  '土': {
-    bright: ['明るい黄', '午後の光の色', '乾いた砂の色', '陽を含んだ土の色', '実った稲穂の黄金色', '日なたの砂岩の色', '咲きはじめの山吹色'],
-    mid: ['やさしいベージュ', '土の色', 'やわらかな麦わら色', '日なたの赤土色', '素焼きの鉢のテラコッタ', '懐かしい土の道の色', '時を重ねた陶器の色'],
-    dark: ['落ち着いた茶', '耕された大地の色', '煎った豆の焦げ茶', '静かな地面の色', '畑のしっとりした黒土', '雨を吸った大地の色', '大きな木の幹の茶'],
-    bgColor: 'bg-kiri-earth',
-    textColor: 'text-kiri-earth'
-  },
-  '金': {
-    bright: ['澄んだ白', '朝もやの白', '磨いた銀のきらめき', '輪郭が光る銀色', '朝露を弾く真珠色', '霧に溶ける白銀', '銀のスプーンの光'],
-    mid: ['やわらかな銀', '静かな白', '洗いたてのシーツの白', '磨いた白磁の色', 'ミルクのような乳白色', '月明かりを映す絹の色', '朝霧のような淡い灰'],
-    dark: ['静かなグレー', '影のある銀色', 'くすんだいぶし銀', '三日月の薄明かり', '雨雲のような鈍い灰', '使いこまれた古い銀色', '古い鉄瓶の黒'],
-    bgColor: 'bg-kiri-metal',
-    textColor: 'text-kiri-metal'
-  },
-  '水': {
-    bright: ['明るい青', '水面の青', '風の日の空の青', '空に近い青', '雪どけ水のペールブルー', '湧き水の澄んだ青', '空を映した湖の青'],
-    mid: ['静かな青', '夜明け前の空の青', '夜に近づく青', '夕方の静かな青', '雨にぬれた紫陽花の青', '夕暮れのラベンダーブルー', '静かな池の水の色'],
-    dark: ['深い紺', '海の底の色', '眠りに近い青', '遠い海の青', '深い海の藍色', '夜の帳の紺', '月のない夜の藍'],
-    bgColor: 'bg-kiri-water',
-    textColor: 'text-kiri-water'
-  }
+// 色：伝統色（D-55）。明るさの段はバイオリズムの平均で選び、段の中は日付で回す
+const ELEMENT_CLASSES = {
+  '木': { bgColor: 'bg-kiri-wood', textColor: 'text-kiri-wood' },
+  '火': { bgColor: 'bg-kiri-fire', textColor: 'text-kiri-fire' },
+  '土': { bgColor: 'bg-kiri-earth', textColor: 'text-kiri-earth' },
+  '金': { bgColor: 'bg-kiri-metal', textColor: 'text-kiri-metal' },
+  '水': { bgColor: 'bg-kiri-water', textColor: 'text-kiri-water' },
 };
-
-const colorData = colorMap[todayElement] || colorMap['水'];
-
-let variants = colorData.mid;
-if (bioAvg > 40) variants = colorData.bright;
-if (bioAvg < -40) variants = colorData.dark;
-
-// 配列ならシードで1つ選ぶ（同日同入力で同じ色名。L-04）
-const colorName = Array.isArray(variants) ? pick(variants) : variants;
+const colorElement = TRADITIONAL_COLORS[todayElement] ? todayElement : '水';
+const colorData = ELEMENT_CLASSES[colorElement];
+let tier = 'mid';
+if (bioAvg > 40) tier = 'bright';
+if (bioAvg < -40) tier = 'dark';
+const colorChoice = rotate(TRADITIONAL_COLORS[colorElement][tier], `color|${colorElement}|${tier}`)[0];
+const colorName = colorChoice.name;
 
   
-  // 数字の計算（十二支 → 1-9のバランス配分）
+  // 数字の計算（十二支 → 1〜9。Kiri の独自の表で、3・6・9 は 2 支ずつ）
   // 子丑寅卯辰巳午未申酉戌亥（12支）を1-9に分散
   const zhiMap = { 
     '子':1, '丑':2, '寅':3, 
@@ -283,91 +347,49 @@ const colorName = Array.isArray(variants) ? pick(variants) : variants;
   if (direction === '南' && biorhythm.i > 30) direction = '南西';
   if (direction === '西' && biorhythm.e < -30) direction = '北西';
 
-// 距離感の計算（語彙さらに拡張版）
-// 距離感は段階（themeAvg）ごとの 5 つを候補として持っておき、色・数字・方角の文が決まったあとで選ぶ（D-49）。
-let distanceChoices = [];
-const chooseDistance = (values, messages) =>
-  [...Array(Math.min(values.length, messages.length)).keys()].map((index) => ({ value: values[index], message: messages[index] }));
-
-
-if (themeAvg >= 75) {
-  const values = DISTANCE_VALUES[5];
-  const messages = [
-    '今日はぴったり寄り添うくらいが心地よさそう\n近くにいても大丈夫、そのままで',
-    '今日は肩が触れるくらいが安心できそう\n言葉がなくても、そこにいれば十分',
-    '今日は同じ空気を分け合うくらいがちょうどいい\n無理に何かしなくても大丈夫',
-    '今日は呼吸が重なる距離が落ち着きそう\n合わせようとしなくていい',
-    '今日は隣に並ぶくらいが心地よさそう\n近さは、信頼の延長で'
-  ];
-  distanceChoices = chooseDistance(values, messages);
-
-} else if (themeAvg >= 55) {
-  const values = DISTANCE_VALUES[4];
-  const messages = [
-    '今日はそばにいるくらいがちょうどよさそう\n近づきすぎなくても、遠ざからなくても',
-    '今日は手が届く距離が安心できそう\n必要なときに動ければ、それで十分',
-    '今日は声が届くくらいが心地よさそう\n静かでも、つながりはある',
-    '今日は同じ部屋にいるくらいが楽そう\n意識しすぎなくていい',
-    '今日は視線が合う距離がちょうどよさそう\n確認できれば、それで足りる'
-  ];
-  distanceChoices = chooseDistance(values, messages);
-
-} else if (themeAvg >= 40) {
-  const values = DISTANCE_VALUES[3];
-  const messages = [
-    '今日はすこし離れて眺めるくらいが心地よさそう\n近づきすぎなくていい、そのままで',
-    '今日は一歩引いて見るのが楽かもしれない\n全体が見えやすくなる',
-    '今日は間に余白を置くと呼吸がしやすそう\n詰めなくても大丈夫',
-    '今日は口を出さずに見ているくらいがちょうどいい\n関わらない＝冷たい、ではない',
-    '今日は自分のペースを守れるくらいが安心できそう\n曖昧にしなくていい'
-  ];
-  distanceChoices = chooseDistance(values, messages);
-
-} else if (themeAvg >= 25) {
-  const values = DISTANCE_VALUES[2];
-  const messages = [
-    '今日は遠くから見守るくらいが楽かも\n距離があっても、つながりは変わらない',
-    '今日は少し遠くにいるくらいで安心できそう\n無理に関わらなくてもいい',
-    '今日はそっと離れておくのが優しさかもしれない\n戻りたくなったら、戻ればいい',
-    '今日はほどよく間をあけると楽になりそう\n減らすことも調整',
-    '今日はおたがいの姿が見えないくらいが落ち着けそう\n今はそれで十分'
-  ];
-  distanceChoices = chooseDistance(values, messages);
-
-} else {
-  const values = DISTANCE_VALUES[1];
-  const messages = [
-    '今日はひとりで過ごすくらいがいちばんかも\n離れても、戻ってこられるから大丈夫',
-    '今日はいったん離れてみてもいい日かも\n休むことを選んでいい',
-    '今日は自分の場所にこもるくらいが安心できそう\n何もしなくても、価値は変わらない',
-    '今日は静かに離れているくらいが回復を助けそう\n比べなくていい',
-    '今日は扉をそっと閉めておくくらいが休まりそう\n止まることも進むこと'
-  ];
-  distanceChoices = chooseDistance(values, messages);
-}
+// 距離感：段階（themeAvg）ごとの言葉を日付で回し、文の型も日付で回す（D-55）
+let distanceLevelNow = 1;
+if (themeAvg >= 75) distanceLevelNow = 5;
+else if (themeAvg >= 55) distanceLevelNow = 4;
+else if (themeAvg >= 40) distanceLevelNow = 3;
+else if (themeAvg >= 25) distanceLevelNow = 2;
+const distanceValue = rotate(DISTANCE_VALUES[distanceLevelNow], `distance|${distanceLevelNow}`)[0];
 
 // 色・数字・方角の 3 枚で、「今は」（now）とテーマの言葉（theme）はそれぞれ 1 回だけ使う（D-49）。
 // どの札がどの役を持つかもシードで決める。残りの 1 枚は言葉を借りない文（plain）。
-const roles = pick(HINT_ROLE_ORDERS);
-const words = { color: colorName, number, direction, theme: dominantLabel };
+const roles = rotate(HINT_ROLE_ORDERS, 'roles')[0];
+const words = { color: colorName, number, direction, theme: dominantLabel, distance: distanceValue };
 // 1 回の表示で同じ言葉を 2 度使わない（D-49）。色の名前・テーマの言葉が入ったあとの文で数える。
 // 色 → 数字 → 方角 → 距離感の順に、それまでの文と重ならない候補から選ぶ。どれも重なるときは全部から。
 // 距離感の文はどれも「今日は」で始まるので、「今日」は数えない（3 枚の型には「今日」を入れない）。
-const repeats = (text) => HINT_WATCHED_WORDS.some((word) => word !== '今日' && text.split(word).length - 1 > 1);
+// テーマの言葉（「体と休息」の「休」「息」など）は数えない（D-55）
+const repeats = (text) => {
+  const masked = text.split(dominantLabel).join('〓');
+  return HINT_WATCHED_WORDS.some((word) => word !== '今日' && masked.split(word).length - 1 > 1);
+};
 const chosen = [];
-const pickFresh = (candidates, textOf = (item) => item) => {
-  const fresh = candidates.filter((item) => !repeats([...chosen, textOf(item)].join('\n')));
-  const picked = pick(fresh.length ? fresh : candidates);
-  chosen.push(textOf(picked));
+// 候補は日付で回した順に並んでいる。それまでの文と重ならない最初のものを使う。どれも重なるときは先頭
+const pickFresh = (ordered) => {
+  const picked = ordered.find((item) => !repeats([...chosen, item].join('\n'))) ?? ordered[0];
+  chosen.push(picked);
   return picked;
 };
-const renderRole = (card) => HINT_TEMPLATES[card][roles[card]].map((template) => template(words));
+// まんなか（中央）の日は、方角の型のかわりに専用の型（D-55）
+const templateSet = (card) => (card === 'direction' && direction === '中央' ? HINT_TEMPLATES.directionCenter : HINT_TEMPLATES[card]);
+const renderRole = (card) => rotate(templateSet(card)[roles[card]], `${card}|${roles[card]}`).map((template) => template(words));
 const cardMessages = { color: pickFresh(renderRole('color')), number: pickFresh(renderRole('number')), direction: pickFresh(renderRole('direction')) };
-const distance = pickFresh(distanceChoices, (choice) => choice.message);
+// テーマの言葉は 3 枚のどれかで 1 回使っているので、距離感ではテーマを使う型を外す（D-49）
+const distanceMessages = rotate(DISTANCE_TEMPLATES, 'distance-template').map((template) => template(words)).filter((text) => !text.includes(dominantLabel));
+const distance = { value: distanceValue, message: pickFresh(distanceMessages) };
 
 return {
   color: {
     value: colorName,
+    kana: colorChoice.kana,
+    romaji: colorChoice.romaji,
+    en: colorChoice.en,
+    hex: colorChoice.hex,
+    note: colorChoice.note,
     message: cardMessages.color,
     emoji: '💙',
     bgColor: colorData.bgColor,

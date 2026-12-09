@@ -2247,8 +2247,8 @@ export default function SpiritualDiary() {
             onClose={() => setShowHintInfo({...showHintInfo, color: false})}
             title="今日の色について"
           >
-            <p>この色は、四柱推命の五行論と色彩心理学から導いています。</p>
-            <p className="mt-2">五行（木火土金水）にはそれぞれ対応する色があり、今日の巡り（日運）の五行とバイオリズムを組み合わせて、Kiriがイメージした色をお伝えしています。</p>
+            <p>この色は、今日の巡り（日運）の五行に合う、日本の伝統色から選んでいます。</p>
+            <p className="mt-2">五行の色（木＝緑、火＝赤、土＝黄・茶、金＝白・銀、水＝青）の中から、あなたのバイオリズムに合う明るさの色を、日ごとに順番にお伝えしています。</p>
             <p className="mt-2 text-kiri-lilac-ink text-xs">感覚的なイメージをKiriからのヒントとして受け取ってください。</p>
           </InfoPopup>
 
@@ -2257,8 +2257,8 @@ export default function SpiritualDiary() {
             onClose={() => setShowHintInfo({...showHintInfo, number: false})}
             title="今日の数字について"
           >
-            <p>この数字は、干支の数理とバイオリズムの周期から導いています。</p>
-            <p className="mt-2">十二支にはそれぞれ数字が割り当てられていて、今日の巡りとあなたのバイオリズムから、今日のペースに合いそうな数字をKiriが選んでいます。</p>
+            <p>この数字は、十二支ごとにKiriが決めた1〜9の数字と、バイオリズムの周期から選んでいます。</p>
+            <p className="mt-2">今日の巡りとあなたのバイオリズムから、今日のペースに合いそうな数字を選んでいます。</p>
             <p className="mt-2 text-kiri-lilac-ink text-xs">迷った時に、ふと思い出してもらえたら、<span className="inline-block">助けになるかもしれません。</span></p>
           </InfoPopup>
 
@@ -2267,8 +2267,8 @@ export default function SpiritualDiary() {
             onClose={() => setShowHintInfo({...showHintInfo, direction: false})}
             title="今日の方角について"
           >
-            <p>この方角は、五行の方位の考え方から導いています。</p>
-            <p className="mt-2">五行（木火土金水）にはそれぞれ方角があり、今日の巡りの五行とバイオリズムから、Kiriが感じた方向をお伝えしています。</p>
+            <p>この方角は、五行の方位（木＝東、火＝南、土＝まんなか、金＝西、水＝北）をもとにしています。</p>
+            <p className="mt-2">バイオリズムが大きく振れている日は、Kiriが北東・南東などに少しずらしてお伝えしています。</p>
             <p className="mt-2 text-kiri-lilac-ink text-xs">気にしなくても大丈夫。気が向いたときだけ、Kiriと視線を合わせてみてください。</p>
           </InfoPopup>
 
