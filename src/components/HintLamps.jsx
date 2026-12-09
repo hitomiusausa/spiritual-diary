@@ -33,23 +33,26 @@ export function hintElementColor(bgColor) {
 }
 
 // 伝統色の日は、その色のカラーコードで塗る（D-55）。古い記録は五行の色
+// 色を白・黒に寄せる（0〜1）。SVG のグラデーションは不透明な色だけで作る
+// （半透明の白を重ねると、下の夜色が透けて灰色やベージュのしみに見えた。12-09）
+function mixHex(hex, target, amount) {
+  const from = hex.slice(1).match(/../g).map((part) => parseInt(part, 16));
+  return `#${from.map((value) => Math.round(value + (target - value) * amount).toString(16).padStart(2, '0')).join('')}`;
+}
+
 function ColorGlyph({ bgColor, hex, id }) {
   const color = /^#[0-9a-fA-F]{6}$/.test(hex ?? '') ? hex : hintElementColor(bgColor);
+  // ふちは なめらかな円（水彩のゆらぎのフィルターは、iPhone で縁がガタガタに見えたのでやめた。12-09）
   return (
     <svg viewBox="0 0 44 44" aria-hidden="true">
       <defs>
-        <radialGradient id={`${id}-g`} cx="0.4" cy="0.38" r="0.7">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.45" />
-          <stop offset="0.35" stopColor={color} />
-          <stop offset="1" stopColor={color} stopOpacity="0.75" />
+        <radialGradient id={`${id}-g`} cx="0.38" cy="0.34" r="0.75">
+          <stop offset="0" stopColor={mixHex(color, 255, 0.28)} />
+          <stop offset="0.55" stopColor={color} />
+          <stop offset="1" stopColor={mixHex(color, 0, 0.12)} />
         </radialGradient>
-        {/* 水彩のにじみ（ふちを少しゆらす） */}
-        <filter id={`${id}-w`}>
-          <feTurbulence baseFrequency="0.35" numOctaves="2" seed="3" />
-          <feDisplacementMap in="SourceGraphic" scale="1.2" />
-        </filter>
       </defs>
-      <circle cx="22" cy="22" r="12.5" fill={`url(#${id}-g)`} filter={`url(#${id}-w)`} />
+      <circle cx="22" cy="22" r="12.5" fill={`url(#${id}-g)`} />
     </svg>
   );
 }
