@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri 今日のヒントの見せ方</title>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fog:#e6def0;--ink:#d6cbe7;--gold:#e8c98e;--fire:#e3b08f;--lilac:#d6cbe7;--rain:#b4c7e8;--rose:#e3b9c7;--line:rgba(199,184,220,.3)}
+*{box-sizing:border-box}
+body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 64px}
+h1{font-size:20px;margin:0 0 6px}.lead{color:var(--ink);font-size:14px;margin:0 0 20px;max-width:1200px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.col{width:375px}.col h2{font-size:15px;color:var(--gold);margin:0 0 4px}.col .note{font-size:12.5px;color:var(--ink);margin:0 0 10px;min-height:6.4em}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px}
+.meas{display:block;font-size:11px;color:#9cc7ab}
+.phone{background:linear-gradient(#211d30,#171522 40%);border:1px solid #3a3550;border-radius:24px;padding:16px}
+.sec{background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px}
+.sh .t{font-family:"Shippori Mincho",serif;font-size:18px;color:var(--gold);font-weight:600}
+.badge{display:inline-block;font-size:13px;color:var(--gold);background:rgba(232,201,142,.12);border-radius:999px;padding:1px 10px;margin-top:4px}
+.body{padding:0 16px 16px}
+.help{width:16px;height:16px;color:var(--ink)}
+/* いま */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.t2{background:rgba(255,255,255,.03);border-radius:8px;padding:12px}
+.t2 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.t2 .hd span{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:700}.t2 .hd svg{width:16px;height:16px;color:var(--fog)}
+.t2 .v{font-size:24px;font-weight:700;text-align:center;margin:0 0 8px;line-height:1.35}
+.t2 .m{font-size:14px;color:rgba(255,255,255,.9);text-align:center;margin:0;line-height:1.625}
+/* 案A：1列の行 */
+.list .it{padding:14px 0;border-top:1px solid rgba(199,184,220,.18)}.list .it:first-child{border-top:0;padding-top:4px}
+.list .hd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+.dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}.dot svg{width:15px;height:15px}
+.list .hd .h{margin-left:auto}
+.list .v{font-size:20px;font-weight:700;margin:6px 0 4px;line-height:1.4}
+.list .m{font-size:15px;line-height:1.75;margin:0;color:#fff}
+/* 案B：2列のまま、値は短く・説明は左ぞろえ */
+.t3{background:rgba(255,255,255,.04);border-radius:10px;padding:12px}
+.t3 .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink)}.t3 .hd span{display:flex;gap:6px;align-items:center}.t3 .hd svg{width:15px;height:15px}
+.t3 .v{font-size:19px;font-weight:700;margin:6px 0 6px;line-height:1.35;word-break:keep-all}
+.t3 .m{font-size:14px;line-height:1.7;margin:0;color:#fff}
+/* 案C：1列のカード・左に色の帯 */
+.cards{display:flex;flex-direction:column;gap:10px}
+.c{position:relative;background:rgba(255,255,255,.045);border-radius:12px;padding:12px 14px 14px 18px;overflow:hidden}
+.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k)}
+.c .hd{display:flex;align-items:baseline;gap:10px}
+.c .k{font-size:13px;color:var(--ink);flex:none}.c .v{font-size:20px;font-weight:700;line-height:1.4}.c .h{margin-left:auto;align-self:center}
+.c .m{font-size:15px;line-height:1.75;margin:6px 0 0;color:#fff}
+.kw{word-break:keep-all;overflow-wrap:anywhere}
+</style></head><body>
+<h1>今日のヒントの見せ方</h1>
+<p class="lead">いまは2列で、1枚の幅が約150px。1行に7文字ほどしか入らず、まん中ぞろえなので行のはじまりがそろわない。「心拍に近い／赤」「遠くから見／守る」と値が途中で折れ、最後の行が「も」「ていい」だけになっていた。3案とも、ひとみうさのスクショと同じ4つの中身。文字の大きさは iPhone 12 mini の標準。</p>
+<div class="row" id="row"></div>
+<script>
+const H=[
+ {k:'色',i:'palette',c:'var(--fire)',v:'心拍に近い赤',m:'身につけなくても大丈夫。心拍に近い赤が目に入ったとき、体と休息をひとつだけ選び直す時間にできそう'},
+ {k:'数字',i:'star',c:'var(--lilac)',v:'6',m:'今日の数字は「6」。体と休息で迷ったら、候補を6個までに絞るための小さな目印に'},
+ {k:'方角',i:'compass',c:'var(--rain)',v:'南',m:'帰り道や部屋の中で南が目に入ったら、「フワンフワン」と書いていた今日の続きを一行だけ書く。そこから先は明日に置いていい'},
+ {k:'距離感',i:'heart',c:'var(--rose)',v:'遠くから見守る',m:'今日は遠くから見守るくらいが楽かも'},
+];
+const help='<i data-lucide="circle-help" class="help"></i>';
+const head=`<div class="sh"><div><div class="t">今日のヒント</div><span class="badge">色・数字・方角・距離感</span></div><i data-lucide="chevron-up" style="width:20px;height:20px;color:var(--ink)"></i></div>`;
+const now=`<div class="g2">${H.map(h=>`<div class="t2"><div class="hd"><span><i data-lucide="${h.i}"></i>${h.k}</span>${help}</div><p class="v" style="color:${h.c}">${h.v}</p><p class="m">${h.m}</p></div>`).join('')}</div>`;
+const A=`<div class="list">${H.map(h=>`<div class="it"><div class="hd"><span class="dot" style="background:color-mix(in srgb, ${h.c} 18%, transparent);color:${h.c}"><i data-lucide="${h.i}"></i></span>${h.k}<span class="h">${help}</span></div><p class="v kw" style="color:${h.c}">${h.v}</p><p class="m">${h.m}</p></div>`).join('')}</div>`;
+const B=`<div class="g2">${H.map(h=>`<div class="t3"><div class="hd"><span><i data-lucide="${h.i}" style="color:${h.c}"></i>${h.k}</span>${help}</div><p class="v kw" style="color:${h.c}">${h.v}</p><p class="m">${h.m}</p></div>`).join('')}</div>`;
+const C=`<div class="cards">${H.map(h=>`<div class="c" style="--k:${h.c}"><div class="hd"><span class="k">${h.k}</span><span class="v kw" style="color:${h.c}">${h.v}</span><span class="h">${help}</span></div><p class="m">${h.m}</p></div>`).join('')}</div>`;
+const COLS=[
+ ['いま','2列・まん中ぞろえ。値 24px・説明 14px。',now],
+ ['案A　1列の行で読む<span class="tag">おすすめ</span>','1つずつ横幅いっぱいに。色つきの丸いアイコンと項目名→値→説明の順に、左ぞろえ。説明は 15px。細い線で区切るだけなので静か。縦には少し長くなる。',A],
+ ['案B　2列のまま整える','並びはいまのまま、値を 19px にして語の途中で折らない・説明を左ぞろえに。幅がせまいので、説明はやっぱり1行7〜8文字。長い値は「遠くから見守／る」のようにまだ折れる。',B],
+ ['案C　1列のカード・左に色の帯','1つずつカードにして、左はしに色の帯。項目名と値を1行に。いちばん区切りがはっきりするが、カードが4枚重なってにぎやか。',C],
+];
+const row=document.getElementById('row');
+COLS.forEach(([t,n,b])=>row.insertAdjacentHTML('beforeend',`<div class="col"><h2>${t}</h2><p class="note">${n}</p><div class="phone"><div class="sec">${head}<div class="body">${b}</div></div></div></div>`));
+lucide.createIcons();
+setTimeout(()=>document.querySelectorAll('.col').forEach(c=>c.querySelector('h2').insertAdjacentHTML('beforeend',`<span class="meas">ヒントの節の高さ：${Math.round(c.querySelector('.sec').getBoundingClientRect().height)}px</span>`)),900);
+</script></body></html>
