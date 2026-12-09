@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri「記録する」欄の見比べ</title>
+<style>
+:root{--night:#171522;--plum:#28233a;--text:#f8f4ef;--fog:#e6def0;--lilac:#c7b8dc;--ink:#d6cbe7;--gold:#e8c98e}
+*{box-sizing:border-box}
+body{margin:0;background:#0f0e17;color:var(--text);font-family:-apple-system,"Hiragino Sans",sans-serif;line-height:1.7;padding:24px 16px 64px}
+h1{font-size:20px;margin:0 0 6px} .lead{color:var(--ink);font-size:14px;margin:0 0 20px;max-width:880px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.col{width:375px;max-width:100%}
+.col h2{font-size:15px;color:var(--gold);margin:0 0 4px} .col .note{font-size:12.5px;color:var(--ink);margin:0 0 10px;min-height:3.4em}
+.phone{background:var(--night);border:1px solid #3a3550;border-radius:24px;padding:20px 16px}
+.card{background:var(--plum);border-radius:16px;padding:16px}
+.lbl{font-size:14px;font-weight:600;margin:0 0 4px}
+.help{font-size:12px;color:var(--ink);margin:0 0 8px}
+.q{font-size:15px;font-weight:600;color:var(--fog);margin:2px 0 10px;line-height:1.6}
+.box{position:relative;background:rgba(255,255,255,.1);border:1px solid rgba(199,184,220,.5);border-radius:8px;height:128px;padding:10px 12px;font-size:14px}
+.box textarea{all:unset;display:block;width:100%;height:100%;font-size:14px;color:var(--text);white-space:pre-wrap}
+.box textarea::placeholder{color:var(--ink);opacity:.8}
+.cnt{position:absolute;right:10px;bottom:6px;font-size:11px;color:var(--ink);opacity:.85;pointer-events:none}
+.box.has-cnt{padding-bottom:22px}
+.under{font-size:12px;color:var(--ink);margin:6px 0 0}
+.sep{height:14px}
+.ghost{font-size:13px;color:var(--ink);background:rgba(255,255,255,.06);border-radius:8px;padding:9px 12px}
+.btn{margin-top:16px;background:linear-gradient(90deg,#c9a96e,#e8c98e);color:#1d1a2b;border-radius:12px;text-align:center;font-weight:700;padding:11px;font-size:14px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px}
+</style></head><body>
+<h1>「記録する」欄の見比べ</h1>
+<p class="lead">左がいまの形。真ん中と右が新しい形です（問いは全員に出す・毎日同じ）。どちらも「ひとことでも大丈夫」を欄の下に、文字数を欄の右下に置いています。ちがいは<b>問いを置く場所</b>だけ。欄に実際に書いてみて、書いている間の見え方も確かめてね。</p>
+<div class="row">
+
+<div class="col"><h2>いま</h2><p class="note">説明の文＋欄の中の長い例文。有料の人だけ例文が問いに変わる。</p>
+<div class="phone"><div class="card">
+<p class="lbl">記録する</p>
+<p class="help">今日の予定や出来事を、自由に記録してください（1,200文字まで）</p>
+<div class="box"><textarea placeholder="例: 朝のコーヒーが美味しくて気分が上がった。今日までの仕事も無事終わらせることができた。
+これから買い物に行って、晩酌しながらドラマの続きを観る予定。"></textarea></div>
+<div class="sep"></div><p class="lbl">ひらめき・直感的な一言</p><p class="help">600文字まで書けます。</p><div class="ghost">例: 大切な人との繋がりを感じる</div>
+<div class="btn">Kiriに読み解いてもらう</div>
+</div></div></div>
+
+<div class="col"><h2>案A　問いを欄の上に<span class="tag">おすすめ</span></h2><p class="note">問いが見出しのように欄の上にあって、書いている間もずっと見える。欄の中は空。</p>
+<div class="phone"><div class="card">
+<p class="lbl">記録する</p>
+<p class="q">きょうはどんな1日だった？ 心に残っていることを教えて</p>
+<div class="box has-cnt"><textarea aria-label="記録する"></textarea><span class="cnt">1,200文字まで</span></div>
+<p class="under">ひとことでも大丈夫</p>
+<div class="sep"></div><p class="lbl">ひらめき・直感的な一言</p><p class="help">600文字まで書けます。</p><div class="ghost">例: 大切な人との繋がりを感じる</div>
+<div class="btn">Kiriに読み解いてもらう</div>
+</div></div></div>
+
+<div class="col"><h2>案B　問いを欄の中に</h2><p class="note">いまと同じく欄の中のうすい文字。見た目はすっきりするけど、書きはじめると問いが消える。</p>
+<div class="phone"><div class="card">
+<p class="lbl">記録する</p>
+<div class="box has-cnt"><textarea aria-label="記録する" placeholder="きょうはどんな1日だった？ 心に残っていることを教えて"></textarea><span class="cnt">1,200文字まで</span></div>
+<p class="under">ひとことでも大丈夫</p>
+<div class="sep"></div><p class="lbl">ひらめき・直感的な一言</p><p class="help">600文字まで書けます。</p><div class="ghost">例: 大切な人との繋がりを感じる</div>
+<div class="btn">Kiriに読み解いてもらう</div>
+</div></div></div>
+
+</div></body></html>
