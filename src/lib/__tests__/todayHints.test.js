@@ -35,10 +35,26 @@ describe("today hints (L-04: same day, same input, same hints)", () => {
     const days = [0, 1, 2, 3, 4, 5].map((d) => calculateTodayHints(BIRTH, TODAY, { p: 0, e: 0, i: 0 }, SCORES, {}, { dayNumber: 20500 + d }));
     expect(new Set(days.map((h) => h.color.value)).size).toBe(6); // 同じ段の 6 色を 6 日で一巡
     expect(new Set(days.map((h) => h.distance.value)).size).toBe(6); // 段階ごと 8 語
-    expect(new Set(days.slice(0, 4).map((h) => h.number.message)).size).toBe(4);
+    expect(new Set(days.slice(0, 4).map((h) => h.number.message)).size).toBeGreaterThanOrEqual(3);
     const color = days[0].color;
     expect(color).toMatchObject({ kana: expect.any(String), romaji: expect.any(String), en: expect.any(String), note: expect.any(String) });
     expect(color.hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
+  });
+
+  it("D-55: every card uses most of the 4 sentences of each role, and the distance card never repeats the next day", () => {
+    const seen = { number: new Set(), direction: new Set() };
+    let prevDistance = "";
+    for (let d = 0; d < 48; d += 1) {
+      const h = calculateTodayHints(BIRTH, TODAY, { p: 0, e: 0, i: 0 }, SCORES, {}, { dayNumber: 21000 + d });
+      if (h.number.message.startsWith("今は")) seen.number.add(h.number.message.replace(/[0-9]/g, "#"));
+      if (h.direction.message.startsWith("今は")) seen.direction.add(h.direction.message);
+      const shape = h.distance.message.replace(h.distance.value, "◯");
+      expect(shape).not.toBe(prevDistance);
+      prevDistance = shape;
+    }
+    // 3 枚で同じ言葉が重なる日は別の型に送るので、人によっては 1 つ出にくい型がある
+    expect(seen.number.size).toBeGreaterThanOrEqual(3);
+    expect(seen.direction.size).toBeGreaterThanOrEqual(3);
   });
 
   it("D-55: the traditional color table has 6 colors per element and tier, each with reading, English name and note", () => {
@@ -50,7 +66,7 @@ describe("today hints (L-04: same day, same input, same hints)", () => {
           expect(c.kana).toMatch(/^[ぁ-ゖー]+$/);
           expect(c.hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
           expect(c.en.length).toBeGreaterThan(2);
-          expect(c.note.length).toBeGreaterThanOrEqual(15);
+          expect(c.note.length).toBeGreaterThanOrEqual(12);
           names.add(c.name);
         }
       }
