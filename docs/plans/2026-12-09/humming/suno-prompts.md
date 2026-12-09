@@ -90,3 +90,13 @@ Ethereal fantasy lullaby with a low, warm alto female voice, soft wordless hummi
 soprano, high-pitched vocals, falsetto, head voice, airy high voice, childlike voice, english lyrics, japanese lyrics, clear words, rap, belting, powerful vocals, opera, choir, male vocals, drums, percussion, beat, electronic beats, synth lead, loud, crescendo, dramatic, epic, cinematic hits, sudden ending, abrupt stop
 ```
 歌詞欄は 1回目と同じ。
+
+### ④ 3回目（もっと低く・男女どちらとも取れる声）
+スタイル：
+```
+Ethereal fantasy lullaby with a deep, low androgynous voice, neither clearly male nor female, soft wordless humming and murmured syllables in an invented elf-like language, no real words. Very low register, breathy and hushed, almost whispered, half-spoken murmuring close to the microphone, like an ancient forest spirit softly humming someone to sleep. Calm, grounded, gentle, warm and dark-toned, never high or bright. Warm harp arpeggios and a faint music box, soft low string pad underneath. Very slow, unhurried, floating, soft dynamics throughout, no beat. Begins softly from silence and fades out gently into silence at the end. Warm, intimate, long soft reverb, clean mix
+```
+除外：
+```
+soprano, high-pitched vocals, falsetto, head voice, airy high voice, childlike voice, bright female pop vocals, deep bass male opera, english lyrics, japanese lyrics, clear words, rap, belting, powerful vocals, opera, choir, drums, percussion, beat, electronic beats, synth lead, loud, crescendo, dramatic, epic, cinematic hits, sudden ending, abrupt stop
+```
