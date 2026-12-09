@@ -18,6 +18,9 @@ export const HINT_KEYS = Object.freeze([
 // 方角 → 針の向き（北が上、時計回りの角度）。中央は針を出さない
 export const DIRECTION_ANGLES = Object.freeze({ 北: 0, 北東: 45, 東: 90, 南東: 135, 南: 180, 南西: 225, 西: 270, 北西: 315 });
 
+// 羅針の北の点の赤（低い彩度の夜色に合う、やわらかな赤）
+export const NORTH_RED = '#e0786f';
+
 // 距離感の段階（5＝いちばん近い）→ 2つの点のあいだ（viewBox 44 の中の長さ）
 const DISTANCE_GAPS = Object.freeze({ 1: 22, 2: 16, 3: 11, 4: 6, 5: 2 });
 
@@ -55,7 +58,8 @@ function CompassGlyph({ direction }) {
   return (
     <svg viewBox="0 0 44 44" aria-hidden="true">
       {[0, 90, 180, 270].map((t) => (
-        <circle key={t} cx="22" cy="6.5" r={t ? 0.9 : 1.3} fill={`rgba(214, 203, 231, ${t ? 0.5 : 0.9})`} transform={`rotate(${t} 22 22)`} />
+        // 北だけ赤い点（どこが北か、ひと目でわかるように。D-54）
+        <circle key={t} cx="22" cy="6.5" r={t ? 0.9 : 1.8} fill={t ? 'rgba(214, 203, 231, 0.5)' : NORTH_RED} transform={`rotate(${t} 22 22)`} />
       ))}
       {angle === undefined ? (
         <>

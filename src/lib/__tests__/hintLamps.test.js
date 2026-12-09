@@ -40,4 +40,20 @@ describe("今日のヒント「4つの灯り」（D-54）", () => {
     expect(lamps).toContain('role="tablist"');
     expect(lamps).toContain("font-display text-xl font-bold text-white");
   });
+
+  it("2026-12-09 の言いかえ：昔の記録の距離感の言葉も段階がわかる。色の名前に重い言葉・目に見えない名前を戻さない", () => {
+    expect(distanceLevel("誰とも比べない")).toBe(1);
+    expect(distanceLevel("視界の外に置く")).toBe(2);
+    expect(distanceLevel("安心が伝わる距離")).toBe(5);
+    const hints = read("src/lib/todayHints.js");
+    for (const word of ["心拍に近い赤", "溶岩", "紅蓮", "沈黙を守る鉛", "深海", "思考が澄む透明", "朝の空気の色", "研ぎ澄まされた", "未来を照らす", "切り裂く"]) {
+      expect(hints).not.toContain(word);
+    }
+    // 色の名前の「やさしい」「やわらかな」はひらがな
+    for (const word of ["'優しい", "'柔らかな"]) expect(hints).not.toContain(word);
+  });
+
+  it("羅針の北は赤い点", () => {
+    expect(read("src/components/HintLamps.jsx")).toContain("fill={t ? 'rgba(214, 203, 231, 0.5)' : NORTH_RED}");
+  });
 });
