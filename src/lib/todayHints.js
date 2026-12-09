@@ -18,12 +18,12 @@ export const HINT_TEMPLATES = Object.freeze({
     ]),
     theme: Object.freeze([
       (w) => `身につけなくても大丈夫。${w.color}が目に入ったら、${w.theme}のことを、少しやわらかく考え直す合図に`,
-      (w) => `${w.color}は、${w.theme}を考えるときの目印に。手帳の端や小物にあると、気持ちが落ちつきそう`,
+      (w) => `この色を、${w.theme}を考えるときの目印に。手帳の端や小物にあると、気持ちが落ちつきそう`,
       (w) => `${w.theme}のことで胸がざわついたら、${w.color}が静かに広がるところを思い浮かべてみるのもいい`,
       (w) => `${w.theme}を書き出すなら、${w.color}に近い色のペンや付箋にしてもいい。なければ、色を思うだけで足りる`,
     ]),
     plain: Object.freeze([
-      (w) => `${w.color}は、ふと目に入ったときだけ思い出せばいい色。肩の力をふっと抜くきっかけに`,
+      (w) => `この色は、ふと目に入ったときだけ思い出せばいい色。肩の力をふっと抜くきっかけに`,
       (w) => `身のまわりで${w.color}に近い色を探すのもいい。探すあいだに、視線がほどけていく`,
       (w) => `少し歩くなら、${w.color}に近い色を道ばたで見つけるのもいい。足どりが軽くなるかも`,
       (w) => `${w.color}を思わせる色の布にくるまるところを想像して、手足の力をほどく。眠る前にもどうかな`,
@@ -394,7 +394,10 @@ const pickFresh = (ordered) => {
 // まんなか（中央）の日は、方角の型のかわりに専用の型（D-55）
 const templateSet = (card) => (card === 'direction' && direction === '中央' ? HINT_TEMPLATES.directionCenter : HINT_TEMPLATES[card]);
 const renderRole = (card) => rotate(templateSet(card)[roles[card]], `${card}|${roles[card]}`, roleTurn(card)).map((template) => template(words));
-const cardMessages = { color: pickFresh(renderRole('color')), number: pickFresh(renderRole('number')), direction: pickFresh(renderRole('direction')) };
+// 色の札は「◯◯は、〜のこと。」で伝統色の意味を先に伝えてから、文の型につなぐ（D-55）
+const colorIntro = `${colorName}は、${colorChoice.note}のこと。`;
+chosen.push(colorIntro);
+const cardMessages = { color: colorIntro + pickFresh(renderRole('color')), number: pickFresh(renderRole('number')), direction: pickFresh(renderRole('direction')) };
 // 距離感の型はテーマの言葉を使わない（3 枚のどれかで 1 回使っているので。D-49）
 const distanceMessages = rotate(DISTANCE_TEMPLATES, 'distance-template').map((template) => template(words));
 const distance = { value: distanceValue, message: pickFresh(distanceMessages) };

@@ -39,6 +39,7 @@ describe("today hints (L-04: same day, same input, same hints)", () => {
     const color = days[0].color;
     expect(color).toMatchObject({ kana: expect.any(String), romaji: expect.any(String), en: expect.any(String), note: expect.any(String) });
     expect(color.hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    expect(color.message.startsWith(`${color.value}は、${color.note}のこと。`)).toBe(true); // 色の意味を先に伝える
   });
 
   it("D-55: every card uses most of the 4 sentences of each role, and the distance card never repeats the next day", () => {
@@ -67,6 +68,7 @@ describe("today hints (L-04: same day, same input, same hints)", () => {
           expect(c.hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
           expect(c.en.length).toBeGreaterThan(2);
           expect(c.note.length).toBeGreaterThanOrEqual(12);
+          expect(c.note).not.toMatch(/[。・＝]/); // 「◯◯は、<note>のこと。」に入る
           names.add(c.name);
         }
       }

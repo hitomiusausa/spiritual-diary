@@ -108,6 +108,14 @@ export function hintDisplayValue(key, hint) {
   return String(hint?.value ?? '');
 }
 
+// 色の札は「◯◯は、〜のこと。」（伝統色の意味）と、そのあとの文を段に分けて読みやすくする（D-55）
+export function voiceParts(key, hint) {
+  const text = String(hint?.message ?? '').split('\n')[0];
+  const intro = `${hint?.value}は、${hint?.note}のこと。`;
+  if (key === 'color' && hint?.note && text.startsWith(intro) && text.length > intro.length) return [intro, text.slice(intro.length)];
+  return [text];
+}
+
 export default function HintLamps({ hints, onInfoClick }) {
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef([]);
@@ -158,11 +166,10 @@ export default function HintLamps({ hints, onInfoClick }) {
         <div className="flex items-start gap-2">
           <div className="min-w-0">
             <p className="text-xs text-kiri-lilac-ink tracking-[0.08em]">{current.label}</p>
-            <p className={`kiri-hint-value font-display text-xl font-bold text-white tracking-[0.03em] leading-snug mt-0.5 ${hint.note ? 'mb-1' : 'mb-2'}`}>
+            <p className="kiri-hint-value font-display text-xl font-bold text-white tracking-[0.03em] leading-snug mt-0.5 mb-2">
               {hintDisplayValue(current.key, hint)}
               {hint.kana && <span className="kiri-hint-kana font-sans text-sm font-medium text-kiri-lilac-ink tracking-normal ml-0.5">（{hint.kana}）</span>}
             </p>
-            {hint.note && <p className="kiri-hint-note text-xs text-kiri-lilac-ink leading-relaxed mb-2">{hint.note}</p>}
           </div>
           <button
             type="button"
@@ -173,7 +180,9 @@ export default function HintLamps({ hints, onInfoClick }) {
             <HelpCircle className="w-4 h-4" />
           </button>
         </div>
-        <p className="kiri-voice text-white">{String(hint.message).split('\n')[0]}</p>
+        {voiceParts(current.key, hint).map((part, index) => (
+          <p key={index} className={`kiri-voice text-white${index ? ' mt-1.5' : ''}`}>{part}</p>
+        ))}
       </div>
     </div>
   );

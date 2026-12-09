@@ -1,6 +1,6 @@
 // 今日のヒントの色：日本の伝統色（D-55）。五行ごと・明るさの段（bright／mid／dark）ごとに 6 色。
 // 色名・読み・ローマ字・カラーコードは伝統色の辞典（irocore.com「伝統色のいろは」の一覧）を参考にした。
-// note（由来のひとこと）は辞典の文を写さず、事実だけを Kiri が自分の言葉で書いたもの（12-09 に校正で書き直し）。
+// note（由来のひとこと）は「◯◯は、<note>のこと。」と文の頭に入るので、色の名詞で終える。辞典の文を写さず、事実だけを Kiri が自分の言葉で書いたもの（12-09 に校正で書き直し）。
 // en は英語版のための英語の色名（定着した英名があればそれ、なければ見た目を短く）。
 // 金は白・灰しかないので、明るい順に段を分けた。dark は背景 #171522 とのコントラスト比がおよそ 1.9 以上（3:1 には届かないものもある。色の玉はランプの枠の中に出るので、形は枠で見える）。
 export const TRADITIONAL_COLORS = Object.freeze({
@@ -14,17 +14,17 @@ export const TRADITIONAL_COLORS = Object.freeze({
       { name: '青磁色', kana: 'せいじいろ', romaji: 'Seiji-iro', en: 'Celadon', hex: '#7EBEA5', note: '青磁の器の肌のような、澄んだ浅い緑' },
     ],
     mid: [
-      { name: '萌黄色', kana: 'もえぎいろ', romaji: 'Moegi-iro', en: 'Sprout green', hex: '#86B81B', note: '春に萌え出る芽の、さえた黄緑。平安のころからの名' },
+      { name: '萌黄色', kana: 'もえぎいろ', romaji: 'Moegi-iro', en: 'Sprout green', hex: '#86B81B', note: '春に萌え出る芽のような、さえた黄緑' },
       { name: '青柳', kana: 'あおやぎ', romaji: 'Aoyagi', en: 'Willow green', hex: '#7BAA17', note: '春の柳が青みを深めたころの、力強い黄緑' },
       { name: '緑青', kana: 'ろくしょう', romaji: 'Rokusho', en: 'Verdigris', hex: '#5BAD92', note: '銅にできる錆や、孔雀石の顔料に見られる青緑' },
-      { name: '山藍摺', kana: 'やまあいずり', romaji: 'Yamaaizuri', en: 'Muted teal', hex: '#67A2A0', note: '山藍の葉で布を摺り染めた青緑。万葉集にも出てくる' },
+      { name: '山藍摺', kana: 'やまあいずり', romaji: 'Yamaaizuri', en: 'Muted teal', hex: '#67A2A0', note: '山藍の葉で布を摺り染めた、落ちついた青緑' },
       { name: '草色', kana: 'くさいろ', romaji: 'Kusa-iro', en: 'Grass green', hex: '#7B8D42', note: '夏の草が色濃くなったような、落ちついた黄緑' },
       { name: '鶯色', kana: 'うぐいすいろ', romaji: 'Uguisu-iro', en: 'Olive green', hex: '#838B0D', note: '鶯の羽を思わせる、暗くくすんだ黄緑' },
     ],
     dark: [
       { name: '木賊色', kana: 'とくさいろ', romaji: 'Tokusa-iro', en: 'Horsetail green', hex: '#22825D', note: '木賊という草の茎のような、青みのある濃い緑' },
       { name: '翠色', kana: 'すいしょく', romaji: 'Suishoku', en: 'Kingfisher green', hex: '#007E66', note: 'カワセミの羽の色にたとえられる、あざやかな緑' },
-      { name: '松葉色', kana: 'まつばいろ', romaji: 'Matsuba-iro', en: 'Pine green', hex: '#3F7735', note: '松の葉のような渋い青緑。枕草子にも名がある' },
+      { name: '松葉色', kana: 'まつばいろ', romaji: 'Matsuba-iro', en: 'Pine green', hex: '#3F7735', note: '松の葉のような、渋い青緑' },
       { name: '柚葉色', kana: 'ゆずはいろ', romaji: 'Yuzuha-iro', en: 'Yuzu leaf green', hex: '#006543', note: '柚子の葉のような、濃く暗い緑' },
       { name: '常磐色', kana: 'ときわいろ', romaji: 'Tokiwa-iro', en: 'Evergreen', hex: '#006428', note: '松や杉など、一年じゅう緑の木の葉の濃い緑' },
       { name: '千歳緑', kana: 'ちとせみどり', romaji: 'Chitosemidori', en: 'Deep pine green', hex: '#335719', note: '千年も緑を保つ松にたとえた、濃く暗い緑' },
@@ -75,7 +75,7 @@ export const TRADITIONAL_COLORS = Object.freeze({
     ],
     dark: [
       { name: '煉瓦色', kana: 'れんがいろ', romaji: 'Renga-iro', en: 'Brick red', hex: '#AA5C3F', note: '赤煉瓦の壁のような、くすんだ赤茶' },
-      { name: '唐茶', kana: 'からちゃ', romaji: 'Karacha', en: 'Golden brown', hex: '#A06705', note: '黄みを帯びた茶色。あたたかく落ちついた色合い' },
+      { name: '唐茶', kana: 'からちゃ', romaji: 'Karacha', en: 'Golden brown', hex: '#A06705', note: '黄みを帯びた、あたたかく落ちついた茶色' },
       { name: '檜皮色', kana: 'ひはだいろ', romaji: 'Hihada-iro', en: 'Cypress bark', hex: '#7B4334', note: '檜の皮のような、黒みのある深い赤茶' },
       { name: '鳶色', kana: 'とびいろ', romaji: 'Tobi-iro', en: 'Auburn', hex: '#7A380F', note: '空を舞うトビの羽のような、暗い赤茶' },
       { name: '栗皮色', kana: 'くりかわいろ', romaji: 'Kurikawa-iro', en: 'Chestnut', hex: '#6A4028', note: '栗の皮のような、黒みのある赤茶' },
@@ -88,7 +88,7 @@ export const TRADITIONAL_COLORS = Object.freeze({
       { name: '卯の花色', kana: 'うのはないろ', romaji: 'Unohana-iro', en: 'Blossom white', hex: '#FBFBF6', note: '初夏に咲く卯の花のような、少し黄みのある白' },
       { name: '白練', kana: 'しろねり', romaji: 'Shironeri', en: 'Silk white', hex: '#FCFAF2', note: '練った絹のつやを思わせる、やわらかな白' },
       { name: '胡粉色', kana: 'ごふんいろ', romaji: 'Gofun-iro', en: 'Chalk white', hex: '#FFFFFC', note: '貝殻からつくる白い絵具、胡粉のような白' },
-      { name: '白百合色', kana: 'しらゆりいろ', romaji: 'Shirayuri-iro', en: 'Lily white', hex: '#FDFCF5', note: '白百合の花の白。明治のころ西洋から伝わった名' },
+      { name: '白百合色', kana: 'しらゆりいろ', romaji: 'Shirayuri-iro', en: 'Lily white', hex: '#FDFCF5', note: '白百合の花のような、やわらかな白' },
       { name: '生成色', kana: 'きなりいろ', romaji: 'Kinari-iro', en: 'Ecru', hex: '#F7EFE3', note: 'さらす前の木綿のような、ほんのり温かい白' },
     ],
     mid: [
@@ -101,7 +101,7 @@ export const TRADITIONAL_COLORS = Object.freeze({
     ],
     dark: [
       { name: '錫色', kana: 'すずいろ', romaji: 'Suzu-iro', en: 'Pewter', hex: '#9EA1A3', note: '錫という金属のような、銀に近い明るい灰' },
-      { name: '灰色', kana: 'はいいろ', romaji: 'Hai-iro', en: 'Ash gray', hex: '#9F9D9A', note: 'ものが燃えたあとの灰のような、白と黒のあいだ' },
+      { name: '灰色', kana: 'はいいろ', romaji: 'Hai-iro', en: 'Ash gray', hex: '#9F9D9A', note: 'ものが燃えたあとの灰のような、白と黒のあいだの色' },
       { name: '浅葱鼠', kana: 'あさぎねず', romaji: 'Asaginezu', en: 'Blue gray', hex: '#94A8B0', note: '浅葱色をほんのり帯びた、曇り空のような灰色' },
       { name: '鳩羽鼠', kana: 'はとばねずみ', romaji: 'Hatobanezumi', en: 'Dove gray', hex: '#9E8B8E', note: '鳩の羽のような、わずかに赤みのある灰紫' },
       { name: '鉛色', kana: 'なまりいろ', romaji: 'Namari-iro', en: 'Lead gray', hex: '#7B7C7D', note: '鉛という金属のような、少し青みのある灰色' },
