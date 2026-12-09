@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import { useCallback, useState, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { Sparkles, Lock, AlertCircle, Mail, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, HelpCircle, Heart, Smile, Frown, Meh, Angry, Star, Sun, Moon, Cloud, Zap, CloudFog, Palette, Download, Upload, Settings, History, Laugh, Leaf, CloudRain, Droplet, Music, ShieldOff, Timer, EyeOff } from 'lucide-react';
 import { HISTORY_QUARANTINE_KEY, HISTORY_STORAGE_KEY, MAX_HISTORY_ITEMS, PROFILE_STORAGE_KEY, deleteHistoryItem, hasQuarantinedHistory, loadHistory, saveHistoryKeepingUnreadable, toHistoryRecord, loadProfile, saveProfile, initialStepFor, formatBirthDateJa, isSameReading } from '@/lib/history';
@@ -40,7 +40,8 @@ import { applyStatusBar, armSplashFallback, haptic, hideSplash, isNativePlatform
 import { CONSENT_STORAGE_KEY, hasConsent, recordConsent, revokeConsent } from '@/lib/consent';
 import ConsentModal from '@/components/ConsentModal';
 import { browserSessionStorage, saveEntryDraft, takeEntryDraft } from '@/lib/entryDraft';
-import { DEFAULT_MOOD, MOODS, findMood } from '@/lib/moods';
+import { MOODS, findMood } from '@/lib/moods';
+import MoodPicker from '@/components/MoodPicker';
 import { WEEKDAY_LABELS, buildMonthGrid, compareMonth, dayKeyOf, formatDayJa, formatMonthJa, groupRecordsByDay, initialSelectedDay, kiriLineOf, monthOf, monthRange, recordDayKey, shiftMonth, topMoodsOfMonth } from '@/lib/lookback';
 import { describeAnalyzeFailure } from '@/lib/analyzeError';
 import { LOCK_STORAGE_KEY, DEFAULT_LOCK_SETTINGS, initialLockState, reduceLock, saveLockSettings } from '@/lib/appLock';
@@ -283,8 +284,9 @@ export default function SpiritualDiary() {
   const [gender, setGender] = useState('');
   const [nickname, setNickname] = useState('');
 
+  // 気分は最初は選ばない（D-51。以前は「おだやか」を選んだ状態で始めていた）
   const [entry, setEntry] = useState({
-    emoji: DEFAULT_MOOD,
+    emoji: '',
     mood: '',
     type: 'past',
     event: '',
@@ -294,6 +296,18 @@ export default function SpiritualDiary() {
     mood: '例: 穏やかで少し眠い',
     intuition: '例: 大切な人との繋がりを感じる'
   });
+  // 気分を選びなおしている間（12 個を出している間）。選んだあとは「記録する」を出す（D-51）
+  const [moodChoosing, setMoodChoosing] = useState(false);
+  const recordCardRef = useRef(null);
+  // 選んだアイコンが上へ動いている間は「記録する」を隠しておき、止まったらゆっくり上げる（D-51）
+  const [recordWaiting, setRecordWaiting] = useState(false);
+  const revealRecordCard = useCallback((timing) => {
+    const card = recordCardRef.current;
+    // 先に動きを付けてから隠す印を外す（動きの値が印より優先されるので、一瞬見える瞬間ができない）
+    const motion = card?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { ...timing, fill: 'both' });
+    setRecordWaiting(false);
+    motion?.finished.then(() => motion.cancel(), () => {});
+  }, []);
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [openedRecord, setOpenedRecord] = useState(null);
@@ -737,6 +751,10 @@ export default function SpiritualDiary() {
 
   // 初回の読み解き前に、第三者AIへの送信の同意を取る（5.1.2(i)）。
   const requestAnalyze = () => {
+    if (!entry.emoji) {
+      setError({ title: INPUT_CHECK_TITLE, message: '今日の気分を選んでね。' });
+      return;
+    }
     setDeclinedSupport(entryNeedsSupport(entry));
     if (nickname.length > NICKNAME_MAX_CHARS || entry.event.length > ENTRY_EVENT_MAX_CHARS || entry.intuition.length > ENTRY_INTUITION_MAX_CHARS || !entry.event.trim()) {
       setError({ title: INPUT_CHECK_TITLE, message: '名前は40文字、出来事は1,200文字、直感は600文字まで書けます。出来事には今日のことをひとこと書いてね。' });
@@ -1069,7 +1087,9 @@ export default function SpiritualDiary() {
 
   const clearAll = () => {
     setStep(initialStepFor({ birthDate }));
-    setEntry({emoji: DEFAULT_MOOD, mood: '', type: 'past', event: '', intuition: ''});
+    setEntry({emoji: '', mood: '', type: 'past', event: '', intuition: ''});
+    setMoodChoosing(false);
+    setRecordWaiting(false);
     setResult(null);
   };
 
@@ -1973,35 +1993,23 @@ export default function SpiritualDiary() {
               {renderErrorBanner()}
 
               <div className="space-y-3">
-                <div className="kiri-card rounded-xl p-4 kiri-dt-card">
+                {/* 今日の気分（D-51）。選ぶまでは「記録する」を出さない。選ぶと選んだアイコンだけが上へ動き、記録の欄が上がってくる */}
+                <MoodPicker
+                  value={entry.emoji}
+                  choosing={moodChoosing}
+                  onPick={(value, { animated }) => { haptic('select'); setRecordWaiting(animated); setEntry({ ...entry, emoji: value }); setMoodChoosing(false); }}
+                  onLand={revealRecordCard}
+                  onChoose={() => setMoodChoosing(true)}
+                  renderIcon={(value, className) => <MoodIcon value={value} className={className} />}
+                />
+                {entry.emoji && !moodChoosing && (
+                <div ref={recordCardRef} className={`kiri-card rounded-xl p-4 kiri-dt-card${recordWaiting ? ' opacity-0' : ''}`} aria-hidden={recordWaiting || undefined}>
                   <div className="space-y-4 kiri-dt-stack">
-                    <div>
-                      <label className="block text-white text-sm mb-1.5 font-medium text-center">今日の気分を選んでください</label>
-                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2" role="group" aria-label="今日の気分">
-                        {MOODS.map(mood => (
-                          <button
-                            key={mood.value}
-                            type="button"
-                            aria-label={`気分: ${mood.label}`}
-                            aria-pressed={entry.emoji === mood.value}
-                            onClick={() => {
-                              haptic('select');
-                              setEntry({...entry, emoji: mood.value});
-                            }}
-                            className={`flex flex-col items-center gap-1 py-2 rounded-lg transition-all text-kiri-fog ${entry.emoji === mood.value ? 'bg-kiri-lilac/25 text-kiri-gold ring-1 ring-kiri-gold/70' : 'bg-white/[0.055] hover:bg-white/20'} active:scale-95`}
-                          >
-                            <MoodIcon value={mood.value} />
-                            <span className="text-[0.75rem] leading-none">{mood.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
                     <div>
                       <label className="block text-white text-sm mb-1 font-medium">記録する</label>
                       {/* 問いは全員に毎日同じ 1 つ。欄の上の見える行に出し、書いている間も消えない（D-50）。
-                          ことばの途中で折れないよう、かたまりごとに inline-block で折る */}
-                      <p id="kiri-event-question" className="text-[0.95rem] font-medium text-kiri-fog leading-relaxed">
+                          ことばの途中で折れないよう、かたまりごとに inline-block で折る。Kiri の言葉なので明朝（D-13） */}
+                      <p id="kiri-event-question" className="font-display text-base font-medium text-kiri-fog leading-[1.8] tracking-[0.02em] mt-1">
                         {recordQuestionParts().map((part, index) => (
                           <span key={part} className="inline-block">{part}{index === 2 ? '\u00a0' : ''}</span>
                         ))}
@@ -2058,6 +2066,7 @@ export default function SpiritualDiary() {
 
                   </div>
                 </div>
+                )}
 
                 {declinedSupport && entryNeedsSupport(entry) && (
                   <div ref={declinedSupportRef}>

@@ -531,3 +531,41 @@ dialog.kiri-modal::backdrop { background: transparent; }
     radial-gradient(ellipse 80% 70% at 50% 0%, rgba(232, 201, 142, 0.13), transparent 70%),
     radial-gradient(ellipse 100% 100% at 50% 100%, rgba(255, 255, 255, 0.035), transparent 80%);
 }
+
+/* 今日の気分（D-51）。選ぶ前は 12 個を画面のまんなかより少し上に置く。
+   高さ＝画面から見出しの分を引いた残り。下の余白で少し上に寄せる（見本 docs/plans/2026-12-09/mood-pick で決めた位置） */
+.kiri-mood-stage {
+  min-height: calc(100dvh - 15rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 18dvh;
+}
+/* 選んだ気分の輪。内側の明るさは輪のまんなかに置く（上にずらすと明滅で上下に動いて見える） */
+.kiri-mood-ring {
+  background: radial-gradient(circle at 50% 50%, rgba(232, 201, 142, 0.22), rgba(232, 201, 142, 0.04) 70%);
+  box-shadow: 0 0 0 1px rgba(232, 201, 142, 0.45);
+}
+/* 止まったあとのふんわり明滅。始まり（0%）は止まったときの見た目と同じ（違うと一瞬強く光る） */
+.kiri-mood-breathe .kiri-mood-ring {
+  animation: kiri-mood-ring 3.6s ease-in-out infinite;
+}
+.kiri-mood-breathe .kiri-mood-ring svg,
+.kiri-mood-breathe .kiri-mood-label {
+  animation: kiri-mood-glow 3.6s ease-in-out infinite;
+}
+@keyframes kiri-mood-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes kiri-mood-ring {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(232, 201, 142, 0.45), 0 0 0 0 rgba(232, 201, 142, 0); }
+  50% { box-shadow: 0 0 0 1px rgba(232, 201, 142, 0.22), 0 0 10px 1px rgba(232, 201, 142, 0.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiri-mood-breathe .kiri-mood-ring,
+  .kiri-mood-breathe .kiri-mood-ring svg,
+  .kiri-mood-breathe .kiri-mood-label {
+    animation: none;
+  }
+}
