@@ -131,7 +131,7 @@ export default function MoodPicker({ value, choosing, onPick, onChoose, onLand, 
     const mood = findMood(value);
     return (
       <div className={`flex flex-col items-center gap-1 pt-1${breathing ? ' kiri-mood-breathe' : ''}`}>
-        <p ref={titleRef} className="text-white text-sm font-medium mb-2">今日の気分</p>
+        <p ref={titleRef} className="text-white text-sm font-medium">今日の気分</p>
         <button
           ref={ringRef}
           type="button"
@@ -141,15 +141,18 @@ export default function MoodPicker({ value, choosing, onPick, onChoose, onLand, 
         >
           {renderIcon(value, 'w-[34px] h-[34px]')}
         </button>
-        <span ref={labelRef} className="kiri-mood-label text-[0.95rem] font-bold text-kiri-gold" aria-hidden="true">{mood?.label}</span>
-        <button
-          ref={againRef}
-          type="button"
-          onClick={choose}
-          className="min-h-[44px] px-3 text-xs text-kiri-lilac-ink underline underline-offset-4 hover:text-white transition-colors"
-        >
-          気分を選びなおす
-        </button>
+        {/* 気分の名前はまんなか、「気分を選びなおす」は同じ行の右はし（縦を詰めて、下の「Kiriに読み解いてもらう」まで見えやすく。ひとみうさ 2026-12-09） */}
+        <div className="kiri-mood-label-row relative w-full flex items-center justify-center min-h-[44px]">
+          <span ref={labelRef} className="kiri-mood-label text-[0.95rem] font-bold text-kiri-gold" aria-hidden="true">{mood?.label}</span>
+          <button
+            ref={againRef}
+            type="button"
+            onClick={choose}
+            className="kiri-mood-again absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] px-2 text-xs text-kiri-lilac-ink underline underline-offset-4 hover:text-white transition-colors"
+          >
+            気分を選びなおす
+          </button>
+        </div>
       </div>
     );
   }

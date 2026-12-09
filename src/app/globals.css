@@ -569,3 +569,12 @@ dialog.kiri-modal::backdrop { background: transparent; }
     animation: none;
   }
 }
+/* 大きい文字では名前と「気分を選びなおす」が重なるので、ボタンを名前の下に置く */
+html[data-kiri-large-text] .kiri-mood-label-row {
+  flex-direction: column;
+}
+html[data-kiri-large-text] .kiri-mood-again {
+  position: static;
+  transform: none;
+  translate: none; /* Tailwind v4 の -translate-y-1/2 は translate で付くので、これも外す */
+}

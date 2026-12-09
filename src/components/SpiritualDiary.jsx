@@ -2032,12 +2032,16 @@ export default function SpiritualDiary() {
                     </div>
 
                     <div>
-                      <label htmlFor="kiri-intuition" className="block text-white text-sm mb-1.5 font-medium">ひらめき・直感的な一言</label>
-                      <p className="text-xs text-kiri-lilac-ink mb-2">600文字まで書けます。</p>
+                      {/* 文字数の目安は見出しの行の右はし（説明の行をやめて縦を詰める。欄の中だと例文が切れる。D-51） */}
+                      <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                        <label htmlFor="kiri-intuition" className="text-white text-sm font-medium">ひらめき・直感的な一言</label>
+                        <span id="kiri-intuition-limit" className="text-[0.6875rem] text-kiri-lilac-ink">600文字まで</span>
+                      </div>
                       {entry.intuition.length > ENTRY_INTUITION_MAX_CHARS && <p role="alert" className="text-xs text-kiri-danger mb-2">直感は600文字までです（現在{entry.intuition.length}文字）。入力は残しています。</p>}
                       <input
                         type="text"
                         id="kiri-intuition"
+                        aria-describedby="kiri-intuition-limit"
                     aria-invalid={entry.intuition.length > ENTRY_INTUITION_MAX_CHARS || undefined}
                         value={entry.intuition}
                         onChange={(e) => setEntry({...entry, intuition: e.target.value})}
@@ -2266,7 +2270,7 @@ export default function SpiritualDiary() {
             onClose={() => setShowHintInfo({...showHintInfo, distance: false})}
             title="今日の距離感について"
           >
-            <p>この距離感は、今日のテーマ別のめやすとバイオリズムから導いています。</p>
+            <p>この距離感は、テーマ別のめやすとバイオリズムから導いています。</p>
             <p className="mt-2">あなたの今日のエネルギー状態を、人との距離感やものとの関わり方に例えてみました。</p>
             <p className="mt-2 text-kiri-lilac-ink text-xs">正解はないので、心地よい距離を自分で選んでくださいね。</p>
           </InfoPopup>
@@ -2421,7 +2425,7 @@ export default function SpiritualDiary() {
                 {/* テーマ別運勢セクション - メインメッセージの前に配置 */}
                 {result.themeScores && (
                   <CollapsibleSection
-                    title="今日のテーマ別のめやす"
+                    title="テーマ別のめやす"
                     collapsedHint="開いて確認"
                     isExpanded={expandedSections.themes}
                     onToggle={() => setExpandedSections({...expandedSections, themes: !expandedSections.themes})}

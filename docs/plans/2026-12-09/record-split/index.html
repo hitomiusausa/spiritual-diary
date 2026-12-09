@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri「記録する」と「ひらめき」の区切り方</title>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#171522;--fog:#e6def0;--ink:#d6cbe7;--gold:#e8c98e;--line:rgba(199,184,220,.28)}
+*{box-sizing:border-box}
+body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 64px}
+h1{font-size:20px;margin:0 0 6px}.lead{color:var(--ink);font-size:14px;margin:0 0 20px;max-width:1100px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{width:375px}.col h2{font-size:15px;color:var(--gold);margin:0 0 4px}.col .note{font-size:12.5px;color:var(--ink);margin:0 0 10px;min-height:5em}
+.phone{position:relative;background:linear-gradient(#211d30,#171522 40%);border:1px solid #3a3550;border-radius:24px;padding:16px 16px 24px;height:812px;overflow:hidden}
+.fold{position:absolute;left:0;right:0;top:734px;border-top:1px dashed #e39a9a;font-size:10px;color:#e39a9a;text-align:right;padding-right:8px}
+.head{text-align:center}.head .t{font-family:"Shippori Mincho",serif;font-size:20px;font-weight:600}
+.head .s{font-size:12px;color:var(--ink);line-height:1.9}.head .n{font-size:14px;color:var(--gold)}
+.mood{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+.mood .tt{font-size:14px;font-weight:500}
+.ring{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);background:radial-gradient(circle,rgba(232,201,142,.22),rgba(232,201,142,.04) 70%);box-shadow:0 0 0 1px rgba(232,201,142,.45)}
+.ring svg{width:34px;height:34px}
+.lr{position:relative;width:100%;height:44px;display:flex;align-items:center;justify-content:center}
+.lr b{color:var(--gold);font-size:15px}.lr u{position:absolute;right:0;font-size:12px;color:var(--ink);text-underline-offset:4px}
+.card{background:rgba(255,248,238,.055);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 14px 36px rgba(7,5,15,.18)}
+.lb{font-size:14px;font-weight:500;margin:0}.q{font-family:"Shippori Mincho",serif;font-size:16px;font-weight:500;color:var(--fog);line-height:1.8;margin:4px 0 0}
+.nt{font-size:12px;color:var(--ink);margin:0 0 8px}
+.box{position:relative;background:rgba(255,255,255,.1);border:1px solid rgba(199,184,220,.5);border-radius:8px;height:128px}
+.cnt{position:absolute;right:10px;bottom:6px;font-size:11px;color:var(--ink)}
+.ih{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.ih span{font-size:11px;color:var(--ink)}
+.in{background:rgba(255,255,255,.1);border:1px solid rgba(199,184,220,.5);border-radius:8px;padding:9px 12px;font-size:14px;color:var(--ink)}
+.btn{background:#a982b5;color:#20182b;border-radius:12px;text-align:center;font-weight:700;padding:12px;font-size:15px;box-shadow:0 8px 18px rgba(169,130,181,.2)}
+.gap16{height:16px}.gap10{height:10px}.gap12{height:12px}
+/* 案B の区切り線 */
+.rule{height:1px;margin:16px -4px;background:linear-gradient(90deg,transparent,rgba(232,201,142,.45),transparent)}
+/* 案C の区切り（小さな星） */
+.mark{display:flex;align-items:center;gap:10px;margin:14px 0;color:rgba(232,201,142,.7)}
+.mark::before,.mark::after{content:"";flex:1;height:1px;background:var(--line)}
+.mark svg{width:14px;height:14px}
+/* 案C の「ひらめき」は面なし */
+.plain{padding:0 2px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px}
+</style></head><body>
+<h1>「記録する」と「ひらめき・直感的な一言」の区切り方</h1>
+<p class="lead">3つの案を、iPhone 12 mini の大きさ（ひとみうさの名前の行あり）で並べました。<b>赤い点線より下は、スクロールしないと見えない場所</b>です（上の時計の帯と下のホームバーを引いた高さ）。「Kiriに読み解いてもらう」が点線より上にあるかも見てね。</p>
+<div class="row">
+
+<div class="col"><h2>案A　カードを2枚に分ける</h2><p class="note">「記録する」と「ひらめき」をそれぞれ別のカードに。いちばんはっきり分かれる。ボタンはカードの外。カードの余白が増えるので、ボタンは点線のぎりぎり上（あと5px）。名前が長い・文字が少し大きいだけではみ出す。</p>
+<div class="phone" data-v="A"></div></div>
+
+<div class="col"><h2>案B　1枚のまま、金色の細い線で区切る<span class="tag">おすすめ</span></h2><p class="note">カードは1枚のまま、間に両はしが消えていく金色の線。Kiri の夜の色に合って、静か。高さはいまとほぼ同じで、ボタンも点線より上に収まる。</p>
+<div class="phone" data-v="B"></div></div>
+
+<div class="col"><h2>案C　「記録する」だけカード・ひらめきは外に</h2><p class="note">主役の「記録する」だけを面で囲み、「ひらめき」は面なしで軽く。間に小さな星の区切り。「書くのは記録が主、ひらめきはおまけ」が伝わる。</p>
+<div class="phone" data-v="C"></div></div>
+
+</div>
+<script>
+const head=`<div class="head"><div class="t">今日の心のエネルギー</div><div class="n">ひとみさん</div><div class="s">1979年5月15日生まれ ・ <u style="color:var(--gold)">変更する</u></div><div class="s">2026/12/9</div></div>
+<div class="mood"><div class="tt">今日の気分</div><div class="ring"><i data-lucide="cloud-fog"></i></div><div class="lr"><b>もやもや</b><u>気分を選びなおす</u></div></div>`;
+const rec=`<p class="lb">記録する</p><p class="q">きょうはどんな1日だった？<br>心に残っていることを教えて</p><p class="nt">ひとことでも大丈夫</p><div class="box"><span class="cnt">1,200文字まで</span></div>`;
+const intu=`<div class="ih"><p class="lb">ひらめき・直感的な一言</p><span>600文字まで</span></div><div class="in">例: 大切な人との繋がりを感じる</div>`;
+const btn=`<div class="btn">Kiriに読み解いてもらう</div>`;
+const V={
+ A:`${head}<div class="gap12"></div><div class="card">${rec}</div><div class="gap10"></div><div class="card">${intu}</div><div class="gap16"></div>${btn}`,
+ B:`${head}<div class="gap12"></div><div class="card">${rec}<div class="rule"></div>${intu}<div class="gap16"></div>${btn}</div>`,
+ C:`${head}<div class="gap12"></div><div class="card">${rec}</div><div class="mark"><i data-lucide="sparkle"></i></div><div class="plain">${intu}</div><div class="gap16"></div>${btn}`,
+};
+document.querySelectorAll('.phone').forEach(p=>{p.innerHTML=V[p.dataset.v]+'<div class="fold">ここから下はスクロール</div>';});
+lucide.createIcons();
+document.querySelectorAll('.phone').forEach(p=>{const b=p.querySelector('.btn').getBoundingClientRect(),t=p.getBoundingClientRect();const y=Math.round(b.bottom-t.top);const n=p.parentElement.querySelector('h2');n.insertAdjacentHTML('beforeend',`<span style="display:block;font-size:11px;color:${y<=734?'#9cc7ab':'#e39a9a'}">ボタンの下はし：上から${y}px（${y<=734?'見える':'はみ出す'}）</span>`);});
+</script></body></html>
