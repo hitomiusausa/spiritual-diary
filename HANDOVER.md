@@ -2,6 +2,7 @@
 - **main=8ee1440 を push（ひとみうさの依頼）→ Cloudflare 自動デプロイ**。この枝の 99 コミット（季節の会話・/api/letter・ハミング・D-48〜D-56）が本番に入った。伝統色ヒント（D-55）・余白の決まり（D-56）・最後の行の1文字落ち対策（src/lib/keepLastLine.js＝段落の終わり4文字を nowrap。WebKit 375 でヒント 372 文の1字落ち 39→0・2字落ち 48→0）
 - **TestFlight 1.0 (3)**：build 番号 3（ad0b11b）・`ios:sync -- --require-iap`（公開キーあり）→ 署名なし archive → export（JQU8USCS8L）→ upload 成功 22:19。成果とログは /private/tmp/claude-501/kiri-tf-build3/（数日で消える）。次＝Apple の処理後に内部グループ「Kiri 内部テスト」へ追加→iPhone で確認
 - 次にやること：① TestFlight 3 で本番の新しいヒント（伝統色の玉・色の説明）と余白を確認 ② 購入テスト（下の 11-17 の項目）③ 190 個の確認ページ docs/plans/2026-12-09/hint-words-3/ の「直したい」④ **審査前に**：ASC のサブスク説明文の「書き出しの問いつき」を直す・App Review 情報の「サインインが必要です」のチェックを外す
+- Apple の注意 ITMS-90725（12-09 メール）：iOS 26.2 SDK で作った。**2027 年 4 月からは Xcode 27（iOS 27 SDK）以上でないとアップロード・審査に出せない**。今のビルドはそのまま使える。Xcode 27 が出たら上げる
 - `npm audit --omit=dev` の残り（wrangler/opennext の道具側・前からあるもの）は公開前に版上げを検討
 
 ## ★★ 次回はここから（2026-11-17 夜・課金の接続まで終わり、iPhone の購入テスト待ち）
