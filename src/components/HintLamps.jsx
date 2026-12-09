@@ -151,7 +151,7 @@ export default function HintLamps({ hints, onInfoClick }) {
             aria-label={`${label}：${hintDisplayValue(key, hints[key])}`}
             tabIndex={index === selected ? 0 : -1}
             onClick={() => setSelected(index)}
-            className="kiri-hint-lamp flex flex-col items-center gap-1.5 rounded-xl pt-2 pb-1.5 transition-colors"
+            className="kiri-hint-lamp flex flex-col items-center gap-2 rounded-xl py-2 transition-colors"
           >
             <Glyph hintKey={key} hint={hints[key]} id={`${baseId}-${key}`} />
             <span className="kiri-hint-lamp-label text-xs text-kiri-lilac-ink tracking-[0.04em]">{label}</span>
@@ -164,7 +164,7 @@ export default function HintLamps({ hints, onInfoClick }) {
         id={`${baseId}-panel`}
         role="tabpanel"
         aria-labelledby={`${baseId}-tab-${current.key}`}
-        className="kiri-hint-reading kiri-question-panel mt-3 rounded-xl px-3.5 pt-3.5 pb-4"
+        className="kiri-hint-reading kiri-question-panel mt-3 rounded-xl p-4"
       >
         <div className="flex items-start gap-2">
           <div className="min-w-0">
@@ -184,7 +184,7 @@ export default function HintLamps({ hints, onInfoClick }) {
           </button>
         </div>
         {voiceParts(current.key, hint).map((part, index) => (
-          <p key={index} className={`kiri-voice text-white${index ? ' mt-1.5' : ''}`}>{part}</p>
+          <p key={index} className={`kiri-voice text-white${index ? ' mt-2' : ''}`}>{part}</p>
         ))}
       </div>
     </div>

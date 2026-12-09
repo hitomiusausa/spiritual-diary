@@ -1488,7 +1488,7 @@ export default function SpiritualDiary() {
       <button
         type="button"
         onClick={(event) => { event.currentTarget.focus(); setOpenedRecord(item); }}
-        className="flex-1 min-w-0 p-2.5 flex items-start gap-2 text-left rounded-l-lg hover:bg-white/5 transition-colors"
+        className="flex-1 min-w-0 p-3 flex items-start gap-2 text-left rounded-l-lg hover:bg-white/5 transition-colors"
       >
         <span className="text-kiri-fog"><MoodIcon value={item.entry?.emoji || '✨'} className="w-5 h-5" /></span>
         <span className="min-w-0 flex-1 block">
@@ -1590,7 +1590,7 @@ export default function SpiritualDiary() {
               <>
                 {renderLookbackCalendar(byDay)}
                 {topMoods.length > 0 && (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <h3 className="text-xs text-kiri-lilac-ink">この月によく選んだ気分</h3>
                     <ul className="flex flex-wrap gap-1.5">
                       {topMoods.map((mood) => (
@@ -1628,7 +1628,7 @@ export default function SpiritualDiary() {
               </>
             )}
           </div>
-          <div className="px-4 pt-2 pb-3 border-t border-white/10">
+          <div className="px-4 py-3 border-t border-white/10">
             <p className="text-[0.75rem] text-kiri-lilac-ink leading-relaxed">選ぶと、当時のKiriの読み解きを読み返せます。</p>
             {/* 上限（D-44 で30件→365件）は、使う人に見える所で正直に伝える（R2-02） */}
             <p className="text-[0.75rem] text-kiri-lilac-ink leading-relaxed">記録は新しいものから{MAX_HISTORY_ITEMS}件まで残ります。</p>
@@ -1711,12 +1711,12 @@ export default function SpiritualDiary() {
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             <div className="bg-white/[0.055] rounded-lg p-3">
-              <p className="text-xs font-bold text-kiri-lilac-ink mb-1">{entryLabel}</p>
+              <p className="text-xs font-bold text-kiri-lilac-ink mb-2">{entryLabel}</p>
               <p className="text-sm text-white leading-relaxed whitespace-pre-line">{record.entry?.event || '記録なし'}</p>
             </div>
             {record.entry?.intuition && (
               <div className="bg-white/[0.055] rounded-lg p-3">
-                <p className="text-xs font-bold text-kiri-lilac-ink mb-1">ひらめき・直感</p>
+                <p className="text-xs font-bold text-kiri-lilac-ink mb-2">ひらめき・直感</p>
                 <p className="text-sm text-white leading-relaxed">{record.entry.intuition}</p>
               </div>
             )}
@@ -1812,7 +1812,7 @@ export default function SpiritualDiary() {
               {/* 項目どうしは16px（大きい文字は14px）。見出し→入力欄6px・入力欄→補足4pxより広く空けて、項目の切れ目を見せる（D-29） */}
               <div className="space-y-4 kiri-dt-stack">
                 <div>
-                  <label htmlFor="kiri-nickname" className="block text-white text-sm mb-1.5 font-medium">ニックネーム（任意）</label>
+                  <label htmlFor="kiri-nickname" className="block text-white text-sm mb-2 font-medium">ニックネーム（任意）</label>
                   <input
                     id="kiri-nickname"
                     type="text"
@@ -1827,7 +1827,7 @@ export default function SpiritualDiary() {
                 </div>
 
                 <div>
-                  <label className="block text-white text-sm mb-1.5 font-medium">生年月日</label>
+                  <label className="block text-white text-sm mb-2 font-medium">生年月日</label>
                   <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-2">
                     <select
                       aria-label="生まれた年"
@@ -1867,7 +1867,7 @@ export default function SpiritualDiary() {
                 </div>
 
                 <div>
-                  <label htmlFor="kiri-birth-time" className="block text-white text-sm mb-1.5 font-medium">出生時刻（任意）</label>
+                  <label htmlFor="kiri-birth-time" className="block text-white text-sm mb-2 font-medium">出生時刻（任意）</label>
                   <input
                     id="kiri-birth-time"
                     type="time"
@@ -1879,7 +1879,7 @@ export default function SpiritualDiary() {
                 </div>
 
                 <div>
-                  <label htmlFor="kiri-gender" className="block text-white text-sm mb-1.5 font-medium">性別（任意）</label>
+                  <label htmlFor="kiri-gender" className="block text-white text-sm mb-2 font-medium">性別（任意）</label>
                   <select
                     id="kiri-gender"
                     value={gender}
@@ -1903,7 +1903,7 @@ export default function SpiritualDiary() {
                 </button>
               </div>
 
-              <div className="flex items-center justify-center gap-4 mt-5 text-[0.75rem] text-kiri-lilac-ink">
+              <div className="flex items-center justify-center gap-4 mt-6 text-[0.75rem] text-kiri-lilac-ink">
                 <Link href="/privacy" className="kiri-hit hover:text-white">プライバシー</Link>
                 <Link href="/terms" className="kiri-hit hover:text-white">利用規約</Link>
                 <Link href="/support" className="kiri-hit hover:text-white">サポート</Link>
@@ -1945,7 +1945,7 @@ export default function SpiritualDiary() {
               </div>
             )}
             <div className="max-w-2xl mx-auto">
-              <div className="text-center mb-4 pt-2 relative kiri-dt-header">
+              <div className="text-center mb-6 pt-2 relative kiri-dt-header">
                 <button
                   type="button"
                   aria-label="振り返り"
@@ -1970,7 +1970,7 @@ export default function SpiritualDiary() {
                 {/* 名前は読むもの＝白。金は押せる文字と選んでいるものだけ（D-52 色の規則） */}
                 {nickname && <p className="text-white text-sm font-medium">{nickname}さん</p>}
                 {/* 生年月日は画面の中央。「変更する」はその右どなり（大きい文字では下の行。D-52） */}
-                <p className="kiri-birth-row text-kiri-lilac-ink text-xs flex items-center justify-center min-h-[44px]">
+                <p className="kiri-birth-row text-kiri-lilac-ink text-xs flex items-center justify-center mt-1">
                   <span className="relative">
                     {formatBirthDateJa(birthDate)}生まれ
                     <button
@@ -1982,12 +1982,12 @@ export default function SpiritualDiary() {
                     </button>
                   </span>
                 </p>
-                <p className="text-kiri-lilac-ink text-xs">{new Date().toLocaleDateString('ja-JP')}</p>
+                <p className="text-kiri-lilac-ink text-xs mt-1">{new Date().toLocaleDateString('ja-JP')}</p>
               </div>
 
               {renderErrorBanner()}
 
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {/* 今日の気分（D-51）。選ぶまでは「記録する」を出さない。選ぶと選んだアイコンだけが上へ動き、記録の欄が上がってくる */}
                 <MoodPicker
                   value={entry.emoji}
@@ -2005,9 +2005,9 @@ export default function SpiritualDiary() {
                           「ひとことでも大丈夫」は問いのすぐ下、欄までは広く空ける */}
                       <label className="block text-xs text-kiri-lilac-ink font-medium tracking-[0.08em]">記録する</label>
                       {/* 問いの下にふんわりした塗り（D-53）。Kiri の横顔は上半身を丸く切り抜いて小さく */}
-                      <div className="kiri-question-panel flex items-center gap-2.5 mt-1.5 rounded-xl px-2.5 py-2">
+                      <div className="kiri-question-panel flex items-center gap-2 mt-2 rounded-xl px-3 py-3">
                         {/* Kiri の横顔（右向き＝問いのほうを見る）。目も口も描かないシルエット */}
-                        <Image src="/kiri-side.png" alt="" width={36} height={36} className="kiri-side shrink-0 w-9 h-9 rounded-full" />
+                        <Image src="/kiri-side.png" alt="" width={36} height={36} className="kiri-side shrink-0 w-8 h-8 rounded-full" />
                         {/* 問いは全員に毎日同じ 1 つ。欄の上の見える行に出し、書いている間も消えない（D-50）。
                             ことばの途中で折れないよう、かたまりごとに inline-block で折る。Kiri の言葉なので明朝（D-13） */}
                         <p id="kiri-event-question" className="font-display text-lg font-semibold text-kiri-fog leading-[1.6] tracking-[0.02em]">
@@ -2016,7 +2016,7 @@ export default function SpiritualDiary() {
                           ))}
                         </p>
                       </div>
-                      <p id="kiri-event-note" className="text-xs text-kiri-lilac-ink mt-2 mb-3">{recordQuestionNote()}</p>
+                      <p id="kiri-event-note" className="text-xs text-kiri-lilac-ink mt-1 mb-4">{recordQuestionNote()}</p>
                       {entry.event.length > ENTRY_EVENT_MAX_CHARS && <p role="alert" className="text-xs text-kiri-danger mb-2">出来事は1,200文字までです（現在{entry.event.length}文字）。入力は残しています。</p>}
                       {/* 枠と内側の余白は外の箱に持たせ、文字は内側でスクロールさせる（上下の余白が文字で埋まらない。2026-10-09）。
                           文字数の目安は欄の右下（D-50）。文字と重ならないよう下の余白を広げる */}
@@ -2040,7 +2040,7 @@ export default function SpiritualDiary() {
 
                     <div>
                       {/* 文字数の目安は見出しの行の右はし（説明の行をやめて縦を詰める。欄の中だと例文が切れる。D-51） */}
-                      <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                      <div className="flex items-baseline justify-between gap-2 mb-2">
                         <label htmlFor="kiri-intuition" className="text-white text-sm font-medium">ひらめき・直感的な一言</label>
                         <span id="kiri-intuition-limit" className="text-xs text-kiri-lilac-ink">600文字まで</span>
                       </div>
@@ -2286,7 +2286,7 @@ export default function SpiritualDiary() {
           <div className="min-h-screen kiri-shell p-4 pb-20">
             <div className="max-w-2xl mx-auto">
               {/* 入力画面（D-40）と同じく、左上に「記録」・右上に設定を置く。削除の確認で案内する「書き出す」へ、この画面からも行ける（UX P1-4） */}
-              <div className="text-center mb-4 pt-2 relative kiri-dt-header">
+              <div className="text-center mb-6 pt-2 relative kiri-dt-header">
                 <button
                   type="button"
                   aria-label="振り返り"
@@ -2368,7 +2368,7 @@ export default function SpiritualDiary() {
                       </div>
 
                       <div>
-                        <h3 className="text-xs font-bold text-kiri-gold mb-1.5">今日の巡り</h3>
+                        <h3 className="text-xs font-bold text-kiri-gold mb-2">今日の巡り</h3>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="bg-kiri-gold/11 p-2 rounded-lg">
                             <p className="text-xs text-kiri-gold">日運（今日）</p>
@@ -2390,7 +2390,7 @@ export default function SpiritualDiary() {
                       </div>
 
                       <div>
-                        <h3 className="text-xs font-bold text-kiri-rain-ink mb-1.5">月運・年運</h3>
+                        <h3 className="text-xs font-bold text-kiri-rain-ink mb-2">月運・年運</h3>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="bg-kiri-rain/11 p-2 rounded-lg">
                             <p className="text-xs text-kiri-rain-ink">月運（今月）</p>
@@ -2404,7 +2404,7 @@ export default function SpiritualDiary() {
                       </div>
 
                       <div>
-                        <h3 className="text-xs font-bold text-kiri-rain-ink mb-1.5">大運（中長期）</h3>
+                        <h3 className="text-xs font-bold text-kiri-rain-ink mb-2">大運（中長期）</h3>
                         <div className="grid grid-cols-2 gap-2">
                           {(!result.saju.taiun?.available || !result.saju.taiun?.current) && (
                             <p className="text-xs text-kiri-lilac-ink">大運は、この条件では表示していません。</p>
@@ -2475,7 +2475,7 @@ export default function SpiritualDiary() {
 
                 {result.innerMessage && (
                   <div className="bg-white/[0.055] backdrop-blur-md rounded-xl p-4 border border-kiri-lilac/30">
-                    <h2 className="text-base font-bold text-kiri-lilac-ink mb-2">あなたの直感から読み取ったメッセージ</h2>
+                    <h2 className="text-base font-bold text-kiri-lilac-ink mb-3">あなたの直感から読み取ったメッセージ</h2>
                     <p className="kiri-voice text-white text-sm">
                       {renderHighlightedText(result.innerMessage)}
                     </p>
@@ -2483,7 +2483,7 @@ export default function SpiritualDiary() {
                 )}
 
                 <div className="bg-white/[0.055] backdrop-blur-md rounded-xl p-4 border border-kiri-lilac/30">
-                  <h2 className="text-base font-bold text-kiri-leaf-ink mb-2">Kiriからのアドバイス</h2>
+                  <h2 className="text-base font-bold text-kiri-leaf-ink mb-3">Kiriからのアドバイス</h2>
                   <p className="kiri-voice text-white text-sm whitespace-pre-line">
                     {renderHighlightedText(result.actionAdvice)}
                   </p>
@@ -2517,12 +2517,12 @@ export default function SpiritualDiary() {
                       </div>
                     </div>
                     <div className="bg-white/[0.055] p-3 rounded-lg">
-                      <p className="font-bold text-sm mb-1 text-white">{entry.type === 'past' ? '出来事' : '予定'}</p>
+                      <p className="font-bold text-sm mb-2 text-white">{entry.type === 'past' ? '出来事' : '予定'}</p>
                       <p className="text-sm text-kiri-lilac-ink">{entry.event}</p>
                     </div>
                     {entry.intuition && (
                       <div className="bg-white/[0.055] p-3 rounded-lg">
-                        <p className="font-bold text-sm mb-1 text-white">ひらめき・直感</p>
+                        <p className="font-bold text-sm mb-2 text-white">ひらめき・直感</p>
                         <p className="text-sm text-kiri-lilac-ink">{entry.intuition}</p>
                       </div>
                     )}
@@ -2558,7 +2558,7 @@ export default function SpiritualDiary() {
                         <span className="kiri-lit-breath relative inline-flex shrink-0 rounded-full"><Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="kiri-lit-avatar w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" /></span>
                         <div className="min-w-0">
                           <h3 className="font-display text-base font-bold text-kiri-gold">Kiriに続けて聞く</h3>
-                          <p className="flex items-center gap-1.5 text-xs text-kiri-lilac-ink mt-0.5"><span className="kiri-lit-dot" aria-hidden="true" />{card.kicker}</p>
+                          <p className="flex items-center gap-1.5 text-xs text-kiri-lilac-ink mt-1"><span className="kiri-lit-dot" aria-hidden="true" />{card.kicker}</p>
                         </div>
                       </div>
                       <p className="text-sm leading-relaxed text-kiri-fog mb-3">{card.body}</p>

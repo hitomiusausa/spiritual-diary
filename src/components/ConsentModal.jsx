@@ -46,7 +46,7 @@ export default function ConsentModal({ show, onAccept, onDecline, onReadPolicy, 
           </p>
         </div>
         {notice && <p role="alert" className="mt-3 text-sm text-kiri-danger">{notice}</p>}
-        <div className="kiri-dt-actions flex gap-2 mt-5">
+        <div className="kiri-dt-actions flex gap-2 mt-6">
           <button
             type="button"
             onClick={onDecline}

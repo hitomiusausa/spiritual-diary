@@ -155,6 +155,10 @@ html[data-kiri-large-text] .kiri-dt-stack > :not(:last-child) {
 html[data-kiri-large-text] .kiri-dt-stack > :not(:first-child) {
   margin-top: 0;
 }
+/* 大きい文字でも区切り線の上下は 12px（上の 14px から -2px）。12-09 */
+html[data-kiri-large-text] .kiri-dt-stack > .kiri-record-rule {
+  margin-top: -2px;
+}
 
 html[data-kiri-large-text] .kiri-dt-section-head {
   flex-wrap: wrap;
@@ -588,10 +592,10 @@ html[data-kiri-large-text] .kiri-mood-again {
 .kiri-record-rule {
   height: 1px;
   margin-inline: -4px;
-  /* 上下の間を 10px ずつに詰めて、小さい iPhone でもボタンまで見えるように。
-     space-y-4 は前の欄の下に 16px・この線の下に 16px を付けるので、上は -6px、下は 10px に置きかえる */
-  margin-top: -6px;
-  margin-bottom: 10px !important;
+  /* 上下の間を 12px ずつ（余白の決まり。12-09）。Tailwind v4 の space-y-4 は「前の要素の下」に 16px を付けるので、
+     上は -4px で 12px に、下はこの線の下の 16px を 12px に置きかえる */
+  margin-top: -4px;
+  margin-bottom: 12px !important;
   background: linear-gradient(90deg, transparent, rgba(232, 201, 142, 0.45), transparent);
 }
 /* 大きい文字では「変更する」を生年月日の下の行に（右へはみ出さないように。D-52） */

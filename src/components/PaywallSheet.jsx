@@ -53,7 +53,7 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
         className="kiri-paywall-sheet kiri-rise relative w-full max-w-md max-h-[calc(100dvh-env(safe-area-inset-top)-0.75rem)] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-kiri-gold/25 px-6 pt-2.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]"
       >
         <span className="kiri-lit-topline" aria-hidden="true" />
-        <div className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-kiri-fog/30" aria-hidden="true" />
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-kiri-fog/30" aria-hidden="true" />
         <button
           data-kiri-paywall-close
           type="button"
@@ -64,7 +64,7 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
-        <div className="flex flex-col items-center text-center mt-1.5">
+        <div className="flex flex-col items-center text-center mt-2">
           <Image src="/kiri-avatar-144.png" alt="" width={72} height={72} className="kiri-dt-paywall-avatar kiri-lit-avatar w-[4.5rem] h-[4.5rem] rounded-full border border-kiri-gold/25 object-cover" />
           <h2 id="kiri-paywall-title" className="kiri-dt-paywall-title font-display text-[1.375rem] tracking-wider text-kiri-text mt-3">{KIRI_TALK_NAME}</h2>
           <p id="kiri-paywall-kind" className="text-[0.8125rem] text-kiri-lilac-ink mt-1">月額の自動更新サブスクリプション</p>
@@ -103,7 +103,7 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
           </div>
         ) : (
           <>
-            <div className="kiri-dt-paywall-gap mt-5 rounded-2xl border border-kiri-gold/50 bg-kiri-gold/[0.06] px-4 py-3.5 text-center" aria-busy={view.status === 'loading'}>
+            <div className="kiri-dt-paywall-gap mt-5 rounded-2xl border border-kiri-gold/50 bg-kiri-gold/[0.06] px-4 py-4 text-center" aria-busy={view.status === 'loading'}>
               {view.status === 'loading' ? (
                 <p className="text-sm text-kiri-fog py-2">価格を読み込んでいます…</p>
               ) : (

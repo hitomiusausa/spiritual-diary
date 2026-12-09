@@ -110,7 +110,7 @@ export default function SleepMusicCard({ framed = true }) {
       </div>
 
       <div>
-        <p id="kiri-sleep-timer" className="text-xs text-kiri-lilac-ink mb-1.5">{SLEEP_TIMER_LABEL}</p>
+        <p id="kiri-sleep-timer" className="text-xs text-kiri-lilac-ink mb-2">{SLEEP_TIMER_LABEL}</p>
         <div role="group" aria-labelledby="kiri-sleep-timer" className="grid grid-cols-3 gap-2">
           {sleepTimerOptions().map((option) => (
             <button
@@ -128,7 +128,7 @@ export default function SleepMusicCard({ framed = true }) {
       </div>
 
       <div>
-        <p id="kiri-sleep-repeat" className="text-xs text-kiri-lilac-ink mb-1.5">{SLEEP_REPEAT_LABEL}</p>
+        <p id="kiri-sleep-repeat" className="text-xs text-kiri-lilac-ink mb-2">{SLEEP_REPEAT_LABEL}</p>
         <div role="group" aria-labelledby="kiri-sleep-repeat" className="grid grid-cols-2 gap-2">
           {sleepRepeatOptions().map((option) => (
             <button

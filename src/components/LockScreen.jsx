@@ -80,7 +80,7 @@ export default function LockScreen({ view, onUnlock, leaving = false }) {
             >
               {failed ? <MethodIcon className="w-9 h-9" strokeWidth={1.6} /> : <Lock className="w-9 h-9" strokeWidth={1.6} />}
             </div>
-            <div className="h-[22px]" />
+            <div className="h-6" />
             <h1 id="kiri-lock-title" className={failed ? 'sr-only' : 'text-sm text-kiri-lilac-ink leading-loose tracking-[0.04em] text-center font-normal'}>
               ロックされています
             </h1>
@@ -114,7 +114,7 @@ export default function LockScreen({ view, onUnlock, leaving = false }) {
             <button
               type="button"
               onClick={() => setShowSupport(true)}
-              className="mt-[22px] mb-3 min-h-[44px] flex items-center gap-2 px-3.5 text-[0.8125rem] text-kiri-lilac-ink tracking-[0.04em] border-b border-kiri-gold/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-kiri-fog/70"
+              className="mt-6 mb-3 min-h-[44px] flex items-center gap-2 px-4 text-[0.8125rem] text-kiri-lilac-ink tracking-[0.04em] border-b border-kiri-gold/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-kiri-fog/70"
             >
               <LifeBuoy className="w-4 h-4 text-kiri-gold" strokeWidth={1.6} aria-hidden="true" />
               つらいときの相談先
