@@ -48,4 +48,11 @@ describe("今日の気分を選んだあとの流れ（D-51）", () => {
     expect(diary).toContain('<span id="kiri-intuition-limit"');
     expect(diary).not.toContain(">600文字まで書けます。</p>");
   });
+
+  it("「Kiriに読み解いてもらう」は書く前から押せる。空のまま押したら欄のすぐ下で案内して欄へ", () => {
+    expect(diary).toContain("disabled={loading}");
+    expect(diary).not.toContain("disabled={!entry.event || loading}");
+    expect(diary).toContain("ひとことでいいので、ここに書いてみてね");
+    expect(diary).toContain("eventInputRef.current?.focus();");
+  });
 });

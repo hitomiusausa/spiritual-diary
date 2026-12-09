@@ -299,6 +299,9 @@ export default function SpiritualDiary() {
   // 気分を選びなおしている間（12 個を出している間）。選んだあとは「記録する」を出す（D-51）
   const [moodChoosing, setMoodChoosing] = useState(false);
   const recordCardRef = useRef(null);
+  // 何も書かずに「Kiriに読み解いてもらう」を押したとき、欄のすぐ下に出す案内（ボタンは押せるままにする。D-51 追記）
+  const [eventMissing, setEventMissing] = useState(false);
+  const eventInputRef = useRef(null);
   // 選んだアイコンが上へ動いている間は「記録する」を隠しておき、止まったらゆっくり上げる（D-51）
   const [recordWaiting, setRecordWaiting] = useState(false);
   const revealRecordCard = useCallback((timing) => {
@@ -753,6 +756,11 @@ export default function SpiritualDiary() {
   const requestAnalyze = () => {
     if (!entry.emoji) {
       setError({ title: INPUT_CHECK_TITLE, message: '今日の気分を選んでね。' });
+      return;
+    }
+    if (!entry.event.trim()) {
+      setEventMissing(true);
+      eventInputRef.current?.focus();
       return;
     }
     setDeclinedSupport(entryNeedsSupport(entry));
@@ -2022,13 +2030,15 @@ export default function SpiritualDiary() {
                         <textarea
                           aria-invalid={entry.event.length > ENTRY_EVENT_MAX_CHARS || undefined}
                           value={entry.event}
-                          onChange={(e) => setEntry({...entry, event: e.target.value})}
+                          ref={eventInputRef}
+                          onChange={(e) => { setEntry({...entry, event: e.target.value}); if (eventMissing) setEventMissing(false); }}
                           aria-label="記録する"
                           aria-describedby="kiri-event-question kiri-event-note kiri-event-limit"
                           className="block w-full h-full p-0 text-sm bg-transparent text-white border-0 focus:outline-none resize-none"
                         />
                         <span id="kiri-event-limit" className="pointer-events-none absolute right-2.5 bottom-1.5 text-xs text-kiri-lilac-ink">1,200文字まで</span>
                       </label>
+                      {eventMissing && <p role="alert" className="text-xs text-kiri-gold mt-2">ひとことでいいので、ここに書いてみてね</p>}
                     </div>
 
                     {/* 「記録する」と「ひらめき」の区切り＝両はしが消えていく金色の細い線（D-51・案B） */}
@@ -2055,7 +2065,7 @@ export default function SpiritualDiary() {
 
                     <button
                       onClick={requestAnalyze}
-                      disabled={!entry.event || loading}
+                      disabled={loading}
                       className="w-full kiri-button py-3 rounded-xl font-bold hover:scale-[1.01] active:scale-[0.98] transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {loading ? (
