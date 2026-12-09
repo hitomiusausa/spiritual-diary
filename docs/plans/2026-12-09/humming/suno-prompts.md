@@ -1,0 +1,39 @@
+# Kiriのハミング：Suno の頼み方（2026-12-09）
+
+共通：歌詞欄は空（インスト）／長さ 6:00 前後／奇抜さ 20〜30%／スタイルの影響 70〜80%／バリエーション低め。
+できたら WAV で書き出し → sleep-01〜03（ios/App/App/SleepAudio/）。
+
+## ① 霧の谷の子守唄（Lullaby of the Misty Valley）
+スタイル：
+```
+Instrumental lullaby for falling asleep, very slow and unhurried, gentle 3/4 sway like a cradle. Music box and soft celesta playing a simple, tender melody with long notes, warm felt piano chords underneath, airy harp arpeggios like drifting mist. Quiet and dreamy, soft dynamics from start to end, nothing sudden. Begins softly from silence and fades out gently into silence at the end. Warm, intimate, close-mic, light room reverb, clean mix
+```
+除外：
+```
+vocals, choir, lyrics, drums, percussion, bass drop, electronic beats, synth lead, loud, crescendo, dramatic, epic, fast, uptempo, sudden ending, abrupt stop
+```
+
+## ② 灯りのそばで（By the Lantern）
+スタイル：
+```
+Instrumental bedtime piece, slow and calm, warm felt piano playing a simple melody with soft sustain, low gentle cello holding long tones underneath, faint crackle of a small fire in the background. Cozy and safe feeling, like sitting by a lantern at night. Steady, unhurried pace, soft dynamics throughout, no sudden changes. Begins softly from silence and fades out gently into silence at the end. Warm, intimate, close-mic, soft room reverb, clean mix
+```
+除外：
+```
+vocals, choir, lyrics, drums, percussion, electronic beats, synth lead, loud, crescendo, dramatic, epic, fast, uptempo, jazz swing, sudden ending, abrupt stop
+```
+
+## ③ 月の湖（Moon Lake）
+スタイル：
+```
+Instrumental ambient lullaby, very slow and spacious, soft warm pads like still water under moonlight, distant gentle flute with long breathy notes, occasional soft glass-like bell tones, a few quiet piano notes far apart. Peaceful, floating, deep calm for sleep. Soft dynamics throughout, no beat, no sudden changes. Begins softly from silence and fades out gently into silence at the end. Wide but gentle stereo, long soft reverb, clean mix
+```
+除外：
+```
+vocals, choir, lyrics, drums, percussion, beat, electronic beats, bass drop, synth lead, loud, crescendo, dramatic, cinematic hits, dark, eerie, horror, sudden ending, abrupt stop
+```
+
+## 聞くときのチェック
+- 歌や声が入っていない／途中で急に大きくならない／太鼓が入っていない
+- 最初と最後がそっと消えている（くり返したとき、つなぎ目が気にならない）
+- 3曲で雰囲気がちがう（①オルゴールとハープ・②ピアノとチェロ・③水のような音）
