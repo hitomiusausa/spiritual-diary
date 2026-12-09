@@ -18,8 +18,8 @@ describe("Kiriのハミングの曲とタイマー（D-47・設計書 60 C・C-�
 
   it("曲は 3 つ（ファイル名 sleep-01〜03・曲名は仮）", () => {
     expect(sleepTracks().map((track) => track.id)).toEqual(["sleep-01", "sleep-02", "sleep-03"]);
-    expect(sleepTracks().map((track) => track.title)).toEqual(["霧の谷の子守唄", "霧のゆりかご", "月の湖"]);
-    expect(sleepTracks().map((track) => track.titleEn)).toEqual(["Lullaby of the Misty Valley", "Cradle in the Mist", "Moon Lake"]);
+    expect(sleepTracks().map((track) => track.title)).toEqual(["霧の谷の子守唄", "木の葉からこぼれ落ちる星たち", "月の湖"]);
+    expect(sleepTracks().map((track) => track.titleEn)).toEqual(["Lullaby of the Misty Valley", "Stars Falling Through the Leaves", "Moon Lake"]);
   });
 
   it("タイマーは 30・60・90 分（既定 30 分）。それ以外は受け付けない", () => {

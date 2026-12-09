@@ -31,7 +31,7 @@ export const SLEEP_REPEAT_LABEL = "くり返し";
 export function sleepTracks() {
   return [
     { id: "sleep-01", title: "霧の谷の子守唄", titleEn: "Lullaby of the Misty Valley" },
-    { id: "sleep-02", title: "霧のゆりかご", titleEn: "Cradle in the Mist" },
+    { id: "sleep-02", title: "木の葉からこぼれ落ちる星たち", titleEn: "Stars Falling Through the Leaves" },
     { id: "sleep-03", title: "月の湖", titleEn: "Moon Lake" },
   ];
 }
