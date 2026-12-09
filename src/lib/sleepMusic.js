@@ -27,11 +27,11 @@ export const SLEEP_STOP_LABEL = "止める";
 export const SLEEP_TIMER_LABEL = "おやすみタイマー";
 export const SLEEP_REPEAT_LABEL = "くり返し";
 
-// 曲（id はファイル名 ios/App/App/SleepAudio/<id>.m4a。曲名は仮・ひとみうさが決める）。
+// 曲（id はファイル名 ios/App/App/SleepAudio/<id>.m4a）。2026-12-09 ひとみうさが Suno で作った3曲に決定（② はハミングの声入り）。
 export function sleepTracks() {
   return [
     { id: "sleep-01", title: "霧の谷の子守唄", titleEn: "Lullaby of the Misty Valley" },
-    { id: "sleep-02", title: "灯りのそばで", titleEn: "By the Lantern" },
+    { id: "sleep-02", title: "霧のささやき", titleEn: "Whispers of the Mist" },
     { id: "sleep-03", title: "月の湖", titleEn: "Moon Lake" },
   ];
 }

@@ -1,0 +1,25 @@
+From 4490561c99ab06bbd3e6bd21402c0c314d6491f9 Mon Sep 17 00:00:00 2001
+From: preview <preview@local>
+Date: Wed, 9 Dec 2026 22:37:12 +0900
+Subject: [PATCH] Kiri page (JA): softer invitation to write
+
+---
+ kiri.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kiri.html b/kiri.html
+index 333212e..cee40a3 100644
+--- a/kiri.html
++++ b/kiri.html
+@@ -99,7 +99,7 @@
+         <div class="ic" aria-hidden="true"><i class="fa-solid fa-feather"></i></div>
+         <p class="n">i. Write</p>
+         <h3>今日の気分と出来事を、短く</h3>
+-        <p>気分をひとつ選んで、出来事と、なんとなく感じたことを書きとめます。長い日記でなくても大丈夫です。</p>
++        <p>気分をひとつ選んで、出来事と、なんとなく感じたことを書きとめましょう。長い日記でなくても大丈夫。一言、心に浮かんだことを記しましょう。</p>
+       </div>
+       <div class="k-step rv rv-d1">
+         <div class="ic" aria-hidden="true"><i class="fa-solid fa-moon"></i></div>
+-- 
+2.50.1 (Apple Git-155)
+

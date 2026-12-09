@@ -36,7 +36,7 @@ public class KiriSleepAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     // 曲の id（= ファイル名）とロック画面に出す曲名。src/lib/sleepMusic.js の sleepTracks と同じ。
     private static let trackTitles: [String: String] = [
         "sleep-01": "霧の谷の子守唄",
-        "sleep-02": "灯りのそばで",
+        "sleep-02": "霧のささやき",
         "sleep-03": "月の湖",
     ]
     private static let audioFolder = "SleepAudio"

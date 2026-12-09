@@ -1,0 +1,29 @@
+From b648eddc9c17a45d322009524701fdd498d03fec Mon Sep 17 00:00:00 2001
+From: preview <preview@local>
+Date: Wed, 9 Dec 2026 22:37:33 +0900
+Subject: [PATCH] =?UTF-8?q?Kiri=20page=20(JA):=20=E6=9B=B8=E3=81=8B?=
+ =?UTF-8?q?=E3=82=8C=E3=81=9F=E5=86=85=E5=AE=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ kiri.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kiri.html b/kiri.html
+index cee40a3..3832f72 100644
+--- a/kiri.html
++++ b/kiri.html
+@@ -105,7 +105,7 @@
+         <div class="ic" aria-hidden="true"><i class="fa-solid fa-moon"></i></div>
+         <p class="n">ii. Read</p>
+         <h3>Kiriが、やわらかく言葉に</h3>
+-        <p>書いた内容を、四柱推命とバイオリズムの暦のリズムに重ねて、Kiriが読み解きます。色や数字、方角の小さなヒントも添えて。</p>
++        <p>書かれた内容を、四柱推命とバイオリズムの暦のリズムに重ねて、Kiriが読み解きます。色や数字、方角の小さなヒントも添えて。</p>
+       </div>
+       <div class="k-step rv rv-d2">
+         <div class="ic" aria-hidden="true"><i class="fa-regular fa-calendar"></i></div>
+-- 
+2.50.1 (Apple Git-155)
+

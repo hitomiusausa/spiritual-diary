@@ -1,0 +1,25 @@
+From 4d1f9ef7eca5ace9195b5c61daef274a85335256 Mon Sep 17 00:00:00 2001
+From: preview <preview@local>
+Date: Wed, 9 Dec 2026 22:36:12 +0900
+Subject: [PATCH] Kiri page (JA): wrap worries in gentle mist
+
+---
+ kiri.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kiri.html b/kiri.html
+index 224a094..333212e 100644
+--- a/kiri.html
++++ b/kiri.html
+@@ -85,7 +85,7 @@
+       <div class="rv rv-d2">
+         <p class="k-voice">急がなくていいよ。<br>霧と同じで、心にも<br>濃い日と薄い日があるから。<span class="who">— KIRI</span></p>
+         <p class="k-p">Kiri（キリ）は、霧の谷に住む、うさぎのかたちをした妖精です。月の光が濃い霧に溶けた夜に生まれて、体は半透明。谷でいちばん古い木の根もとで暮らしています。</p>
+-        <p class="k-p">悩みを「解決」するより、そっと眺めるのが好き。あなたが書いた一日を、急かさず、決めつけず、霧越しに受けとめます。</p>
++        <p class="k-p">悩みは「解決」できないけど、そっとやさしい霧でつつみこみます。あなたが書いた一日を、急かさず、決めつけず、霧越しに受けとめます。</p>
+       </div>
+     </div>
+   </section>
+-- 
+2.50.1 (Apple Git-155)
+
