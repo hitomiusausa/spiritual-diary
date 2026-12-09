@@ -138,18 +138,18 @@ export default function PaywallSheet({ open, offering, entitled = false, onPurch
             onClick={() => run('restore', onRestore)}
             disabled={busy !== null}
             aria-busy={busy === 'restore'}
-            className="min-h-11 px-2 text-xs text-kiri-fog underline underline-offset-4 disabled:opacity-60"
+            className="min-h-11 px-2 text-xs text-kiri-gold underline underline-offset-4 disabled:opacity-60"
           >
             {busy === 'restore' ? '確認しています…' : '購入を復元'}
           </button>
           {entitled && onManage && (
-            <button type="button" onClick={onManage} className="min-h-11 px-2 text-xs text-kiri-fog underline underline-offset-4">
+            <button type="button" onClick={onManage} className="min-h-11 px-2 text-xs text-kiri-gold underline underline-offset-4">
               サブスクリプションを管理
             </button>
           )}
-          <Link href="/terms" className="inline-flex min-h-11 items-center px-2 text-xs text-kiri-fog underline underline-offset-4">利用規約</Link>
-          <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 text-xs text-kiri-fog underline underline-offset-4">プライバシーポリシー</Link>
-          <Link href="/legal" className="inline-flex min-h-11 items-center px-2 text-xs text-kiri-fog underline underline-offset-4">特商法表記</Link>
+          <Link href="/terms" className="inline-flex min-h-11 items-center px-2 text-xs text-kiri-gold underline underline-offset-4">利用規約</Link>
+          <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 text-xs text-kiri-gold underline underline-offset-4">プライバシーポリシー</Link>
+          <Link href="/legal" className="inline-flex min-h-11 items-center px-2 text-xs text-kiri-gold underline underline-offset-4">特商法表記</Link>
         </div>
       </div>
     </ModalFrame>

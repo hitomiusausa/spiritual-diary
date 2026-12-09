@@ -55,4 +55,22 @@ describe("今日の気分を選んだあとの流れ（D-51）", () => {
     expect(diary).toContain("ひとことでいいので、ここに書いてみてね");
     expect(diary).toContain("eventInputRef.current?.focus();");
   });
+
+  it("色の規則（D-52）: 下線の押せる文字は金（「すべて削除」とお知らせ内の「閉じる」だけ例外）。名前は白", () => {
+    const files = ["SpiritualDiary.jsx", "MoodPicker.jsx", "PaywallSheet.jsx", "KiriChatPanel.jsx", "SupportCard.jsx", "LetterCard.jsx", "LockScreen.jsx"];
+    const offenders = [];
+    for (const f of files) {
+      const src = read(`src/components/${f}`);
+      src.split("\n").forEach((line, i) => {
+        if (/className="[^"]*\bunderline\b/.test(line) && !/text-kiri-gold/.test(line) && !/すべて削除|setQuarantineDismissed/.test(line + src.split("\n")[i + 2])) offenders.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(offenders).toEqual([]);
+    expect(diary).toContain('<p className="text-white text-sm font-medium">{nickname}さん</p>');
+  });
+  it("問いを主役に（D-52・案2）: Kiri の横顔・問い 18px・生年月日は中央", () => {
+    expect(diary).toContain('src="/kiri-side.png"');
+    expect(diary).toContain('font-display text-lg font-semibold text-kiri-fog');
+    expect(diary).toContain("kiri-birth-change absolute left-full");
+  });
 });

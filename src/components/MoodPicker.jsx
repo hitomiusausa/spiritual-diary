@@ -148,7 +148,7 @@ export default function MoodPicker({ value, choosing, onPick, onChoose, onLand, 
             ref={againRef}
             type="button"
             onClick={choose}
-            className="kiri-mood-again absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] px-2 text-xs text-kiri-lilac-ink underline underline-offset-4 hover:text-white transition-colors"
+            className="kiri-mood-again absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] px-2 text-xs text-kiri-gold underline underline-offset-4 hover:text-white transition-colors"
           >
             気分を選びなおす
           </button>

@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri 色の規則・問いの余白・横顔</title>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--white:#fff;--fog:#e6def0;--ink:#d6cbe7;--gold:#e8c98e;--line:rgba(199,184,220,.28)}
+*{box-sizing:border-box}
+body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 64px}
+h1{font-size:20px;margin:0 0 6px}h2.sec{font-size:17px;margin:36px 0 8px;color:var(--gold)}
+.lead{color:var(--ink);font-size:14px;margin:0 0 16px;max-width:1150px}
+table{border-collapse:collapse;font-size:14px;max-width:1150px;width:100%}
+th,td{border-bottom:1px solid #2e2a40;padding:8px 10px;text-align:left;vertical-align:top}th{color:var(--ink);font-weight:500}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid #444}
+.bad{color:#e39a9a}.ok{color:#9cc7ab}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.col{width:375px}.col h3{font-size:15px;color:var(--gold);margin:0 0 4px}.col .note{font-size:12.5px;color:var(--ink);margin:0 0 10px;min-height:5.2em}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px}
+.meas{display:block;font-size:11px}
+.phone{position:relative;background:linear-gradient(#211d30,#171522 40%);border:1px solid #3a3550;border-radius:24px;padding:16px;height:812px;overflow:hidden}
+.fold{position:absolute;left:0;right:0;top:734px;border-top:1px dashed #e39a9a;font-size:10px;color:#e39a9a;text-align:right;padding-right:8px}
+.head{text-align:center}.head .t{font-family:"Shippori Mincho",serif;font-size:20px;font-weight:600}
+.head .s{font-size:14px;color:var(--ink);line-height:1.9}.head .n{font-size:14px}
+.mood{display:flex;flex-direction:column;align-items:center;margin-top:8px}.mood .tt{font-size:14px;font-weight:500}
+.ring{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);background:radial-gradient(circle,rgba(232,201,142,.22),rgba(232,201,142,.04) 70%);box-shadow:0 0 0 1px rgba(232,201,142,.45)}.ring svg{width:34px;height:34px}
+.lr{position:relative;width:100%;height:44px;display:flex;align-items:center;justify-content:center}.lr b{color:var(--gold);font-size:15px}.lr u{position:absolute;right:0;font-size:14px;text-underline-offset:4px}
+.card{background:rgba(255,248,238,.055);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px;position:relative}
+.lb{font-size:14px;font-weight:500;margin:0}
+.q{font-family:"Shippori Mincho",serif;font-size:16px;font-weight:500;color:var(--fog);line-height:1.8;margin:4px 0 0}
+.nt{font-size:14px;color:var(--ink);margin:0 0 8px}
+.box{position:relative;background:rgba(255,255,255,.1);border:1px solid rgba(199,184,220,.5);border-radius:8px;height:128px}.cnt{position:absolute;right:10px;bottom:6px;font-size:14px;color:var(--ink)}
+.rule{height:1px;margin:10px -4px;background:linear-gradient(90deg,transparent,rgba(232,201,142,.45),transparent)}
+.ih{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.ih span{font-size:14px;color:var(--ink)}
+.in{background:rgba(255,255,255,.1);border:1px solid rgba(199,184,220,.5);border-radius:8px;padding:9px 12px;font-size:16px;color:var(--ink)}
+.btn{margin-top:16px;background:#a982b5;color:#20182b;border-radius:12px;text-align:center;font-weight:700;padding:12px;font-size:16px}
+/* いま：色 */
+.now .head .n{color:var(--gold)} .now .chg{color:var(--gold)} .now .lr u{color:var(--ink)}
+/* 新しい色の規則 */
+.rulec .head .n{color:var(--white)} .rulec .chg{color:var(--gold)} .rulec .lr u{color:var(--gold)}
+/* 余白で問いを主役に */
+.focus .lb{font-size:13px;color:var(--ink);font-weight:500;letter-spacing:.08em}
+.focus .q{font-size:18px;font-weight:600;line-height:1.6;margin:6px 0 0;color:var(--fog)}
+.focus .nt{margin:6px 0 16px}
+/* 横顔 */
+.qwrap{display:flex;gap:10px;align-items:flex-start}
+.qwrap svg.usa{flex:none;width:46px;height:46px;margin-top:6px}
+.peek{position:absolute;left:14px;top:-34px;width:52px;height:52px}
+</style></head><body>
+<h1>色の規則・問いの余白・Kiri の横顔</h1>
+
+<h2 class="sec">1. 色の規則：いまどうなっているか</h2>
+<p class="lead">D-13（7月）で「アクセントは金1色だけ（Kiri の声・見出し・強調）」と決めた。でも「強調」があいまいで、金が<b>名前・押せる文字・選んだ気分・アイコン</b>の4つの役に使われている。押せる文字は金・薄紫・ほぼ白の3色に分かれていて、白っぽい本文の色も3つある。ひとみうさの「バラバラ」はここだと思う。</p>
+<table>
+<tr><th>役</th><th>いま</th><th>案（色は役で1つ）</th></tr>
+<tr><td>見出し・本文</td><td><span class="sw" style="background:#fff"></span>白 99か所／<span class="sw" style="background:#f8f4ef"></span>text 7か所／<span class="sw" style="background:rgba(255,255,255,.9)"></span>白90% 3か所 <span class="bad">← 3つ</span></td><td><span class="sw" style="background:#fff"></span>白 1つに</td></tr>
+<tr><td>Kiri の言葉・問い（明朝）</td><td><span class="sw" style="background:#e6def0"></span>fog（ほかに一部のボタン・リンクにも fog）</td><td><span class="sw" style="background:#e6def0"></span>fog は Kiri の言葉だけ</td></tr>
+<tr><td>補足（日付・生年月日・文字数・ひとことでも大丈夫）</td><td><span class="sw" style="background:#d6cbe7"></span>薄紫 lilac-ink</td><td><span class="sw" style="background:#d6cbe7"></span>そのまま</td></tr>
+<tr><td>押せる文字（下線つき）</td><td><span class="sw" style="background:#e8c98e"></span>金 12／<span class="sw" style="background:#d6cbe7"></span>薄紫 5／<span class="sw" style="background:#e6def0"></span>fog 5／白 3 <span class="bad">← 4色</span>（「変更する」は金、「気分を選びなおす」は薄紫）</td><td><span class="sw" style="background:#e8c98e"></span><b>金＋下線</b>にそろえる</td></tr>
+<tr><td>いま選んでいるもの（気分の名前・輪・アイコン）</td><td><span class="sw" style="background:#e8c98e"></span>金</td><td><span class="sw" style="background:#e8c98e"></span>金（下線なし）</td></tr>
+<tr><td>あなたの名前</td><td><span class="sw" style="background:#e8c98e"></span>金 <span class="bad">← 押せそうに見える</span></td><td><span class="sw" style="background:#fff"></span>白</td></tr>
+</table>
+<p class="lead" style="margin-top:10px"><b>案の規則：「金は、押せる文字と、いま選んでいるものだけ」。</b>白＝読むもの、薄紫＝補足、fog＝Kiri の声。これを D-13 に書き足して、テストで決まりを守らせる。データの色（バイオリズムなど）と五行の色は、いまのまま。</p>
+
+<h2 class="sec">2. 問いに目が行くように（色の規則をあてた形）</h2>
+<p class="lead">いまは「記録する」「問い2行」「ひとことでも大丈夫」の間がどれも同じくらいの間隔で、問いが浮かない。案1〜3はどれも、①「記録する」を小さな薄紫の札に、②問いを 18px・少し太く・行間をしめて1つのかたまりに、③「ひとことでも大丈夫」は問いのすぐ下、そこから欄までを広く。横顔の絵は<b>仮</b>（作り方は下に）。</p>
+<div class="row" id="row"></div>
+
+<h2 class="sec">3. 横顔の絵の作り方（案2・3にするとき）</h2>
+<p class="lead">いまの Kiri の絵（public/kiri.png）は正面の立ち姿で、横顔は無い。上の絵は形を見るための仮。本番の絵は ChatGPT で、いまの絵と同じ水彩の色で作る。頼み方の案：</p>
+<pre style="white-space:pre-wrap;background:#1c1a28;border:1px solid #3a3550;border-radius:10px;padding:14px;font-size:13px;max-width:900px;color:var(--fog)">添付のうさぎ（水彩の虹色のシルエット）と同じ色・同じ塗り方で、
+このうさぎの「横顔」（右を向いた頭と耳だけ）を描いてください。
+・背景は透明（PNG）。丸い背景はいらない
+・耳は2本、うしろへゆるくたおす
+・目は小さな黒い点ひとつ。口は描かない
+・輪郭はやわらかく、線はなし（シルエットのみ）
+・正方形 1024×1024、絵は中央、まわりに少し余白</pre>
+<p class="lead">できたら、私が数え確かめ（耳2本・口なし・目1つ）をしてから小さくして入れる。</p>
+
+<template id="usa"><svg class="usa" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c7a9e6"/><stop offset=".45" stop-color="#9fd7e3"/><stop offset="1" stop-color="#f2c2a4"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation=".6"/></filter></defs>
+<g filter="url(#soft)" fill="url(#g)"><ellipse cx="34" cy="30" rx="9" ry="26" transform="rotate(-38 34 30)"/><ellipse cx="44" cy="26" rx="8" ry="25" transform="rotate(-24 44 26)"/><path d="M30 64c0-15 12-25 28-25 12 0 22 6 27 15 3 5 4 9 2 12-2 4-7 5-11 6-4 8-13 13-24 13-13 0-22-9-22-21z"/></g><circle cx="66" cy="55" r="2.4" fill="#20182b"/></svg></template>
+
+<script>
+const COLS=[
+ ['now','','いま','いまの色・いまの余白（案B＋C の字の大きさ）。'],
+ ['rulec focus','','案1　余白だけで問いを主役に','色の規則をあてて、問いを 18px のかたまりに。絵は置かない。いちばん静か。'],
+ ['rulec focus','left','案2　横顔が問いかける<span class="tag">おすすめ</span>','問いの左に Kiri の横顔。「Kiri がたずねている」と伝わる。問いの行が少しせまくなる。'],
+ ['rulec focus','peek','案3　横顔がカードのふちからのぞく','カードの左上のふちに横顔がちょこんと（右上は「気分を選びなおす」と重なるので左）。問いの幅はそのまま。かわいさは一番。'],
+];
+const usa=document.getElementById('usa').innerHTML;
+const q=`<p class="q">きょうはどんな1日だった？<br>心に残っていることを教えて</p>`;
+const M=(cls,u)=>`<div class="head"><div class="t">今日の心のエネルギー</div><div class="n">ひとみさん</div><div class="s">1979年5月15日生まれ ・ <u class="chg">変更する</u></div><div class="s">2026/12/9</div></div>
+<div class="mood"><div class="tt">今日の気分</div><div class="ring"><i data-lucide="cloud-fog"></i></div><div class="lr"><b>もやもや</b><u>気分を選びなおす</u></div></div>
+<div class="card">${u==='peek'?usa.replace('class="usa"','class="peek"'):''}<p class="lb">記録する</p>${u==='left'?`<div class="qwrap">${usa}<div>${q}</div></div>`:q}<p class="nt">ひとことでも大丈夫</p><div class="box"><span class="cnt">1,200文字まで</span></div>
+<div class="rule"></div><div class="ih"><p class="lb" style="font-size:14px;color:#fff;letter-spacing:0">ひらめき・直感的な一言</p><span>600文字まで</span></div><div class="in">例: 大切な人との繋がりを感じる</div><div class="btn">Kiriに読み解いてもらう</div></div><div class="fold">ここから下はスクロール</div>`;
+const row=document.getElementById('row');
+COLS.forEach(([cls,u,t,n])=>{row.insertAdjacentHTML('beforeend',`<div class="col"><h3>${t}</h3><p class="note">${n}</p><div class="phone ${cls}">${M(cls,u)}</div></div>`)});
+lucide.createIcons();
+setTimeout(()=>document.querySelectorAll('.col').forEach(c=>{const p=c.querySelector('.phone'),y=Math.round(p.querySelector('.btn').getBoundingClientRect().bottom-p.getBoundingClientRect().top);c.querySelector('h3').insertAdjacentHTML('beforeend',`<span class="meas" style="color:${y<=734?'#9cc7ab':'#e39a9a'}">ボタンの下はし：上から${y}px（${y<=734?'見える':'はみ出す'}）</span>`)}),900);
+</script></body></html>

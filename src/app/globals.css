@@ -592,3 +592,8 @@ html[data-kiri-large-text] .kiri-mood-again {
   margin-bottom: 10px !important;
   background: linear-gradient(90deg, transparent, rgba(232, 201, 142, 0.45), transparent);
 }
+/* 大きい文字では「変更する」を生年月日の下の行に（右へはみ出さないように。D-52） */
+html[data-kiri-large-text] .kiri-birth-row > span { display: flex; flex-direction: column; align-items: center; }
+html[data-kiri-large-text] .kiri-birth-change { position: static; transform: none; translate: none; margin-left: 0; }
+/* 大きい文字では Kiri の横顔をかくして、問いに幅をゆずる（横顔があると問いが4行に折れた。D-52） */
+html[data-kiri-large-text] .kiri-side { display: none; }
