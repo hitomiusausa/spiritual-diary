@@ -1,74 +1,167 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kiri 今日のヒントの見せ方</title>
+<title>Kiri 今日のヒントの見せ方（考えなおし）</title>
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--fog:#e6def0;--ink:#d6cbe7;--gold:#e8c98e;--fire:#e3b08f;--lilac:#d6cbe7;--rain:#b4c7e8;--rose:#e3b9c7;--line:rgba(199,184,220,.3)}
+:root{--white:#fff;--fog:#e6def0;--ink:#d6cbe7;--gold:#e8c98e;--line:rgba(199,184,220,.28);
+  --wood:#8fbf9f;--fire:#d9a180;--earth:#d3b98a;--metal:#c9c4bd;--water:#94aed6}
 *{box-sizing:border-box}
-body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 64px}
-h1{font-size:20px;margin:0 0 6px}.lead{color:var(--ink);font-size:14px;margin:0 0 20px;max-width:1200px}
-.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
-.col{width:375px}.col h2{font-size:15px;color:var(--gold);margin:0 0 4px}.col .note{font-size:12.5px;color:var(--ink);margin:0 0 10px;min-height:6.4em}
-.tag{display:inline-block;font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px}
+body{margin:0;background:#0f0e17;color:#f8f4ef;font-family:"Zen Kaku Gothic New",sans-serif;line-height:1.6;padding:24px 16px 80px}
+h1{font-size:21px;margin:0 0 8px}
+h2.s{font-size:16px;color:var(--gold);margin:28px 0 8px}
+.lead{color:var(--ink);font-size:14px;margin:0 0 10px;max-width:1180px}
+.lead b{color:#fff}
+ul.lead{padding-left:1.2em}
+.switch{display:flex;gap:8px;margin:14px 0 20px;flex-wrap:wrap}
+.switch button{font:inherit;font-size:14px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.switch button[aria-pressed=true]{color:#20182b;background:var(--gold);border-color:var(--gold);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.col{width:375px}.col h3{font-size:15px;color:var(--gold);margin:0 0 4px}
+.col .note{font-size:12.5px;color:var(--ink);margin:0 0 10px;min-height:7.8em}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:1px}
 .meas{display:block;font-size:11px;color:#9cc7ab}
 .phone{background:linear-gradient(#211d30,#171522 40%);border:1px solid #3a3550;border-radius:24px;padding:16px}
 .sec{background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .sh{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px}
-.sh .t{font-family:"Shippori Mincho",serif;font-size:18px;color:var(--gold);font-weight:600}
-.badge{display:inline-block;font-size:13px;color:var(--gold);background:rgba(232,201,142,.12);border-radius:999px;padding:1px 10px;margin-top:4px}
+.sh .t{font-family:"Shippori Mincho",serif;font-size:18px;color:#fff;font-weight:600}
+.sh .sub{font-size:13px;color:var(--ink);margin-top:2px}
 .body{padding:0 16px 16px}
-.help{width:16px;height:16px;color:var(--ink)}
+.help{width:18px;height:18px;color:var(--ink);flex:none}
+.voice{font-family:"Shippori Mincho",serif;font-weight:600;font-size:16px;line-height:1.9;letter-spacing:.02em;color:#fff;margin:0}
+.v{font-family:"Shippori Mincho",serif;font-weight:700;color:#fff;letter-spacing:.03em;word-break:keep-all;overflow-wrap:anywhere}
+.lb{font-size:13px;color:var(--ink);letter-spacing:.08em}
+
+/* ---- しるし（グリフ）：色は絵の中だけに置く ---- */
+.glyph{width:var(--g,44px);height:var(--g,44px);flex:none;position:relative;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.06),rgba(255,255,255,.02) 70%);box-shadow:0 0 0 1px rgba(199,184,220,.25)}
+.glyph svg{position:absolute;inset:0;width:100%;height:100%}
+.glyph .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Shippori Mincho",serif;font-weight:700;color:#fff;font-size:calc(var(--g,44px)*.5)}
+
 /* いま */
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .t2{background:rgba(255,255,255,.03);border-radius:8px;padding:12px}
 .t2 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.t2 .hd span{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:700}.t2 .hd svg{width:16px;height:16px;color:var(--fog)}
-.t2 .v{font-size:24px;font-weight:700;text-align:center;margin:0 0 8px;line-height:1.35}
+.t2 .vv{font-size:24px;font-weight:700;text-align:center;margin:0 0 8px;line-height:1.35}
 .t2 .m{font-size:14px;color:rgba(255,255,255,.9);text-align:center;margin:0;line-height:1.625}
-/* 案A：1列の行 */
-.list .it{padding:14px 0;border-top:1px solid rgba(199,184,220,.18)}.list .it:first-child{border-top:0;padding-top:4px}
-.list .hd{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
-.dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}.dot svg{width:15px;height:15px}
-.list .hd .h{margin-left:auto}
-.list .v{font-size:20px;font-weight:700;margin:6px 0 4px;line-height:1.4}
-.list .m{font-size:15px;line-height:1.75;margin:0;color:#fff}
-/* 案B：2列のまま、値は短く・説明は左ぞろえ */
-.t3{background:rgba(255,255,255,.04);border-radius:10px;padding:12px}
-.t3 .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink)}.t3 .hd span{display:flex;gap:6px;align-items:center}.t3 .hd svg{width:15px;height:15px}
-.t3 .v{font-size:19px;font-weight:700;margin:6px 0 6px;line-height:1.35;word-break:keep-all}
-.t3 .m{font-size:14px;line-height:1.7;margin:0;color:#fff}
-/* 案C：1列のカード・左に色の帯 */
-.cards{display:flex;flex-direction:column;gap:10px}
-.c{position:relative;background:rgba(255,255,255,.045);border-radius:12px;padding:12px 14px 14px 18px;overflow:hidden}
-.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k)}
-.c .hd{display:flex;align-items:baseline;gap:10px}
-.c .k{font-size:13px;color:var(--ink);flex:none}.c .v{font-size:20px;font-weight:700;line-height:1.4}.c .h{margin-left:auto;align-self:center}
-.c .m{font-size:15px;line-height:1.75;margin:6px 0 0;color:#fff}
-.kw{word-break:keep-all;overflow-wrap:anywhere}
+
+/* 案1 4つの灯り＋読みもの1枚 */
+.lamps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lamp{font:inherit;color:inherit;background:none;border:0;padding:8px 0 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.lamp .lb{letter-spacing:.04em}
+.lamp[aria-selected=true]{background:rgba(232,201,142,.08)}
+.lamp[aria-selected=true] .glyph{box-shadow:0 0 0 1.5px var(--gold),0 0 14px rgba(232,201,142,.25)}
+.lamp[aria-selected=true] .lb{color:var(--gold);font-weight:700}
+.reading{margin-top:12px;border-radius:12px;padding:14px 14px 16px;background:linear-gradient(120deg,rgba(232,201,142,.08),rgba(169,130,181,.10) 70%,rgba(169,130,181,.05))}
+.reading .top{display:flex;align-items:flex-start;gap:8px}
+.reading .v{font-size:20px;line-height:1.45;margin:2px 0 8px}
+.reading .top .help{margin-left:auto;margin-top:4px}
+
+/* 案2 便箋（1列・しるし＋明朝の値） */
+.letter .it{display:grid;grid-template-columns:44px 1fr;column-gap:12px;padding:14px 0}
+.letter .it+.it{border-top:0;position:relative}
+.letter .it+.it::before{content:"";position:absolute;left:-4px;right:-4px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,201,142,.35),transparent)}
+.letter .it:first-child{padding-top:2px}
+.letter .hd{display:flex;align-items:center;gap:8px}
+.letter .hd .help{margin-left:auto}
+.letter .v{font-size:19px;line-height:1.45;margin:0 0 6px}
+.letter .glyph{grid-row:span 3;align-self:start;margin-top:2px}
+
+/* 案3 2×2のしるし＋下にKiriの文 */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:rgba(255,255,255,.035);border-radius:12px;padding:12px 10px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.tile .v{font-size:17px;line-height:1.45}
+.prose{margin-top:14px;padding-top:12px;position:relative}
+.prose::before{content:"";position:absolute;left:-4px;right:-4px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,201,142,.35),transparent)}
+.prose p{margin:0 0 10px}
+.prose .k{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:500;font-size:13px;color:var(--ink);letter-spacing:.06em;margin-right:.5em}
+.prose .help-row{display:flex;justify-content:flex-end}
+.linky{font-size:14px;color:var(--gold);text-decoration:underline;text-underline-offset:4px;background:none;border:0;font-family:inherit;padding:10px 0 0;cursor:pointer}
 </style></head><body>
-<h1>今日のヒントの見せ方</h1>
-<p class="lead">いまは2列で、1枚の幅が約150px。1行に7文字ほどしか入らず、まん中ぞろえなので行のはじまりがそろわない。「心拍に近い／赤」「遠くから見／守る」と値が途中で折れ、最後の行が「も」「ていい」だけになっていた。3案とも、ひとみうさのスクショと同じ4つの中身。文字の大きさは iPhone 12 mini の標準。</p>
+<h1>今日のヒントの見せ方（考えなおし）</h1>
+<p class="lead">前の案は「並べ方」しか変えていなかった。今回は、<b>ヒントが何のためにあるか</b>から考えなおしたよ。</p>
+<ul class="lead">
+<li><b>役割</b>：読み解きの文（主役）のそばに置く「今日のお守り」。ひと目でつかめて、気になったものだけ読めればいい。4つを全部ていねいに読ませる場所ではない</li>
+<li><b>いまの困りごと</b>：①4つとも文がまるごと出ていて、文字の量が多い ②幅150pxにまん中ぞろえで、1行7文字・言葉の途中で折れる ③値の色が4色（data 色を文字に使っている）で、色の決まり（D-52）とずれている ④アイコンが中身と合っていない（方角が「稲妻」、数字が「星」）</li>
+<li><b>3案に共通する考え</b>：<b>色は「しるし」の絵の中だけ</b>に置き、文字は白（値）と薄紫（項目名）だけ。しるしは中身そのものを描く ― 色は<b>その日の色の丸</b>、数字は<b>明朝の数字</b>、方角は<b>針が向く羅針</b>、距離感は<b>2つの点の離れぐあい（5段階）</b>。値と Kiri の文は明朝（Kiri の言葉なので）。説明の「？」は1か所だけ</li>
+</ul>
+<div class="switch" role="group" aria-label="見本の日">
+  <button type="button" data-set="0" aria-pressed="true">きょうの例（スクショと同じ）</button>
+  <button type="button" data-set="1">値が長い日の例</button>
+</div>
 <div class="row" id="row"></div>
+<h2 class="s">作りながら気づいたこと</h2>
+<ul class="lead">
+<li><b>数字のしるし</b>：案1は数字そのもの（ひと目で読むため）。案2・3は数字が値の行にも出るので、しるしは「光の粒が N こ」にして二重にならないようにした</li>
+<li><b>文の最後の1文字落ち</b>：Kiri の文は「…楽か／も」「…目印／に」のように、最後の行が1〜2文字になることがある（いまの読み解きの文も同じ）。どの案でも、入れるときに BudouX で文節ごとに折るようにする（くうがの改行の原則）</li>
+<li><b>案3の弱いところ</b>：しるしの盤の幅が約150pxなので、長い値は「同じ空気を分け／合う」のように2行に折れる</li>
+<li><b>色の決まり（D-52）</b>：3案とも、金は「選んでいるもの（案1の金のふち）」と「押せる文字（案3の『ヒントの読み方』）」だけ。値の文字は白、色はしるしの中だけ</li>
+</ul>
+
 <script>
-const H=[
- {k:'色',i:'palette',c:'var(--fire)',v:'心拍に近い赤',m:'身につけなくても大丈夫。心拍に近い赤が目に入ったとき、体と休息をひとつだけ選び直す時間にできそう'},
- {k:'数字',i:'star',c:'var(--lilac)',v:'6',m:'今日の数字は「6」。体と休息で迷ったら、候補を6個までに絞るための小さな目印に'},
- {k:'方角',i:'compass',c:'var(--rain)',v:'南',m:'帰り道や部屋の中で南が目に入ったら、「フワンフワン」と書いていた今日の続きを一行だけ書く。そこから先は明日に置いていい'},
- {k:'距離感',i:'heart',c:'var(--rose)',v:'遠くから見守る',m:'今日は遠くから見守るくらいが楽かも'},
+const ELEM={fire:'var(--fire)',water:'var(--water)',wood:'var(--wood)',earth:'var(--earth)',metal:'var(--metal)'};
+const SETS=[
+ {color:{v:'心拍に近い赤',e:'fire',m:'身につけなくても大丈夫。心拍に近い赤が目に入ったとき、体と休息をひとつだけ選び直す時間にできそう'},
+  number:{v:'6',m:'今日の数字は「6」。体と休息で迷ったら、候補を6個までに絞るための小さな目印に'},
+  direction:{v:'南',m:'帰り道や部屋の中で南が目に入ったら、「フワンフワン」と書いていた今日の続きを一行だけ書く。そこから先は明日に置いていい'},
+  distance:{v:'遠くから見守る',lv:1,m:'今日は遠くから見守るくらいが楽かも'}},
+ {color:{v:'星さえ届かない深海の藍',e:'water',m:'深い藍を見かけたら、今日いちばん静かだった時間をひとつ思い出してみて'},
+  number:{v:'9',m:'今日の数字は「9」。九つめのことは明日にまわしても大丈夫'},
+  direction:{v:'北東',m:'北東の窓や道が目に入ったら、深呼吸をひとつ。急がなくていい合図に'},
+  distance:{v:'同じ空気を分け合う',lv:5,m:'今日は同じ空気を分け合うくらいがちょうどいい。無理に何かしなくても大丈夫'}},
 ];
+const KEYS=[['color','色','palette'],['number','数字','star'],['direction','方角','zap'],['distance','距離感','heart']];
+const DIRS={'北':0,'北東':45,'東':90,'南東':135,'南':180,'南西':225,'西':270,'北西':315};
+
+// しるし
+function swatch(e){return `<svg viewBox="0 0 44 44"><defs><radialGradient id="sw${e}" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".35" stop-color="${getVar(e)}"/><stop offset="1" stop-color="${getVar(e)}" stop-opacity=".75"/></radialGradient><filter id="wc${e}"><feTurbulence baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></defs><circle cx="22" cy="22" r="12.5" fill="url(#sw${e})" filter="url(#wc${e})"/></svg>`}
+function getVar(e){return getComputedStyle(document.documentElement).getPropertyValue('--'+e).trim()}
+function compass(d){
+  const center=d==='中央';const a=DIRS[d]??0;
+  const ticks=[0,90,180,270].map(t=>`<circle cx="22" cy="6.5" r="${t?0.9:1.3}" fill="rgba(214,203,231,${t?.5:.9})" transform="rotate(${t} 22 22)"/>`).join('');
+  const needle=center?`<circle cx="22" cy="22" r="4" fill="#fff"/><circle cx="22" cy="22" r="8" fill="none" stroke="rgba(255,255,255,.5)"/>`
+   :`<g transform="rotate(${a} 22 22)"><path d="M22 8 L26.5 22 L22 25 L17.5 22Z" fill="#fff"/><path d="M22 36 L25 22 L22 19.5 L19 22Z" fill="rgba(214,203,231,.3)"/></g><circle cx="22" cy="22" r="1.8" fill="#20182b"/>`;
+  return `<svg viewBox="0 0 44 44">${ticks}${needle}</svg>`}
+// 数字のしるし（案2・3）：N こ の光の粒を輪に並べる。数字は値の文字で読む
+function stars(n){return `<svg viewBox="0 0 44 44">${[...Array(n)].map((_,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;return `<circle cx="${(22+11*Math.cos(a)).toFixed(2)}" cy="${(22+11*Math.sin(a)).toFixed(2)}" r="2.1" fill="#fff" opacity="${(.55+.45*((i%3)/2)).toFixed(2)}"/>`}).join('')}</svg>`}
+function distance(lv){ // 5=いちばん近い
+  const gap=[0,22,16,11,6,2][lv]; const cx1=22-gap/2-4, cx2=22+gap/2+4;
+  return `<svg viewBox="0 0 44 44"><line x1="8" y1="22" x2="36" y2="22" stroke="rgba(214,203,231,.3)" stroke-dasharray="1.5 2.5"/><circle cx="${cx1}" cy="22" r="4" fill="#fff"/><circle cx="${cx2}" cy="22" r="4" fill="none" stroke="#fff" stroke-width="1.3"/></svg>`}
+function glyph(key,d,size,numeral=true){
+  const s=size?`style="--g:${size}px"`:'';
+  if(key==='color')return `<span class="glyph" ${s}>${swatch(d.color.e)}</span>`;
+  if(key==='number')return numeral?`<span class="glyph" ${s}><span class="num">${d.number.v}</span></span>`:`<span class="glyph" ${s}>${stars(+d.number.v)}</span>`;
+  if(key==='direction')return `<span class="glyph" ${s}>${compass(d.direction.v)}</span>`;
+  return `<span class="glyph" ${s}>${distance(d.distance.lv)}</span>`;}
 const help='<i data-lucide="circle-help" class="help"></i>';
-const head=`<div class="sh"><div><div class="t">今日のヒント</div><span class="badge">色・数字・方角・距離感</span></div><i data-lucide="chevron-up" style="width:20px;height:20px;color:var(--ink)"></i></div>`;
-const now=`<div class="g2">${H.map(h=>`<div class="t2"><div class="hd"><span><i data-lucide="${h.i}"></i>${h.k}</span>${help}</div><p class="v" style="color:${h.c}">${h.v}</p><p class="m">${h.m}</p></div>`).join('')}</div>`;
-const A=`<div class="list">${H.map(h=>`<div class="it"><div class="hd"><span class="dot" style="background:color-mix(in srgb, ${h.c} 18%, transparent);color:${h.c}"><i data-lucide="${h.i}"></i></span>${h.k}<span class="h">${help}</span></div><p class="v kw" style="color:${h.c}">${h.v}</p><p class="m">${h.m}</p></div>`).join('')}</div>`;
-const B=`<div class="g2">${H.map(h=>`<div class="t3"><div class="hd"><span><i data-lucide="${h.i}" style="color:${h.c}"></i>${h.k}</span>${help}</div><p class="v kw" style="color:${h.c}">${h.v}</p><p class="m">${h.m}</p></div>`).join('')}</div>`;
-const C=`<div class="cards">${H.map(h=>`<div class="c" style="--k:${h.c}"><div class="hd"><span class="k">${h.k}</span><span class="v kw" style="color:${h.c}">${h.v}</span><span class="h">${help}</span></div><p class="m">${h.m}</p></div>`).join('')}</div>`;
+const head=(sub)=>`<div class="sh"><div><div class="t">今日のヒント</div><div class="sub">${sub}</div></div><i data-lucide="chevron-up" style="width:20px;height:20px;color:var(--ink)"></i></div>`;
+
+function now(d){
+  const col={color:ELEM[d.color.e],number:'#d6cbe7',direction:'#b4c7e8',distance:'#e3b9c7'};
+  return `<div class="g2">${KEYS.map(([k,l,i])=>`<div class="t2"><div class="hd"><span><i data-lucide="${i}"></i>${l}</span>${help}</div><p class="vv" style="color:${col[k]}">${d[k].v}</p><p class="m">${d[k].m}</p></div>`).join('')}</div>`;}
+function lamps(d,sel){
+  const k=KEYS[sel];
+  return `<div class="lamps" role="tablist">${KEYS.map(([key,l],i)=>`<button class="lamp" role="tab" aria-selected="${i===sel}" data-i="${i}">${glyph(key,d,52)}<span class="lb">${l}</span></button>`).join('')}</div>
+  <div class="reading"><div class="top"><div><div class="lb">${k[1]}</div><p class="v">${d[k[0]].v}</p></div>${help}</div><p class="voice">${d[k[0]].m}</p></div>`;}
+function letter(d){
+  return `<div class="letter">${KEYS.map(([k,l])=>`<div class="it">${glyph(k,d,0,false)}<div><div class="hd"><span class="lb">${l}</span>${k==='color'?help:''}</div><p class="v">${d[k].v}</p><p class="voice" style="font-size:15px;line-height:1.8">${d[k].m}</p></div></div>`).join('')}</div>`;}
+function tiles(d){
+  return `<div class="tiles">${KEYS.map(([k,l])=>`<div class="tile">${glyph(k,d,48,false)}<span class="lb">${l}</span><span class="v">${d[k].v}</span></div>`).join('')}</div>
+  <div class="prose">${KEYS.map(([k,l])=>`<p class="voice" style="font-size:15px;line-height:1.85"><span class="k">${l}</span>${d[k].m}</p>`).join('')}<div class="help-row"><button class="linky">ヒントの読み方</button></div></div>`;}
+
 const COLS=[
- ['いま','2列・まん中ぞろえ。値 24px・説明 14px。',now],
- ['案A　1列の行で読む<span class="tag">おすすめ</span>','1つずつ横幅いっぱいに。色つきの丸いアイコンと項目名→値→説明の順に、左ぞろえ。説明は 15px。細い線で区切るだけなので静か。縦には少し長くなる。',A],
- ['案B　2列のまま整える','並びはいまのまま、値を 19px にして語の途中で折らない・説明を左ぞろえに。幅がせまいので、説明はやっぱり1行7〜8文字。長い値は「遠くから見守／る」のようにまだ折れる。',B],
- ['案C　1列のカード・左に色の帯','1つずつカードにして、左はしに色の帯。項目名と値を1行に。いちばん区切りがはっきりするが、カードが4枚重なってにぎやか。',C],
+ ['いま','2列・まん中ぞろえ。4つの文がまるごと出る。値は4色。',d=>now(d),'色・数字・方角・距離感'],
+ ['案1　4つの灯り<span class="tag">おすすめ</span>','上に4つの「しるし」を横一列。ひと目で今日の4つがわかる。押したものだけ、下の淡い塗りの中に値と Kiri の文が出る（最初は「色」）。<b>文字の量がいちばん少なく、高さもいちばん低い</b>。記録の画面の「問いの塗り」と同じ言葉。気分を選ぶ画面とも同じ「選ぶと金のふち」。',(d,s)=>lamps(d,s),'気になるものを押してね'],
+ ['案2　Kiriの便箋','1列で上から読む。左にしるし、右に項目名→明朝の値→Kiri の文。区切りは金の細い線（記録の画面と同じ）。<b>全部をゆっくり読める</b>が、4つの文がまるごと出るので縦に長い。',d=>letter(d),'色・数字・方角・距離感'],
+ ['案3　しるしの盤＋読みもの','上は2×2の「しるし＋値」だけで、ひと目でわかる。下に4つの文を Kiri の文としてまとめて置く。<b>見る所と読む所が分かれる</b>。高さは中くらい。',d=>tiles(d),'色・数字・方角・距離感'],
 ];
-const row=document.getElementById('row');
-COLS.forEach(([t,n,b])=>row.insertAdjacentHTML('beforeend',`<div class="col"><h2>${t}</h2><p class="note">${n}</p><div class="phone"><div class="sec">${head}<div class="body">${b}</div></div></div></div>`));
-lucide.createIcons();
-setTimeout(()=>document.querySelectorAll('.col').forEach(c=>c.querySelector('h2').insertAdjacentHTML('beforeend',`<span class="meas">ヒントの節の高さ：${Math.round(c.querySelector('.sec').getBoundingClientRect().height)}px</span>`)),900);
+let set=0; const sel=[0,0,0,0];
+function render(){
+  const row=document.getElementById('row'); row.innerHTML='';
+  COLS.forEach(([t,n,f,sub],ci)=>{row.insertAdjacentHTML('beforeend',`<div class="col" data-c="${ci}"><h3>${t}</h3><p class="note">${n}</p><div class="phone"><div class="sec">${head(sub)}<div class="body">${f(SETS[set],sel[ci])}</div></div></div></div>`)});
+  document.querySelectorAll('.lamp').forEach(b=>b.addEventListener('click',()=>{const c=+b.closest('.col').dataset.c;sel[c]=+b.dataset.i;render();}));
+  lucide.createIcons();
+  requestAnimationFrame(()=>document.querySelectorAll('.col').forEach(c=>c.querySelector('h3').insertAdjacentHTML('beforeend',`<span class="meas">ヒントの節の高さ：${Math.round(c.querySelector('.sec').getBoundingClientRect().height)}px</span>`)));
+}
+document.querySelectorAll('.switch button').forEach(b=>b.addEventListener('click',()=>{set=+b.dataset.set;document.querySelectorAll('.switch button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();}));
+document.fonts.ready.then(render);
 </script></body></html>
