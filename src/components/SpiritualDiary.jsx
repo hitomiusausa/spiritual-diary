@@ -2027,7 +2027,7 @@ export default function SpiritualDiary() {
                           aria-describedby="kiri-event-question kiri-event-note kiri-event-limit"
                           className="block w-full h-full p-0 text-sm bg-transparent text-white border-0 focus:outline-none resize-none"
                         />
-                        <span id="kiri-event-limit" className="pointer-events-none absolute right-2.5 bottom-1.5 text-[0.6875rem] text-kiri-lilac-ink">1,200文字まで</span>
+                        <span id="kiri-event-limit" className="pointer-events-none absolute right-2.5 bottom-1.5 text-xs text-kiri-lilac-ink">1,200文字まで</span>
                       </label>
                     </div>
 
@@ -2038,7 +2038,7 @@ export default function SpiritualDiary() {
                       {/* 文字数の目安は見出しの行の右はし（説明の行をやめて縦を詰める。欄の中だと例文が切れる。D-51） */}
                       <div className="flex items-baseline justify-between gap-2 mb-1.5">
                         <label htmlFor="kiri-intuition" className="text-white text-sm font-medium">ひらめき・直感的な一言</label>
-                        <span id="kiri-intuition-limit" className="text-[0.6875rem] text-kiri-lilac-ink">600文字まで</span>
+                        <span id="kiri-intuition-limit" className="text-xs text-kiri-lilac-ink">600文字まで</span>
                       </div>
                       {entry.intuition.length > ENTRY_INTUITION_MAX_CHARS && <p role="alert" className="text-xs text-kiri-danger mb-2">直感は600文字までです（現在{entry.intuition.length}文字）。入力は残しています。</p>}
                       <input
