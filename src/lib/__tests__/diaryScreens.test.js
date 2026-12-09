@@ -85,10 +85,11 @@ describe("迷わない導線（05-ux）", () => {
     expect(diary).not.toContain("設定アイコン");
   });
 
-  it("結果画面の下のボタンは、することをそのまま言う", () => {
-    expect(diary).toContain("書き直す");
-    expect(diary).toContain("新しく書く");
-    expect(diary).not.toContain("前の画面に戻る");
+  it("結果画面の下のボタンは「前の画面に戻る」1つだけ（D-58）", () => {
+    const result = block("if (step === 'result') {", "const renderLockLayer");
+    expect(result).toContain("前の画面に戻る");
+    expect(result).not.toMatch(/>\s*書き直す\s*</);
+    expect(result).not.toMatch(/>\s*新しく書く\s*</);
     expect(diary).not.toContain("今日の記録をクリアする");
   });
 

@@ -2644,23 +2644,15 @@ export default function SpiritualDiary() {
                   <SleepMusicCard />
                 )}
 
-                {/* 左: 書いた文を残したまま入力へ戻る／右: 入力欄を空にして入力へ戻る。どちらも保存した記録は消さない（UX P1-5） */}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setStep('input')}
-                    className="flex-1 bg-white/[0.055] hover:bg-white/20 active:scale-[0.98] text-white py-3 rounded-xl font-medium text-sm transition-all"
-                  >
-                    書き直す
-                  </button>
-                  <button
-                    type="button"
-                    onClick={clearAll}
-                    className="flex-1 bg-white/[0.055] hover:bg-white/20 active:scale-[0.98] text-white py-3 rounded-xl font-medium text-sm transition-all"
-                  >
-                    新しく書く
-                  </button>
-                </div>
+                {/* 結果の下は「前の画面に戻る」1つだけ（D-58・2026-12-10 ひとみうさ。書いた文を残したまま入力へ戻る。保存した記録は消さない）。
+                    以前の「書き直す／新しく書く」は、どちらも入力へ戻るだけで違いが分かりにくく、「書き直す」は記録を直さず1件増やすので名前と中身がずれていた */}
+                <button
+                  type="button"
+                  onClick={() => setStep('input')}
+                  className="w-full bg-white/[0.055] hover:bg-white/20 active:scale-[0.98] text-white py-3 rounded-xl font-medium text-sm transition-all"
+                >
+                  前の画面に戻る
+                </button>
               </div>
             </div>
           </div>
