@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiri 余白の整え方</title>
+<style>body{margin:0 auto;max-width:1100px;padding:24px 16px 80px;background:#0f0e17;color:#f8f4ef;font-family:"Hiragino Sans",sans-serif;line-height:1.7}h1{font-size:21px}h2{font-size:17px;color:#e8c98e;margin-top:36px}p,li,td,th{font-size:14px;color:#d6cbe7}b{color:#fff}table{border-collapse:collapse;width:100%}td,th{border-top:1px solid rgba(199,184,220,.25);padding:8px;text-align:left;vertical-align:top}.pair{display:flex;gap:24px;flex-wrap:wrap}.pair figure{margin:0}.pair img{width:340px;border-radius:12px;border:1px solid rgba(199,184,220,.3)}figcaption{text-align:center;color:#e8c98e;font-weight:700;margin-bottom:6px}.thumbs{display:flex;gap:12px;flex-wrap:wrap}.thumbs img{width:200px;border-radius:8px;border:1px solid rgba(199,184,220,.3)}.q{background:rgba(232,201,142,.08);border:1px solid rgba(232,201,142,.35);border-radius:10px;padding:10px 14px}</style></head><body>
+<h1>Kiri 余白の整え方（案）</h1>
+<p>全画面の縦の間隔を測って、1つの決まりにそろえる案だよ。<b>近いものほど間をせまく、かたまり同士は広く</b>。値は 4px 刻みの6つだけにする。</p>
+<h2>決まり（6つの値）</h2>
+<table><tr><th>値</th><th>使うところ</th></tr>
+<tr><td><b>4</b></td><td>見出し→その補足1行、入力欄→補足、情報の行どうし（名前・生年月日・日付）</td></tr>
+<tr><td><b>8</b></td><td>ラベル→入力欄、小見出し→本文、一覧の項目どうし</td></tr>
+<tr><td><b>12</b></td><td>カードの見出し→中身、結果のカードどうし、小さな札の内側</td></tr>
+<tr><td><b>16</b></td><td>カードの内側、かたまりどうし、入力欄→次のラベル</td></tr>
+<tr><td><b>24</b></td><td>ダイアログの内側、画面の見出し→本文、本文→決定のボタン</td></tr>
+<tr><td><b>32</b></td><td>大きな節目（読み解き中など）</td></tr></table>
+<h2>入力画面：いま／直したあと（375px）</h2>
+<div class="pair"><figure><figcaption>いま</figcaption><img src="input-now.png"></figure><figure><figcaption>直したあと（見本）</figcaption><img src="input-after.png"></figure></div>
+<ul>
+<li>名前・生年月日・日付をひとかたまりに（ばらばらだった 12・11・20 → 4・4、その下に24）。生年月日の行は押せる範囲 44px を残したまま、見た目の間だけ詰めた</li>
+<li>「今日の気分」→輪→「ふつう」をひとかたまりに（「ふつう」の下の 23 → カードまで16）</li>
+<li>「記録する」→問いの塗り 6→8。塗りの中は上下左右 12 に（右がせまく見えていた）。Kiri の横顔は 36→32px</li>
+<li>「ひとことでも大丈夫」を問いのすぐ下へ（問いから4・欄まで16）。いまは欄の側に寄って見えていた</li>
+<li>金の区切り線の上下を 12／12 に（大きい文字のとき上14／下10 の非対称も直す）</li>
+<li>「ひらめき」→入力欄 6→8</li>
+<li>iPhone 12 mini で「Kiriに読み解いてもらう」の下端：いま 726px → <b>711px</b>（画面の下 734 まで余裕が増える）</li>
+</ul>
+<h2>ほかの画面で直すところ（いまの画面）</h2>
+<div class="thumbs"><img src="now-01-start.png"><img src="now-07-result-open.png"><img src="now-08-lookback.png"><img src="now-09-record-detail.png"><img src="now-10-settings.png"><img src="now-11-paywall.png"></div>
+<ul>
+<li><b>結果</b>：見出し→最初のカード 16→24（入力画面とそろえる）／カードの見出し→中身が 8 と 12 でまざっている→全部12／四柱推命の小さな札の内側 8→12／今日のヒントの枠の内側 14→16、灯りの中の上下 8・6→8・8</li>
+<li><b>振り返り・記録の詳細</b>：小見出し→中身が 4・6・8 でまざっている→全部8／記録の項目の内側 10→12／下の帯 上8・下12→12・12</li>
+<li><b>はじめの入力</b>：リンクの行の上 20→24</li>
+<li><b>同意</b>：本文→ボタン 20→24</li>
+<li><b>購入のシート</b>：つまみ→見出し 10→12、価格の箱の内側 14→16、ボタンまわり</li>
+<li><b>ロック画面</b>：22px などの半端な値を 24 に</li>
+<li>設定・チャット・月の手紙は、すでにそろっているので変えない</li>
+</ul>
+<h2>決めてほしいこと</h2>
+<div class="q"><ol>
+<li><b>はじめの入力の「ラベル→入力欄」6px</b>：前に D-29 で 6px と決めた値。決まりの 8 にそろえる？ それとも 6 のまま？</li>
+<li><b>購入のシートの節の間</b>：20→24 にすると、購入ボタンがさらに下がる（いまも 812px の画面でシートの中が少しスクロールする）。シートは 20 のままにする？</li>
+<li><b>結果の四柱推命の小さな札</b>：内側 8→12 にすると、結果が少し縦に長くなる。広げる？</li>
+</ol></div>
+</body></html>
