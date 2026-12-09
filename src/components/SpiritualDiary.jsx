@@ -326,6 +326,7 @@ export default function SpiritualDiary() {
   const [showBioInfo, setShowBioInfo] = useState(false);
   const [showSajuInfo, setShowSajuInfo] = useState(false);
   const [showThemeInfo, setShowThemeInfo] = useState(false);
+  const [showHintsInfo, setShowHintsInfo] = useState(false);
   const [showHintInfo, setShowHintInfo] = useState({ 
     color: false, 
     number: false, 
@@ -2246,6 +2247,17 @@ export default function SpiritualDiary() {
             <p className="mt-3 text-xs text-kiri-lilac-ink">※これらをKiriの直感で組み合わせています。</p>
           </InfoPopup>
 
+          {/* 「今日のヒント」全体の説明（ほかの節と同じく ？ と「開いて確認」をそろえる。ひとみうさ 2026-12-09） */}
+          <InfoPopup
+            show={showHintsInfo}
+            onClose={() => setShowHintsInfo(false)}
+            title="今日のヒントについて"
+          >
+            <p>今日の巡り（日運）とあなたのバイオリズムから、色・数字・方角・距離感の4つの手がかりをお伝えしています。</p>
+            <p className="mt-2">しるしを押すと、Kiriのひとことが出ます。それぞれの ？ で、選び方をくわしく見られます。</p>
+            <p className="mt-2 text-kiri-lilac-ink text-xs">同じ日なら、何度開いても同じヒントです。</p>
+          </InfoPopup>
+
           <InfoPopup 
             show={showHintInfo.color} 
             onClose={() => setShowHintInfo({...showHintInfo, color: false})}
@@ -2312,7 +2324,8 @@ export default function SpiritualDiary() {
                 <h1 className="font-display text-xl font-bold text-white mb-1">
                   今日のメッセージ
                 </h1>
-                {nickname && <p className="text-kiri-gold text-sm font-medium">{nickname}さんへ</p>}
+                {/* 名前は読むもの＝白（D-52 色の規則。入力画面と同じ） */}
+                {nickname && <p className="text-white text-sm font-medium">{nickname}さんへ</p>}
               </div>
 
               <div className="space-y-3">
@@ -2456,8 +2469,10 @@ export default function SpiritualDiary() {
                   <CollapsibleSection
                     title="今日のヒント"
                     badge="色・数字・方角・距離感"
+                    collapsedHint="開いて確認"
                     isExpanded={expandedSections.hints}
                     onToggle={() => setExpandedSections({...expandedSections, hints: !expandedSections.hints})}
+                    onInfoClick={() => setShowHintsInfo(true)}
                   >
                     {/* 4つの灯り（D-54・案1）。しるしを押したものだけ値と Kiri の文を出す */}
                     <HintLamps hints={result.todayHints} onInfoClick={(key) => setShowHintInfo({...showHintInfo, [key]: true})} />
