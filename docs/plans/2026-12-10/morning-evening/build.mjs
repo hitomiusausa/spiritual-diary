@@ -1,0 +1,66 @@
+// 見比べページを作る: node docs/plans/2026-12-10/morning-evening/build.mjs
+import { writeFileSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../../../..');
+const { MOODS } = await import(join(root, 'src/lib/moods.js'));
+const icon = async (name, size = 28) => {
+  const kebab = name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+  const m = await import(join(root, `node_modules/lucide-react/dist/esm/icons/${kebab}.js`));
+  const kids = m.__iconNode.map(([t, a]) => `<${t} ${Object.entries(a).filter(([k]) => k !== 'key').map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${kids}</svg>`;
+};
+const kiri = `data:image/png;base64,${readFileSync(join(here, 'kiri-side.png')).toString('base64')}`;
+const hist = await icon('History', 20), gear = await icon('Settings', 20), moon = await icon('Moon', 18), sun = await icon('Sun', 18);
+const moods = (await Promise.all(MOODS.map(async (m) => `<span class="mood">${await icon(m.icon)}<i>${m.label}</i></span>`))).join('');
+const side = (s = 32) => `<img class="side" src="${kiri}" alt="" style="width:${s}px;height:${s}px">`;
+const G = {
+  color: '<svg viewBox="0 0 44 44"><defs><radialGradient id="c" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#99bde4"/><stop offset=".55" stop-color="#71A4D9"/><stop offset="1" stop-color="#6390bf"/></radialGradient></defs><circle cx="22" cy="22" r="12.5" fill="url(#c)"/></svg>',
+  number: '<b class="num">3</b>',
+  direction: '<svg viewBox="0 0 44 44"><circle cx="22" cy="6.5" r="1.8" fill="#e0786f"/><circle cx="37.5" cy="22" r=".9" fill="#d6cbe7"/><circle cx="22" cy="37.5" r=".9" fill="#d6cbe7"/><circle cx="6.5" cy="22" r=".9" fill="#d6cbe7"/><g transform="rotate(90 22 22)"><path d="M22 8 26.5 22 22 25 17.5 22Z" fill="#fff"/><path d="M22 36 25 22 22 19.5 19 22Z" fill="#d6cbe74d"/></g></svg>',
+  distance: '<svg viewBox="0 0 44 44"><path d="M8 22H36" stroke="#d6cbe74d" stroke-dasharray="1.5 2.5"/><circle cx="12.5" cy="22" r="4" fill="#fff"/><circle cx="31.5" cy="22" r="4" fill="none" stroke="#fff" stroke-width="1.3"/></svg>',
+};
+const H = [
+  ['color', '色', '露草色', '朝に咲く露草の花にちなむ、明るい青のこと。窓の外に似た青を見つけたら、そこでひと呼吸してみて。'],
+  ['number', '数字', '3', 'やりたいことは、三つまで。残りは明日の袋にしまっておこう。'],
+  ['direction', '方角', '東', '迷ったら、光ののぼる方を見てみて。体の向きが変わると、考えも少し動くから。'],
+  ['distance', '距離感', 'ひと息おく', '返事を急がなくていいよ。ひと息おいたぶんだけ、言葉がやわらかくなる。'],
+];
+const lamps = () => `<div class="lampset"><div class="lamps" role="tablist" aria-label="今日の灯り">${H.map((h, i) => `<button role="tab" aria-selected="${!i}" data-i="${i}" class="lamp"><span class="glyph">${G[h[0]]}</span><span>${h[1]}</span></button>`).join('')}</div><div class="panel read" aria-live="polite"></div></div>`;
+const bars = `<div class="bars">${[['身体', 72, '#9cc7ab'], ['感情', 38, '#9db4dc'], ['知性', 55, '#c7b8dc']].map(([l, v, c]) => `<div><span>${l}</span><em><u style="width:${v}%;background:${c}"></u></em><span>${v}%</span></div>`).join('')}</div>`;
+const bio = `<div class="card"><h4>バイオリズム</h4>${bars}</div>`;
+const fold = `<div class="card fold"><h4>バイオリズム</h4><span>開いて確認</span></div>`;
+const head = (t, sub) => `<header><span class="corner l">${hist}<i>振り返り</i></span><span class="corner r">${gear}</span><h3>${t}</h3><p class="name">瞳さん</p><p class="sub">${sub}</p></header>`;
+const last = `<div class="last"><p class="lab">昨夜、Kiriから</p><p class="voice">温かい飲みものを、ゆっくり一杯。</p></div>`;
+const bye = `<div class="bye">${side(40)}<p class="voice">よい一日を過ごしてね。</p></div>`;
+const toNight = `<p class="link">${moon}<span>今日の記録をつける</span></p>`;
+const toDay = `<p class="link">${sun}<span>今日の灯りを見る</span></p>`;
+const phone = (body, t) => `<div class="phone" aria-label="${t}">${body}</div>`;
+const M1 = phone(head('今日の灯り', '12月11日 金曜日') + last + lamps() + fold + bye + toNight, '朝1');
+const M2 = phone(head('今日の灯り', '12月11日 金曜日') + `<div class="letter">${side(48)}<p class="voice">おはよう、瞳さん。<br>今日の灯りを、枕もとに置いておくね。</p><p class="voice">目にとめるなら<b>露草色</b>。朝に咲く花の、明るい青だよ。やりたいことは<b>3</b>つまでにして、迷ったら<b>東</b>を見てみて。人とのあいだは、<b>ひと息おく</b>くらいがちょうどいい。</p><p class="voice">昨夜の「温かい飲みものを一杯」のことも、どうか忘れずにいてね。</p><p class="voice end">よい一日を過ごしてね。</p></div>` + fold + toNight, '朝2');
+const M3 = phone(head('今日の灯り', '12月11日 金曜日') + `<div class="one"><div class="orb"></div><p class="lab">今日の色</p><p class="big">露草色</p><p class="voice c">窓の外に似た青を見つけたら、<wbr>そこでひと呼吸してみて。</p></div><div class="trio">${H.slice(1).map((h) => `<span><span class="glyph">${G[h[0]]}</span><i>${h[1]}</i></span>`).join('')}</div>` + bye + toNight, '朝3');
+const ask = '<p class="ask">今日の気分を選んでください</p><div class="moods">' + moods + '</div>';
+const N1 = phone(head('今日の記録', '12月11日 金曜日') + `<div class="panel home">${side(48)}<p class="voice">おかえりなさい。<br>ここで、ひと息ついてね。</p></div>` + ask + toDay, '夜1');
+const N2 = phone(`<div class="welcome">${side(104)}<p class="voice hi">おかえりなさい。</p><p class="voice">ここで、ひと息ついてね。</p><p class="fade">2秒ほどで、ふわっと次へ</p></div>`, '夜2の始まり');
+const N2b = phone(head('今日の記録', '12月11日 金曜日') + ask + toDay, '夜2の次');
+const R = phone(`<header><h3>今日のメッセージ</h3><p class="name">瞳さんへ</p></header><div class="card"><h4>Kiriの読み解き</h4><p class="voice">夕方になって、やっと肩の力が抜けたんだね。人の言葉をたくさん受けとめた一日だったから、<b>静かな時間がほしくなった</b>のも、自然なことだと思う。</p></div><div class="panel"><p class="lab">明日のあなたへ</p><p class="voice">温かい飲みものを、ゆっくり一杯。</p><p class="sub">明日の朝、「今日の灯り」に届きます</p></div><div class="card fold"><h4>Kiriのハミング</h4><span>眠る前に</span></div>`, '夜の結果');
+const mini = { m1: '<circle cx="18" cy="22" r="6"/><circle cx="36" cy="22" r="6"/><circle cx="54" cy="22" r="6"/><circle cx="72" cy="22" r="6"/><rect x="12" y="36" width="66" height="18" rx="4"/><path d="M28 68h34"/>', m2: '<rect x="14" y="10" width="62" height="60" rx="5"/><path d="M24 24h42M24 36h42M24 48h30M44 60h22"/>', m3: '<circle cx="45" cy="28" r="17"/><circle cx="25" cy="60" r="6"/><circle cx="45" cy="60" r="6"/><circle cx="65" cy="60" r="6"/>', n1: '<rect x="12" y="10" width="66" height="20" rx="4"/><circle cx="22" cy="20" r="5"/><path d="M34 20h36"/><circle cx="22" cy="46" r="6"/><circle cx="45" cy="46" r="6"/><circle cx="68" cy="46" r="6"/><circle cx="22" cy="64" r="6"/><circle cx="45" cy="64" r="6"/><circle cx="68" cy="64" r="6"/>', n2: '<circle cx="45" cy="30" r="15"/><path d="M26 58h38M34 68h22"/>' };
+const pick = (g, id, t) => `<button class="pick" data-g="${g}" data-t="${t}" aria-pressed="false"><svg viewBox="0 0 90 80" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${mini[id]}</svg><span>${t}</span></button>`;
+const opt = (t, d, p) => `<article><h3 class="ttl">${t}</h3><p class="desc">${d}</p>${p}</article>`;
+writeFileSync(join(here, 'index.html'), `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kiri 朝と夜の見比べ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap"><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f0ea;color:#2b2636;font:16px/1.8 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif}main{max-width:1280px;margin:auto;padding:32px 24px 64px}h1,h2,.ttl{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;line-height:1.5;text-wrap:balance;word-break:keep-all;overflow-wrap:break-word}h1{font-size:28px;margin:0 0 8px}h2{font-size:24px;margin:56px 0 8px}.ttl{font-size:19px;margin:0}.desc{margin:4px 0 12px;font-size:15px}.row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;margin-top:24px}article{width:375px;max-width:100%}
+.phone{width:375px;max-width:100%;min-height:720px;background:radial-gradient(circle at 50% -10%,#7e689c33,transparent 42%),#171522;color:#f8f4ef;border-radius:28px;padding:24px 16px 32px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.phone p,.phone h3,.phone h4{margin:0}.phone i{font-style:normal}header{text-align:center;position:relative;line-height:1.5}header h3{font:700 20px/1.5 "Shippori Mincho",serif}.name{font-size:14px}.sub,.lab{font-size:14px;color:#d6cbe7;line-height:1.6}.corner{position:absolute;top:0;color:#d6cbe7;display:flex;flex-direction:column;align-items:center;font-size:13px}.corner.l{left:0}.corner.r{right:4px}
+.voice{font:600 16px/2 "Shippori Mincho",serif;letter-spacing:.02em}.voice b{color:#e8c98e}.voice.c{text-align:center;word-break:keep-all;overflow-wrap:break-word}.panel{background:linear-gradient(120deg,#e8c98e1a,#a982b51f 70%,#a982b50f);border-radius:12px;padding:16px}.card{background:#fff8ee0e;border:1px solid #e7cfb538;border-radius:12px;padding:16px}.card h4{font-size:15px;margin-bottom:8px}.fold{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#d6cbe7}.fold h4{margin:0;color:#fff}.side{border-radius:50%;flex:none;background:radial-gradient(circle,#e8c98e2e,#ffffff0a 70%);box-shadow:0 0 0 1px #e8c98e4d}
+.last{text-align:center}.lamps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.lamp{font:inherit;font-size:14px;color:#d6cbe7;background:none;border:0;border-radius:12px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}.glyph{position:relative;width:52px;height:52px;border-radius:50%;box-shadow:0 0 0 1px #c7b8dc40;background:#ffffff08;display:block}.glyph svg{position:absolute;inset:0}.num{position:absolute;inset:0;display:grid;place-items:center;font:700 24px "Shippori Mincho",serif;color:#fff}.lamp[aria-selected=true]{background:#e8c98e14;color:#e8c98e;font-weight:700}.lamp[aria-selected=true] .glyph{box-shadow:0 0 0 1.5px #e8c98e,0 0 14px #e8c98e40}.read{margin-top:12px;min-height:204px}.read .v{font:700 20px/1.5 "Shippori Mincho",serif}
+.bye{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 0;margin-top:auto}.link{display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;color:#e8c98e;font-size:15px}.link span{text-decoration:underline;text-underline-offset:4px}.letter{display:flex;flex-direction:column;gap:12px}.letter .end{text-align:right}.one{text-align:center;padding-top:8px}.orb{width:128px;height:128px;border-radius:50%;margin:0 auto 16px;background:radial-gradient(circle at 38% 34%,#99bde4,#71A4D9 55%,#6390bf);box-shadow:0 0 48px #71a4d955}.big{font:700 24px/1.5 "Shippori Mincho",serif}.trio{display:flex;justify-content:center;gap:28px;text-align:center;font-size:14px;color:#d6cbe7}
+.home{display:flex;align-items:center;gap:16px}.ask{text-align:center;font-size:15px;font-weight:500}.moods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mood{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border-radius:12px;background:#ffffff0e;color:#e6def0;font-size:13px;line-height:1.2}.welcome{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}.hi{font-size:22px}.welcome .fade{font-size:14px;color:#d6cbe7;margin-top:32px}
+.picks{display:flex;flex-wrap:wrap;gap:12px}.pick{font:inherit;width:160px;padding:12px;border:2px solid #cfc4d8;border-radius:14px;background:#fff;color:#4b3f5c;cursor:pointer}.pick svg{display:block;width:90px;margin:0 auto 4px}.pick[aria-pressed=true]{border-color:#7b5a8c;background:#f1e7f5;font-weight:700}.pick[aria-pressed=true] span::before{content:"✓ "}button:focus-visible{outline:3px solid #7b5a8c;outline-offset:2px}#out{font-weight:700;margin:24px 0 0}@media(max-width:480px){main{padding:24px 0 48px}h1,h2,.ttl,.desc,main>p,.picks{padding:0 16px}.phone{border-radius:0}}
+</style><main><h1>Kiri 朝と夜の見比べ</h1><p>朝は「今日の灯り」、夜は「今日の記録」。言葉や数字はどれも見本です。</p>
+<h2>朝　今日の灯り</h2><div class="row">${opt('朝1　四つの灯り', 'いまの「今日のヒント」の形。灯りを押すと言葉が変わります。', M1)}${opt('朝2　Kiriからの便り', '四つの灯りを、ひとつづきの短い手紙で読みます。', M2)}${opt('朝3　ひとつの色', '色だけを大きく。いちばん静かで、すぐ読み終わります。', M3)}</div>
+<h2>夜　今日の記録</h2><div class="row">${opt('夜1　迎える言葉と一緒に', '「おかえりなさい」の下で、すぐに気分を選べます。', N1)}${opt('夜2　まず、おかえり', '言葉だけが先に出て、ふわっと記録の画面に変わります。', N2)}${opt('夜2のつづき', '', N2b)}</div>
+<h2>夜から朝へ</h2><p>読み解きのあとに置いた一言が、次の朝に届きます（どの案でも共通）。</p><div class="row">${opt('読み解きの終わり', '', R)}</div>
+<h2>どれにする？</h2><p>絵を押して選べます。</p><div class="picks">${pick('朝', 'm1', '朝1 四つの灯り')}${pick('朝', 'm2', '朝2 Kiriの便り')}${pick('朝', 'm3', '朝3 ひとつの色')}</div><div class="picks" style="margin-top:16px">${pick('夜', 'n1', '夜1 言葉と一緒に')}${pick('夜', 'n2', '夜2 まずおかえり')}</div><p id="out" aria-live="polite">まだ選んでいません</p></main>
+<script>const H=${JSON.stringify(H)};document.querySelectorAll('.lampset').forEach(s=>{const t=[...s.querySelectorAll('.lamp')],r=s.querySelector('.read');const show=i=>{t.forEach((b,j)=>b.setAttribute('aria-selected',i===j));r.innerHTML='<p class="lab">'+H[i][1]+'</p><p class="v">'+H[i][2]+'</p><p class="voice">'+H[i][3]+'</p>'};t.forEach((b,i)=>b.onclick=()=>show(i));show(0)});const c={};document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{document.querySelectorAll('.pick[data-g="'+b.dataset.g+'"]').forEach(x=>x.setAttribute('aria-pressed',x===b));c[b.dataset.g]=b.dataset.t;out.textContent='選んだもの：'+['朝','夜'].map(g=>c[g]).filter(Boolean).join('、')});</script></html>`);
