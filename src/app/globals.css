@@ -628,7 +628,7 @@ html[data-kiri-large-text] .kiri-mood-again {
 html[data-kiri-large-text] .kiri-birth-row > span { display: flex; flex-direction: column; align-items: center; }
 html[data-kiri-large-text] .kiri-birth-change { position: static; transform: none; translate: none; margin-left: 0; }
 /* 大きい文字では Kiri の横顔をかくして、問いに幅をゆずる（横顔があると問いが4行に折れた。D-52） */
-html[data-kiri-large-text] .kiri-side { display: none; }
+html[data-kiri-large-text] .kiri-side, html[data-kiri-large-text] .kiri-front-small { display: none; }
 /* ロックを解いたあと、ロック画面をふわっと消す（D-53。SpiritualDiary の LOCK_FADE_MS と同じ長さ） */
 .kiri-lock-leave {
   pointer-events: none;
@@ -721,7 +721,6 @@ html[data-kiri-dawn] body::before { background: rgba(217, 208, 238, 0.94); }
 .kiri-dawn-more svg { transition: transform 0.3s ease; }
 .kiri-dawn-more[aria-expanded="true"] svg { transform: rotate(180deg); }
 .kiri-dawn-link { color: var(--dawn-accent); }
-.kiri-dawn .kiri-dawn-kiri { background: #4a416b; box-shadow: 0 0 0 1px var(--dawn-line); }
 .kiri-dawn button:focus-visible { outline: 2px solid var(--dawn-ink); outline-offset: 2px; }
 /* しるしの絵は夜の白で描いてあるので、この画面では濃い紫に */
 .kiri-dawn .kiri-hint-glyph { background: var(--dawn-face); box-shadow: 0 0 0 1px var(--dawn-line); }
@@ -740,17 +739,27 @@ html[data-kiri-dawn] body::before { background: rgba(217, 208, 238, 0.94); }
 .kiri-hint-hero .kiri-hint-numeral { font-size: 3.75rem; }
 .kiri-hint-hero-color .kiri-hint-glyph svg { transform: scale(1.5); }
 .kiri-dawn .kiri-hint-hero .kiri-hint-glyph { box-shadow: 0 0 0 1px var(--dawn-line), 0 0 56px #fff; }
-/* 短い言葉は行の長さをそろえる（まん中ぞろえなので、最後の行が 1〜2 文字にならないように） */
-.kiri-hint-words { text-align: center; text-wrap: balance; }
+/* 短い言葉は、言葉の切れ目（<wbr>。phrases.js）だけで折って、行の長さをそろえる */
+.kiri-hint-words { max-width: 19em; margin-inline: auto; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: break-word; }
+.kiri-voice.kiri-hint-words { line-height: 1.85; }
 
 /* 夜の「おかえりなさい」（D-59）。記録の画面の上に重ねる。ロック画面（z 90）より下 */
 .kiri-welcome { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; text-align: center; background-color: var(--kiri-night); }
-.kiri-welcome-words { display: flex; flex-direction: column; align-items: center; animation: kiri-hint-in 0.7s ease both; }
-.kiri-welcome-leave { animation: kiri-lock-leave 700ms ease forwards; }
+/* Kiri が先に、言葉があとからふわっと出る。消えるときは中身が先にほどけて、夜の地があとを追う（welcome.js の時間と同じ） */
+.kiri-welcome-all { display: flex; flex-direction: column; align-items: center; }
+.kiri-welcome-kiri { filter: drop-shadow(0 0 22px rgba(232, 220, 255, 0.28)); animation: kiri-welcome-kiri-in 1.6s cubic-bezier(0.22, 0.7, 0.3, 1) both; }
+.kiri-welcome-words { animation: kiri-welcome-in 1.6s cubic-bezier(0.22, 0.7, 0.3, 1) 0.5s both; }
+.kiri-welcome-leave { animation: kiri-lock-leave 1000ms ease-in-out 700ms both; }
+.kiri-welcome-leave .kiri-welcome-all { animation: kiri-welcome-out 1100ms ease-in-out forwards; }
+.kiri-welcome-quick { animation: kiri-lock-leave 700ms ease forwards; }
+.kiri-welcome-paused, .kiri-welcome-paused * { animation-play-state: paused !important; }
+@keyframes kiri-welcome-kiri-in { from { opacity: 0; filter: blur(8px); transform: translateY(8px); } }
+@keyframes kiri-welcome-in { from { opacity: 0; filter: blur(8px); transform: translateY(8px); } }
+@keyframes kiri-welcome-out { to { opacity: 0; filter: blur(6px); transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) {
-  .kiri-dawn-mist span, .kiri-dawn-in, .kiri-welcome-words { animation: none; }
+  .kiri-dawn-mist span, .kiri-dawn-in, .kiri-welcome-kiri, .kiri-welcome-words, .kiri-welcome-leave .kiri-welcome-all { animation: none; }
   .kiri-dawn-more svg { transition: none; }
-  .kiri-welcome-leave { animation: none; opacity: 0; }
+  .kiri-welcome-leave, .kiri-welcome-quick { animation: none; opacity: 0; }
 }
 
 /* 朝の明るい画面の上では、小窓の地を透かさない（下の文字が重なって読めなくなる。D-59） */

@@ -33,7 +33,9 @@ describe("おかえり", () => {
     expect(diary).toContain("<WelcomeVeil paused={lockState.locked || lockLeaving} onStart={startWelcome} onDone={endWelcome} />");
     expect(diary).toContain("<div inert={welcoming} className={`min-h-screen kiri-shell p-4 pb-20${inputGlow");
     expect(veil).toMatch(/if \(!paused\) onStart\(\);/);
-    expect(veil).toMatch(/if \(paused\) return undefined;\s*const timer/);
+    expect(veil).toMatch(/if \(paused\) return undefined;\s*const fade[^\n]*\s*const timer/);
+    // ふわっと出る動きも、ロックが開くまで始めない
+    expect(veil).toContain("paused ? ' kiri-welcome-paused' : ''");
   });
 });
 

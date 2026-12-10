@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { Fragment, useId, useRef, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { distanceLevel } from '@/lib/todayHints';
 import { keepLastLine } from '@/lib/keepLastLine';
@@ -120,8 +120,9 @@ export function voiceParts(key, hint) {
   return [text];
 }
 
+// splitPhrases＝文を折ってよいまとまりに分ける関数（phrases.js）。渡されなければ、終わりの数文字だけくっつける
 // withoutNumber＝「数字」のしるしを出さない（つらい記録のあとの朝。D-15・D-59）
-export default function HintLamps({ hints, onInfoClick, withoutNumber = false }) {
+export default function HintLamps({ hints, onInfoClick, withoutNumber = false, splitPhrases = null }) {
   const keys = withoutNumber ? HINT_KEYS.filter(({ key }) => key !== 'number') : HINT_KEYS;
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef([]);
@@ -168,7 +169,9 @@ export default function HintLamps({ hints, onInfoClick, withoutNumber = false })
                 {shown.kana && <span className="kiri-hint-kana font-sans text-sm font-medium tracking-normal ml-0.5">（{shown.kana}）</span>}
               </p>
               {voiceParts(key, shown).map((part, partIndex) => (
-                <p key={partIndex} className="kiri-voice kiri-hint-words">{keepLastLine(part)}</p>
+                <p key={partIndex} className="kiri-voice kiri-hint-words">
+                  {splitPhrases ? splitPhrases(part).map((phrase, i) => <Fragment key={i}>{i > 0 && <wbr />}{phrase}</Fragment>) : keepLastLine(part)}
+                </p>
               ))}
             </div>
           );

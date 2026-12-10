@@ -3,9 +3,11 @@ import { dayPart, kiriDayKey } from "./kiriDay";
 import { deviceTimeZone } from "./localTime";
 
 export const WELCOME_STORAGE_KEY = "spiritual-diary.welcome.v1";
-// 出してから、ふわっと消え始めるまで／消えるのにかかる時間（globals.css の .kiri-welcome-leave と同じ）
-export const WELCOME_SHOW_MS = 2000;
-export const WELCOME_FADE_MS = 700;
+// 出してから消え始めるまで／消えるのにかかる時間（globals.css の .kiri-welcome-leave と同じ。合わせて約 4.7 秒）
+export const WELCOME_SHOW_MS = 3000;
+export const WELCOME_FADE_MS = 1700;
+// 触れて先へ進むとき・動きを減らす設定のときの消える時間（.kiri-welcome-quick と同じ）
+export const WELCOME_QUICK_MS = 700;
 
 export function shouldWelcome(storage, now = new Date(), timeZone = deviceTimeZone()) {
   if (dayPart(now, timeZone) !== "evening") return false;

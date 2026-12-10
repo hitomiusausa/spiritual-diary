@@ -108,11 +108,11 @@ export default function WhisperScreen({ profile, now, gentle = false, onRecord, 
   // 暦の計算（lunar-javascript）は大きいので、この画面を出すときに読み込む
   useEffect(() => {
     let cancelled = false;
-    import('@/lib/todayWhisper')
-      .then(({ calculateKiriDay }) => {
+    Promise.all([import('@/lib/todayWhisper'), import('@/lib/phrases')])
+      .then(([{ calculateKiriDay }, { splitPhrases }]) => {
         if (cancelled) return;
         // dayKey の正午（UTC）から計算し直すのではなく、出した時刻をそのまま渡す（日付の決まりは kiriDay.js だけに置く）
-        setDay(calculateKiriDay({ birthDate, birthTime, gender, now, timeZone }));
+        setDay({ ...calculateKiriDay({ birthDate, birthTime, gender, now, timeZone }), splitPhrases });
         setFailed(false);
       })
       .catch(() => { if (!cancelled) setFailed(true); });
@@ -152,7 +152,7 @@ export default function WhisperScreen({ profile, now, gentle = false, onRecord, 
 
         {day && (
           <div className="kiri-dawn-in">
-            <HintLamps key={gentle ? 'gentle' : 'all'} hints={day.todayHints} withoutNumber={gentle} onInfoClick={(key) => onInfo(key)} />
+            <HintLamps key={gentle ? 'gentle' : 'all'} hints={day.todayHints} splitPhrases={day.splitPhrases} withoutNumber={gentle} onInfoClick={(key) => onInfo(key)} />
             {!gentle && (
               <div className="mt-4">
                 <button type="button" aria-expanded={open} aria-controls="kiri-whisper-detail" onClick={() => setOpen(!open)} className="kiri-dawn-more mx-auto flex items-center justify-center gap-2 min-h-11 px-5 rounded-full text-[0.9375rem] font-medium">
@@ -169,7 +169,7 @@ export default function WhisperScreen({ profile, now, gentle = false, onRecord, 
         {(day || failed) && (
           <footer className="mt-6">
             <div className="flex items-center justify-center gap-3">
-              <Image src="/kiri-side.png" alt="" width={44} height={44} className="kiri-side kiri-dawn-kiri shrink-0 w-10 h-10 rounded-full" />
+              <Image src="/kiri-front.png" alt="" width={156} height={382} className="kiri-front-small shrink-0 h-14 w-auto" />
               <p className="kiri-voice">{gentle ? '今日も、ここにいるね。' : 'よい一日を過ごしてね。'}</p>
             </div>
             <button type="button" onClick={onRecord} className="kiri-dawn-link mx-auto mt-4 flex items-center justify-center gap-2 min-h-11 px-4 text-[0.9375rem]">
