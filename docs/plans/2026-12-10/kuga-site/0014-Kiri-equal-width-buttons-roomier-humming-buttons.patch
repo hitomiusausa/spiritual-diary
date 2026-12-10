@@ -1,0 +1,69 @@
+From ddcde86d75f11d2737393e7e7b90409c609382ec Mon Sep 17 00:00:00 2001
+From: hitomiusausa <hitomiusausa@gmail.com>
+Date: Fri, 11 Dec 2026 00:21:17 +0900
+Subject: [PATCH] Kiri: equal-width buttons, roomier humming buttons
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ assets/css/kiri.css | 13 ++++++++++++-
+ en/kiri.html        |  2 +-
+ kiri.html           |  2 +-
+ 3 files changed, 14 insertions(+), 3 deletions(-)
+
+diff --git a/assets/css/kiri.css b/assets/css/kiri.css
+index 63e0cb9..80855d1 100644
+--- a/assets/css/kiri.css
++++ b/assets/css/kiri.css
+@@ -192,7 +192,7 @@ html[lang="en"] .k-lead h3{font-family:var(--serif);letter-spacing:.01em}
+ .k-hum{margin-top:30px;max-width:1180px;display:grid;gap:8px}
+ .k-hum p{font-size:13px;margin:0;color:var(--k-lilac);display:flex;align-items:center;gap:8px}
+ .k-hum p i{color:var(--k-gold)}
+-@media (min-width:761px){.k-hum{grid-template-columns:auto repeat(3,auto);justify-content:start;align-items:center;gap:14px}}
++@media (min-width:1001px){.k-hum{grid-template-columns:auto repeat(3,auto);justify-content:start;align-items:center;gap:14px}}
+ .k-hum button{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--k-line-strong);background:rgba(23,21,34,.35);color:var(--k-text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+ .k-hum button:hover,.k-hum button.on{border-color:var(--k-gold);color:var(--k-gold)}
+ .k-hum button:focus-visible{outline:2px solid var(--k-gold);outline-offset:2px}
+@@ -391,3 +391,14 @@ html.k-viewing,html.k-viewing body{overflow:hidden}
+ .k-view-close{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px}
+ .k-view-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(92vw,440px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .k-view-bar p{flex:1;text-align:center;font-size:13px;line-height:1.5;padding:8px 10px;border-radius:99px;background:rgba(23,21,34,.92)}
++/* ---------- 並ぶボタンは同じ横幅に／試し聴きの左右の余白 ---------- */
++.kiri-page .k-cta{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:fit-content}
++.kiri-page .k-cta>*{justify-content:center;text-align:center}
++.kiri-page .k-close .k-cta{margin-left:auto;margin-right:auto}
++.kiri-page .k-hum button{padding:8px 22px 8px 20px;gap:12px}
++@media (max-width:760px){
++  .kiri-page .k-cta{width:100%}
++  .kiri-page .k-hum button{padding:8px 24px;gap:14px}
++}
++@media (max-width:640px){.kiri-page .k-close .k-cta{grid-auto-flow:row}}
++@media (max-width:360px){.kiri-page .k-cta>*{padding-left:4px;padding-right:4px;gap:5px;font-size:11.5px}}
+diff --git a/en/kiri.html b/en/kiri.html
+index fac52de..ecb2bc0 100644
+--- a/en/kiri.html
++++ b/en/kiri.html
+@@ -27,7 +27,7 @@
+ <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Hanken+Grotesk:wght@200;300;400;500;600&family=Noto+Sans+JP:wght@200;300;400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+ <link rel="stylesheet" href="../assets/css/style.css?v=20261115a">
+-<link rel="stylesheet" href="../assets/css/kiri.css?v=20261210r">
++<link rel="stylesheet" href="../assets/css/kiri.css?v=20261211a">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest.webp" media="(min-width:641px)">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest-sp.webp" media="(max-width:640px)">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/en/kiri", "operatingSystem": "iOS", "description": "A quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy of a misty valley. Entries are stored on the user's device.", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "KUGA Inc.", "url": "https://kugainc.com/en/"}}</script>
+diff --git a/kiri.html b/kiri.html
+index 4363f7e..fd49c99 100644
+--- a/kiri.html
++++ b/kiri.html
+@@ -27,7 +27,7 @@
+ <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Sans+JP:wght@200;300;400;500;600&family=Zen+Kaku+Gothic+New:wght@300;400;500&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+ <link rel="stylesheet" href="assets/css/style.css?v=20261115a">
+-<link rel="stylesheet" href="assets/css/kiri.css?v=20261210r">
++<link rel="stylesheet" href="assets/css/kiri.css?v=20261211a">
+ <link rel="preload" as="image" href="assets/img/kiri-forest.webp" media="(min-width:641px)">
+ <link rel="preload" as="image" href="assets/img/kiri-forest-sp.webp" media="(max-width:640px)">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/kiri", "operatingSystem": "iOS, Web", "inLanguage": "ja", "description": "気分と出来事を書きとめて、霧の谷に住む妖精Kiriと静かに振り返るノート。記録は利用者の端末の中に保存します。", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "くうが株式会社", "url": "https://kugainc.com/"}}</script>
+-- 
+2.50.1 (Apple Git-155)
+
