@@ -45,16 +45,18 @@ describe("商品名と約束（D-30）", () => {
     expect(KIRI_TALK_NAME).toBe("Kiriと話す");
   });
 
-  it("約束は3つ（話す・月の手紙・端末に残る。D-46 4-1）", () => {
+  it("約束は4つ（話す・月の手紙・ハミング・端末に残る。D-46 4-1・D-60）", () => {
     expect(kiriTalkPromises()).toEqual([
       { icon: "talk", title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
       { icon: "letter", title: "月が明けたら、Kiriから手紙が1通", detail: "記録が3日以上ある月の手紙です。過ぎた月の分も、ひと月に3通まで受け取れます", keepDetail: true },
+      { icon: "humming", title: "眠る前に、Kiriのハミング（3曲）", detail: "霧の谷から聞こえてくる、やわらかな3曲です。おやすみタイマーで、そっと小さくなって止まります" },
       { icon: "keep", title: "会話と手紙はこの端末に残ります", detail: "解約したあとも、残っている会話と手紙は読めます" },
     ]);
   });
 
   it("手紙の約束だけは大きい文字でも説明を隠さない（keepDetail）。説明に「3日以上」「3通まで」が入る（S2-P1-1・Ruling 22）", () => {
-    const [talk, letter, keep] = kiriTalkPromises();
+    const [talk, letter, humming, keep] = kiriTalkPromises();
+    expect(humming).not.toHaveProperty("keepDetail");
     expect(letter.keepDetail).toBe(true);
     expect(letter.detail).toContain("3日以上");
     expect(letter.detail).toContain("3通まで");
@@ -63,23 +65,24 @@ describe("商品名と約束（D-30）", () => {
     for (const promise of kiriTalkPromises("off")) expect(promise).not.toHaveProperty("keepDetail");
   });
 
-  it("Kiriのハミングの約束は切り替えで、既定は off（実機確認のあとで on。70-fable-ruling 裁定 3 案 A）", () => {
-    expect(HUMMING_PROMISE).toBe("off");
-    expect(kiriTalkPromises().map((promise) => promise.icon)).toEqual(["talk", "letter", "keep"]);
+  it("Kiriのハミングの約束は切り替えで、既定は on（実機で確かめたので on。70-fable-ruling 裁定 3 案 A・D-60）", () => {
+    expect(HUMMING_PROMISE).toBe("on");
+    expect(kiriTalkPromises().map((promise) => promise.icon)).toEqual(["talk", "letter", "humming", "keep"]);
+    expect(kiriTalkPromises("on", "off").map((promise) => promise.icon)).toEqual(["talk", "letter", "keep"]);
     const on = kiriTalkPromises("on", "on");
     expect(on.map((promise) => promise.icon)).toEqual(["talk", "letter", "humming", "keep"]);
     const count = sleepTracks().length;
-    expect(on[2]).toEqual({ icon: "humming", title: `眠る前に、Kiriのハミング（${count}曲）`, detail: `声の入らない静かな${count}曲です。おやすみタイマーで、そっと小さくなって止まります`, keepDetail: true });
+    expect(on[2]).toEqual({ icon: "humming", title: `眠る前に、Kiriのハミング（${count}曲）`, detail: `霧の谷から聞こえてくる、やわらかな${count}曲です。おやすみタイマーで、そっと小さくなって止まります` });
     for (const word of ["ロック中も", "いつでも", "ぐっすり", "癒やし", "聴き放題", "よく眠れ", "リラックス"]) expect(JSON.stringify(on)).not.toContain(word);
     expect(kiriTalkPromises("off", "on").map((promise) => promise.icon)).toEqual(["talk", "humming", "keep"]);
-    expect(talkBenefits()).not.toContain(`Kiriのハミング（${count}曲・おやすみタイマー）`);
+    expect(talkBenefits("on", "off")).not.toContain(`Kiriのハミング（${count}曲・おやすみタイマー）`);
     expect(talkBenefits("on", "on")).toEqual(["Kiriと話す（1日60通まで）", "月の手紙（月が明けたら1通）", `Kiriのハミング（${count}曲・おやすみタイマー）`]);
     const sheet = readFileSync(join(process.cwd(), "src/components/PaywallSheet.jsx"), "utf8");
     expect(sheet).toMatch(/humming: Music/);
   });
 
   it("手紙の切り替えが off なら、約束は今までの2つ", () => {
-    expect(kiriTalkPromises("off")).toEqual([
+    expect(kiriTalkPromises("off", "off")).toEqual([
       { icon: "talk", title: "Kiriと話せる（1日60通まで）", detail: "今日の読み解きと記録をふまえて返事をします" },
       { icon: "keep", title: "会話はこの端末に残ります", detail: "解約したあとも、残っている会話は読めます" },
     ]);
@@ -216,8 +219,8 @@ describe("entryCardView（結果画面の入口カード）", () => {
 describe("購読中にできること・残り通数（D-46 2-4・4-3）", () => {
   it("上限の数字はサーバーの既定（USER_DAILY_LIMIT_DEFAULT）と同じ", () => {
     expect(kiriTalkPromises()[0].title).toBe(`Kiriと話せる（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`);
-    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "月の手紙（月が明けたら1通）"]);
-    expect(talkBenefits("off")).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`]);
+    expect(talkBenefits()).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`, "月の手紙（月が明けたら1通）", "Kiriのハミング（3曲・おやすみタイマー）"]);
+    expect(talkBenefits("off", "off")).toEqual([`Kiriと話す（1日${USER_DAILY_LIMIT_DEFAULT}通まで）`]);
     expect(remainingLabel(null)).toBe(`1日${USER_DAILY_LIMIT_DEFAULT}通まで`);
   });
 

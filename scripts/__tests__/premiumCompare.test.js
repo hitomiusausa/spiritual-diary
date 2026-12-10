@@ -75,11 +75,11 @@ describe("比較ページ premium-ui-compare.html（D-46 T6）", () => {
     const text = visibleText(html());
     expect(text).not.toContain("（ひと月に3通まで）");
     expect(text).not.toContain("取りやめる");
-    for (const p of kiriTalkPromises("on")) {
+    for (const p of kiriTalkPromises("on", "off")) {
       expect(text, p.title).toContain(p.title);
       expect(text, p.detail).toContain(p.detail);
     }
-    for (const b of talkBenefits("on")) expect(text, b).toContain(b);
+    for (const b of talkBenefits("on", "off")) expect(text, b).toContain(b);
   });
 
   it("案A の変種（A1-09）を購入シートと入力画面に、絵つきのボタンで足す", () => {

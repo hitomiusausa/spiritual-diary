@@ -24,9 +24,9 @@ function talkDailyLimit() {
 }
 
 // Kiriのハミングを購入画面の約束・設定の「購読中にできること」に出すか（70-fable-ruling 裁定 3・ひとみうさ決定 2026-11-17 は案 A）。
-// 実機でロック中の再生を確かめ、本物の 3 曲を入れてから "on"。"off" のあいだは購読者へのおまけ（約束には書かない）。
+// 実機でロック中の再生を確かめ、本物の 3 曲を入れたので "on"（D-60・2026-12-10）。"off" に戻すと約束から消える（おまけになる）。
 // "on" にするときは /legal の役務の内容・規約・サポート・ASC の説明とスクリーンショット・審査メモも同時にそろえる。
-export const HUMMING_PROMISE = "off";
+export const HUMMING_PROMISE = "on";
 
 export function hummingPromiseOn(humming = HUMMING_PROMISE) {
   return humming === "on";
@@ -35,7 +35,7 @@ export function hummingPromiseOn(humming = HUMMING_PROMISE) {
 // 約束の行（曲数は同梱の曲の一覧から作り、直書きしない）。「ロック中も」「いつでも」「ぐっすり」「癒やし」「聴き放題」は書かない。
 function hummingPromise() {
   const count = sleepTracks().length;
-  return { icon: "humming", title: `眠る前に、Kiriのハミング（${count}曲）`, detail: `声の入らない静かな${count}曲です。おやすみタイマーで、そっと小さくなって止まります`, keepDetail: true };
+  return { icon: "humming", title: `眠る前に、Kiriのハミング（${count}曲）`, detail: `霧の谷から聞こえてくる、やわらかな${count}曲です。おやすみタイマーで、そっと小さくなって止まります` };
 }
 
 // 購入画面の約束（D-46 4-1）。icon は PaywallSheet の PROMISE_ICONS の名前。

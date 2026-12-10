@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function SupportPage() {
   return (
-    <DocPage title="サポート" updatedAt="2026-11-17">
+    <DocPage title="サポート" updatedAt="2026-12-10">
       <section>
         <h2>よくある質問</h2>
         <div className="space-y-4 mt-2">
@@ -58,6 +58,12 @@ export default function SupportPage() {
             </p>
             <p className="mt-2">
               手紙は、その月の記録（書いた日数・よく選んだ気分・読み解いた日の暦・書いた言葉）と、この端末に残る「Kiriと話す」の会話（話した日数と、あなた自身の発言。Kiriの返事は引用しません）から、この端末の中で組み立てます。AIやサーバーへは何も送りません。寄り添いの案内が出た日・つらい気持ちを表す言葉のある日・重い気分を選んだ日の記録と会話は、手紙の中で引用しません。届いた手紙はこの端末に残り、解約したあとも読めます。「振り返り」の「すべて削除」で消えます。
+            </p>
+          </div>
+          <div>
+            <p className="font-bold text-white mb-1">Q. Kiriのハミングとは？（iOSアプリ・購読中）</p>
+            <p>
+              眠る前に聴ける音楽です。「Kiriと話す」の購読中と無料トライアル中は、アプリに入っている3曲を聴けます。読み解きの結果の画面か、設定（歯車）で曲を選び、「流す」を押してください。30分・60分・90分のおやすみタイマーで、そっと小さくなって止まります。音が聞こえないときは、iPhoneの音量を確かめてください。
             </p>
           </div>
           <div>
