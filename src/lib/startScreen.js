@@ -12,10 +12,12 @@ export function isDrafting(entry, latestRecord = null) {
 }
 
 // 起動したとき。hasDraft＝ポリシーを読みに行く前の書きかけ、lastView＝今夜見ていた結果（D-57）。
-export function screenAtBoot({ hasProfile, hasDraft = false, lastView = null, now = new Date(), timeZone = deviceTimeZone() }) {
+// hasRecords＝記録が 1 件でもあるか。まだ無い人は、朝でも記録の画面から（日記のアプリだと先に伝える。ひとみうさ 2026-12-10）。
+export function screenAtBoot({ hasProfile, hasRecords = true, hasDraft = false, lastView = null, now = new Date(), timeZone = deviceTimeZone() }) {
   if (!hasProfile) return "start";
   if (hasDraft) return "input";
   if (lastView) return "result";
+  if (!hasRecords) return "input";
   return dayPart(now, timeZone) === "morning" ? "whisper" : "input";
 }
 
@@ -26,8 +28,9 @@ export function daySlot(now = new Date(), timeZone = deviceTimeZone()) {
 
 // アプリへ戻ったとき。seenSlot（その画面を見始めた区切り）をまたいでいたら行き先を返す（null＝そのまま）。
 // 自分で選んで移った画面は、同じ区切りのあいだ勝手に戻さない。書きかけ（保存できていない結果も）・読み解き中・何かを開いている間は替えない。
-export function screenOnReturn({ step, seenSlot, drafting = false, busy = false, now = new Date(), timeZone = deviceTimeZone() }) {
+export function screenOnReturn({ step, seenSlot, hasRecords = true, drafting = false, busy = false, now = new Date(), timeZone = deviceTimeZone() }) {
   if (busy || drafting || !["whisper", "input", "result"].includes(step)) return null;
   if (seenSlot === daySlot(now, timeZone)) return null;
+  if (!hasRecords) return "input";
   return dayPart(now, timeZone) === "morning" ? "whisper" : "input";
 }

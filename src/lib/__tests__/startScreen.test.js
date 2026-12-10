@@ -18,6 +18,15 @@ describe("起動したときの画面（D-59）", () => {
   });
 });
 
+describe("記録がまだ 1 件も無い人", () => {
+  it("朝でも記録の画面から始める", () => {
+    expect(screenAtBoot({ hasProfile: true, hasRecords: false, now: MORNING, timeZone })).toBe("input");
+    expect(screenAtBoot({ hasProfile: false, hasRecords: false, now: MORNING, timeZone })).toBe("start");
+    expect(screenOnReturn({ step: "input", seenSlot: "x", hasRecords: false, now: MORNING, timeZone })).toBe("input");
+    expect(screenOnReturn({ step: "whisper", seenSlot: daySlot(MORNING, timeZone), hasRecords: false, now: MORNING, timeZone })).toBeNull();
+  });
+});
+
 describe("アプリへ戻ったとき（D-59）", () => {
   const go = ({ seen, now, ...rest }) => screenOnReturn({ timeZone, seenSlot: daySlot(seen, timeZone), now, ...rest });
   it("区切り（Kiri の日・朝夜）が同じなら、自分で移った画面も結果もそのまま", () => {

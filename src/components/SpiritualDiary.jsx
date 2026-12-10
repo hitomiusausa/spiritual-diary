@@ -486,7 +486,7 @@ export default function SpiritualDiary() {
           setResult(lastView.result);
         }
         // 朝（5〜16 時）は今日のささやき、夜は今日の記録から（D-59）
-        const initialStep = screenAtBoot({ hasProfile, hasDraft: Boolean(draft), lastView });
+        const initialStep = screenAtBoot({ hasProfile, hasRecords: loadHistory(storage).length > 0, hasDraft: Boolean(draft), lastView });
         // ロックの判定を画面より先に、同じ同期処理の中で反映する（Ruling 6・8。ロック画面と復元した画面は同じ描画で出て、
         // スプラッシュはその後に隠れる）。順序は lockBoot.test.js で固定。
         // 夜、その日はじめて開いたとき（D-59）
@@ -595,7 +595,7 @@ export default function SpiritualDiary() {
     onReturnRef.current = () => {
       const now = new Date();
       setWhisperNow(now);
-      const next = screenOnReturn({ step, seenSlot: seenSlot.current, drafting: entryIsDraft || storageStatus.failedKeys.length > 0, busy: somethingOpen, now });
+      const next = screenOnReturn({ step, seenSlot: seenSlot.current, hasRecords: history.length > 0, drafting: entryIsDraft || storageStatus.failedKeys.length > 0, busy: somethingOpen, now });
       if (!next) return;
       seenSlot.current = daySlot(now);
       // 書きかけではない＝もう記録になった文だけ。きのうの文を今日の欄に残さない
@@ -1964,7 +1964,7 @@ export default function SpiritualDiary() {
                 </div>
 
                 <button
-                  onClick={() => { if (!isBirthDateNotFuture(birthDate)) return; setWhisperNow(new Date()); setStep(isDrafting(entry, history[0]) ? 'input' : screenAtBoot({ hasProfile: true })); }}
+                  onClick={() => { if (!isBirthDateNotFuture(birthDate)) return; setWhisperNow(new Date()); setStep(isDrafting(entry, history[0]) ? 'input' : screenAtBoot({ hasProfile: true, hasRecords: history.length > 0 })); }}
                   disabled={!isBirthDateNotFuture(birthDate)}
                   className="w-full kiri-button py-3 rounded-xl font-bold text-sm hover:scale-[1.01] active:scale-[0.98] transition-transform disabled:opacity-50"
                 >
