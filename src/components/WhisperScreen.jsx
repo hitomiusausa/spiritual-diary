@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { ChevronDown, HelpCircle, History, Moon, Settings } from 'lucide-react';
+import { ChevronDown, HelpCircle, History, Moon, Phone, Settings } from 'lucide-react';
 import HintLamps from '@/components/HintLamps';
 import SupportCard from '@/components/SupportCard';
 import { getDayDescription } from '@/lib/todayHints';
@@ -138,7 +138,17 @@ export default function WhisperScreen({ profile, now, gentle = false, onRecord, 
           <p className="kiri-dawn-sub text-xs mt-1">{whisperDateLabel(dayKey)}</p>
         </header>
 
-        {gentle && <div className="rounded-xl bg-kiri-night mb-6"><SupportCard compact /></div>}
+        {/* つらい記録のあとの朝。窓口の一覧は長いので、入口だけをいちばん上に置き、触れたら開く（D-15・D-59） */}
+        {gentle && (
+          <details className="kiri-dawn-support mb-6">
+            <summary className="kiri-dawn-card rounded-xl px-4 min-h-12 flex items-center gap-3 font-medium">
+              <Phone className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-sm">つらいときに頼れる相談窓口</span>
+              <ChevronDown className="w-5 h-5 shrink-0" aria-hidden="true" />
+            </summary>
+            <div className="rounded-xl bg-kiri-night mt-2"><SupportCard compact /></div>
+          </details>
+        )}
 
         {day && (
           <div className="kiri-dawn-in">

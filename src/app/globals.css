@@ -752,3 +752,10 @@ html[data-kiri-dawn] body::before { background: rgba(217, 208, 238, 0.94); }
   .kiri-dawn-more svg { transition: none; }
   .kiri-welcome-leave { animation: none; opacity: 0; }
 }
+
+/* 朝の明るい画面の上では、小窓の地を透かさない（下の文字が重なって読めなくなる。D-59） */
+html[data-kiri-dawn] dialog.kiri-modal .kiri-dialog-card { background: #312a43; }
+.kiri-dawn-support > summary { list-style: none; cursor: pointer; }
+.kiri-dawn-support > summary::-webkit-details-marker { display: none; }
+.kiri-dawn-support > summary svg { transition: transform 0.3s ease; }
+.kiri-dawn-support[open] > summary svg:last-child { transform: rotate(180deg); }
