@@ -1,0 +1,311 @@
+From d9fb1983cf965954af5ca1bd7ae32880f226d2cd Mon Sep 17 00:00:00 2001
+From: hitomiusausa <hitomiusausa@gmail.com>
+Date: Thu, 10 Dec 2026 22:55:49 +0900
+Subject: [PATCH] Kiri (EN): overview only, English version coming soon
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ en/index.html |   2 +-
+ en/kiri.html  | 184 +++++++-------------------------------------------
+ en/works.html |   4 +-
+ 3 files changed, 28 insertions(+), 162 deletions(-)
+
+diff --git a/en/index.html b/en/index.html
+index 4cde086..b3ea49b 100644
+--- a/en/index.html
++++ b/en/index.html
+@@ -126,7 +126,7 @@
+       <div>
+         <div class="meta"><span class="badge">NEW APP</span><span>JOURNAL × LOOK BACK</span></div>
+         <h3>Kiri<span class="en">Mind &amp; Energy Note</span></h3>
+-        <p>A quiet journal for your mood and your day, with Kiri, a small fairy of a misty valley. Your entries stay on your device. The iPhone app is coming soon.</p>
++        <p>A quiet journal for your mood and your day, with Kiri, a small fairy of a misty valley. Your entries stay on your device. English version coming soon.</p>
+       </div>
+       <div class="arrow"><i class="fa-solid fa-arrow-right"></i></div>
+     </a>
+diff --git a/en/kiri.html b/en/kiri.html
+index 7db7e50..2c5fc4b 100644
+--- a/en/kiri.html
++++ b/en/kiri.html
+@@ -4,7 +4,7 @@
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Kiri - Mind &amp; Energy Note | KUGA Inc.</title>
+-<meta name="description" content="Kiri is a quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy who lives in a misty valley. Your entries stay on your device. The iPhone app is coming soon to the App Store. Made by KUGA Inc.">
++<meta name="description" content="Kiri is a quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy who lives in a misty valley. Your entries stay on your device. The English version is coming soon. Made by KUGA Inc.">
+ <link rel="canonical" href="https://kugainc.com/en/kiri">
+ <link rel="alternate" hreflang="ja" href="https://kugainc.com/kiri">
+ <link rel="alternate" hreflang="en" href="https://kugainc.com/en/kiri">
+@@ -12,7 +12,7 @@
+ <meta property="og:type" content="website">
+ <meta property="og:site_name" content="KUGA Inc.">
+ <meta property="og:title" content="Kiri - Mind &amp; Energy Note | Write down today's heart, in a misty valley">
+-<meta property="og:description" content="A quiet journal for your mood and your day, with Kiri, a small fairy of the misty valley. Your entries stay on your device. Coming soon to the App Store.">
++<meta property="og:description" content="A quiet journal for your mood and your day, with Kiri, a small fairy of the misty valley. Your entries stay on your device. English version coming soon.">
+ <meta property="og:url" content="https://kugainc.com/en/kiri">
+ <meta property="og:image" content="https://kugainc.com/assets/img/ogp-kiri.jpg">
+ <meta property="og:locale" content="en_US">
+@@ -30,7 +30,7 @@
+ <link rel="stylesheet" href="../assets/css/kiri.css?v=20261210k">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest.webp" media="(min-width:641px)">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest-sp.webp" media="(max-width:640px)">
+-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/en/kiri", "operatingSystem": "iOS, Web", "inLanguage": "ja", "description": "A quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy of a misty valley. Entries are stored on the user's device.", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "KUGA Inc.", "url": "https://kugainc.com/en/"}}</script>
++<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/en/kiri", "operatingSystem": "iOS", "description": "A quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy of a misty valley. Entries are stored on the user's device.", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "KUGA Inc.", "url": "https://kugainc.com/en/"}}</script>
+ </head>
+ <body class="kiri-page">
+ 
+@@ -72,8 +72,7 @@
+     <p class="k-name">Kiri — Mind &amp; Energy Note</p>
+     <p class="k-lede">A quiet journal for your mood and your day, with Kiri to look back on it together. Kiri gently puts your day into words, alongside the rhythms of the calendar.</p>
+     <div class="k-cta">
+-      <span class="k-soon"><i class="fa-brands fa-apple" aria-hidden="true"></i>Coming soon to the App Store</span>
+-      <a class="k-btn" href="https://kiri.kugainc.com/" target="_blank" rel="noopener">Try it in your browser<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
++      <span class="k-soon">English version coming soon</span>
+     </div>
+   </header>
+ 
+@@ -93,120 +92,48 @@
+ 
+   <section id="journal">
+     <div class="sec-head rv">
+-      <span class="num">02</span><h2>Journal</h2><span class="jp">MORNING, EVENING, LOOKING BACK</span>
+-    </div>
+-    <div class="k-steps four">
+-      <div class="k-step rv">
+-        <div class="k-phone"><img src="../assets/img/kiri-app-morning.webp?v=20261210c" alt="Morning screen: the color of the day shown large against the pale shades of dawn" width="640" height="1385" loading="lazy"></div>
+-        <p class="n">i. Morning</p>
+-        <h3>Mornings begin with a whisper</h3>
+-        <p>Kiri brings you small hints for the day: a color, a number, a direction. They come from the rhythms of the East Asian calendar (known as Four Pillars) and your biorhythm.</p>
+-      </div>
+-      <div class="k-step rv rv-d1">
+-        <div class="k-phone"><img src="../assets/img/kiri-app-more.webp?v=20261210c" alt="The expanded view: biorhythm, Four Pillars and theme-by-theme hints" width="640" height="1385" loading="lazy"></div>
+-        <p class="n">ii. More</p>
+-        <h3>A closer look at your day</h3>
+-        <p>Tap “もっと詳しく” (more) to see your biorhythm, today's Four Pillars alongside your own, and gentle pointers for love, work and more.</p>
+-      </div>
+-      <div class="k-step rv rv-d2">
+-        <div class="k-phone"><img src="../assets/img/kiri-app-evening.webp" alt="Evening screen: Kiri's reflection on the day, followed by a few words for tomorrow" width="640" height="1385" loading="lazy"></div>
+-        <p class="n">iii. Evening</p>
+-        <h3>Evenings are for your journal</h3>
+-        <p>Pick one mood, then jot down what happened and what you sensed. It doesn't have to be long; one thought is enough. Kiri looks back on your day in gentle words and leaves you a few for tomorrow.</p>
+-      </div>
+-      <div class="k-step rv rv-d3">
+-        <div class="k-phone"><img src="../assets/img/kiri-app-lookback.webp" alt="Look Back screen: a monthly calendar marked with the mood chosen each day" width="640" height="1385" loading="lazy"></div>
+-        <p class="n">iv. Look back</p>
+-        <h3>Look back, month by month</h3>
+-        <p>The moods you chose and a line from Kiri line up on a calendar, and you can quietly look back on the moods you picked most that month. Up to 365 entries are kept.</p>
+-      </div>
+-    </div>
+-    <p class="k-note rv">The app is in Japanese; the entries and messages on these screens are samples. Kiri's words are reflections written by AI. They do not predict the future or diagnose anything. Please use them as one small way to look at your day.</p>
+-  </section>
+-
+-  <section id="talk">
+-    <div class="sec-head rv">
+-      <span class="num">03</span><h2>Talk with Kiri</h2><span class="jp">IN-APP SUBSCRIPTION</span>
+-    </div>
+-    <div class="k-talk">
+-      <figure class="rv"><img src="../assets/img/kiri-lantern.webp" alt="A moonlit valley. At the roots of an old tree, beside a lantern and an open journal, Kiri, a rabbit made of pale rainbow mist, glows softly" width="800" height="1000" loading="lazy"><figcaption>On a moonlit night, Kiri listens beside your journal (illustration)</figcaption></figure>
+-      <div class="k-lead rv rv-d2">
+-        <p class="tag"><i class="fa-solid fa-star" aria-hidden="true"></i>MONTHLY IN-APP OPTION</p>
+-        <h3>Stay a little longer with Kiri.</h3>
+-        <p class="k-p">For nights when you've finished writing but aren't quite ready to stop. Talk with Kiri, receive a letter each month, and drift off to Kiri's humming, all in one subscription.</p>
+-        <p class="k-p k-free">Morning hints, journaling, readings and looking back stay free without it.</p>
+-        <p class="k-trial">First-time subscribers can try it free for one week.</p>
+-      </div>
+-    </div>
+-    <div class="k-steps k-paid">
+-      <div class="k-step k-gold rv">
+-        <div class="k-phone"><img src="../assets/img/kiri-app-chat.webp?v=20261210c" alt="A conversation in which Kiri replies gently about the sound of a river" width="640" height="1385" loading="lazy"></div>
+-        <p class="n">i. Talk</p>
+-        <h3><i class="fa-regular fa-comment" aria-hidden="true"></i>Talk about your day</h3>
+-        <p>Start with a single line, like “I think I’ve been rushing.” Kiri replies slowly, with your entry and reading in mind. Up to 60 messages a day, in Japanese.</p>
+-      </div>
+-      <div class="k-step k-gold rv rv-d1">
+-        <div class="k-phone"><img src="../assets/img/kiri-app-letter.webp?v=20261210c" alt="The November letter: news from the valley and a line from that month’s journal" width="640" height="1385" loading="lazy"></div>
+-        <p class="n">ii. Letter</p>
+-        <h3><i class="fa-regular fa-envelope" aria-hidden="true"></i>A letter when the month ends</h3>
+-        <p>Seasonal news from the valley, with a line from your own journal. It comes for months with entries on 3 or more days, and stays readable after you cancel.</p>
+-      </div>
+-      <div class="k-step k-gold rv rv-d2">
+-        <div class="k-phone"><img src="../assets/img/kiri-app-hum.webp?v=20261210c" alt="Kiri’s Humming: three tracks and a sleep timer" width="640" height="1385" loading="lazy"></div>
+-        <p class="n">iii. Humming</p>
+-        <h3><i class="fa-solid fa-music" aria-hidden="true"></i>Kiri's Humming, before you sleep</h3>
+-        <p>Three soft pieces from the misty valley. A sleep timer lets them fade quietly to a stop.</p>
+-        <div class="k-hum"><p>Listen for a moment (40 sec)</p><button type="button" aria-pressed="false" data-src="../assets/audio/kiri-humming-1.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>Lullaby of the Misty Valley</span></button><button type="button" aria-pressed="false" data-src="../assets/audio/kiri-humming-2.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>Stars Spilling from the Leaves</span></button><button type="button" aria-pressed="false" data-src="../assets/audio/kiri-humming-3.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>The Lake of the Moon</span></button></div>
+-      </div>
+-    </div>
+-    <p class="k-note rv">The chat and letter shown are samples. Chat replies are written by AI; letters are put together on your device.</p>
+-    <div class="k-plan k-close rv">
+-      <h3>Coming soon, on iPhone.</h3>
+-      <div class="k-cta"><span class="k-soon"><i class="fa-brands fa-apple" aria-hidden="true"></i>Coming soon to the App Store</span>
+-      <a class="k-btn" href="https://kiri.kugainc.com/" target="_blank" rel="noopener">Try the free web journal<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div>
+-      <p class="k-fine">Please check the App Store purchase screen for the price and whether you qualify for the trial. The subscription renews automatically; you can cancel anytime in iPhone Settings → your name → Subscriptions. See the <a href="https://kiri.kugainc.com/terms" target="_blank" rel="noopener">Terms</a> and the <a href="https://kiri.kugainc.com/legal" target="_blank" rel="noopener">Specified Commercial Transactions Act notice</a> (in Japanese).</p>
+-    </div>
+-  </section>
+-
+-  <section id="care">
+-    <div class="sec-head rv">
+-      <span class="num">04</span><h2>Care</h2><span class="jp">SO YOU CAN WRITE AT EASE</span>
++      <span class="num">02</span><h2>At a Glance</h2><span class="jp">WHAT KIRI DOES</span>
+     </div>
+     <ul class="k-care">
+       <li class="rv">
+-        <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
++        <i class="fa-regular fa-sun" aria-hidden="true"></i>
+         <div>
+-          <h3>Your entries stay on your device</h3>
+-          <p>Your journal and reading history are saved on your phone (or in your browser, for the web version). We don't keep your journal on our servers. You can also export a backup.</p>
++          <h3>A whisper in the morning</h3>
++          <p>Small hints for the day: a color, a number, a direction.</p>
+         </div>
+       </li>
+       <li class="rv rv-d1">
+-        <i class="fa-solid fa-lock" aria-hidden="true"></i>
++        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+         <div>
+-          <h3>App lock</h3>
+-          <p>In the iPhone app, you can require Face ID, Touch ID or your passcode to open Kiri. The check is done by your device; Kiri never receives your face or fingerprint data.</p>
++          <h3>A journal at night</h3>
++          <p>Note your mood and a few words about your day. Kiri reflects on it gently and leaves you a thought for tomorrow.</p>
+         </div>
+       </li>
+       <li class="rv">
+-        <i class="fa-solid fa-cloud" aria-hidden="true"></i>
++        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+         <div>
+-          <h3>Sent to AI only when Kiri reads</h3>
+-          <p>Only for a reading or a conversation, the needed text is sent to AI (Claude, by the US company Anthropic). We ask for your consent first.</p>
++          <h3>A month to look back on</h3>
++          <p>Your moods gather on a calendar you can quietly revisit.</p>
+         </div>
+       </li>
+       <li class="rv rv-d1">
+-        <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
++        <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+         <div>
+-          <h3>On hard days, a place to call</h3>
+-          <p>If you write words of deep distress, Kiri shows 24-hour support lines (in Japan) before anything else, and reminds you that you don't have to carry it alone.</p>
++          <h3>Kept on your device</h3>
++          <p>Your journal is stored on your phone, not on our servers. Only what a reading needs is sent to an AI service, with your consent.</p>
+         </div>
+       </li>
+     </ul>
++    <p class="k-note rv">Kiri's reflections are written by AI. They do not predict the future or diagnose anything.</p>
++    <div class="k-plan k-close rv">
++      <h3><span class="k-nb">English version,</span> <span class="k-nb">coming soon.</span></h3>
++      <p class="k-p">We'll share the full details here once it's released.</p>
++    </div>
+   </section>
+ 
+   <section id="valley">
+     <div class="sec-head rv">
+-      <span class="num">05</span><h2>The Valley</h2><span class="jp">WHERE KIRI LIVES</span>
++      <span class="num">03</span><h2>The Valley</h2><span class="jp">WHERE KIRI LIVES</span>
+     </div>
+     <div class="k-valley">
+       <figure class="rv"><img src="../assets/img/kiri-tree.webp" alt="A great old tree with a wide crown of leaves in the middle of a green valley. In dappled light and a faint rainbow, rainbow-mist rabbits rest at its roots, and a small Kiri sits in front" width="1456" height="816" loading="lazy"></figure>
+@@ -225,24 +152,15 @@
+ 
+   <section id="info">
+     <div class="sec-head rv">
+-      <span class="num">06</span><h2>About the App</h2><span class="jp">DETAILS</span>
++      <span class="num">04</span><h2>About the App</h2><span class="jp">DETAILS</span>
+     </div>
+     <div class="k-info">
+       <div class="k-table rv">
+         <dl><dt>Name</dt><dd>Kiri - Mind &amp; Energy Note</dd></dl>
+-        <dl><dt>Language</dt><dd>Japanese</dd></dl>
+-        <dl><dt>Platforms</dt><dd>iPhone app (App Store, coming soon)<br>Web version (free trial): <a href="https://kiri.kugainc.com/" target="_blank" rel="noopener">kiri.kugainc.com</a></dd></dl>
+-        <dl><dt>Price</dt><dd>Morning hints, journaling, readings and looking back are free. "Talk with Kiri" is a monthly subscription inside the iPhone app (price as shown on the App Store).</dd></dl>
++        <dl><dt>Release</dt><dd>English version: coming soon</dd></dl>
+         <dl><dt>Operator</dt><dd>KUGA Inc.</dd></dl>
+         <dl><dt>Contact</dt><dd><a href="mailto:info@kugainc.com">info@kugainc.com</a></dd></dl>
+       </div>
+-      <div class="k-links rv rv-d2">
+-        <p class="lbl">DOCUMENTS (IN JAPANESE)</p>
+-        <a class="k-btn" href="https://kiri.kugainc.com/privacy" target="_blank" rel="noopener">Privacy Policy<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+-        <a class="k-btn" href="https://kiri.kugainc.com/terms" target="_blank" rel="noopener">Terms of Use<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+-        <a class="k-btn" href="https://kiri.kugainc.com/support" target="_blank" rel="noopener">Support<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+-        <a class="k-btn" href="https://kiri.kugainc.com/legal" target="_blank" rel="noopener">Specified Commercial Transactions Act<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+-      </div>
+     </div>
+   </section>
+ 
+@@ -268,57 +186,5 @@
+ </section>
+ 
+ <script src="../assets/js/main.js?v=20261009a"></script>
+-<script>
+-/* Kiriのハミングの試し聴き：同時に鳴るのは1曲だけ */
+-(function(){
+-  var now=null;
+-  function off(b){b.classList.remove('on');b.setAttribute('aria-pressed','false');b.querySelector('i').className='fa-solid fa-play';}
+-  document.querySelectorAll('.k-hum button').forEach(function(b){
+-    var a=null;
+-    b.addEventListener('click',function(){
+-      if(!a){a=new Audio(b.dataset.src);a.addEventListener('ended',function(){off(b);if(now&&now.b===b)now=null;});}
+-      if(now&&now.b===b){a.pause();off(b);now=null;return;}
+-      if(now){now.a.pause();off(now.b);}
+-      a.currentTime=0;now={a:a,b:b};
+-      b.classList.add('on');b.setAttribute('aria-pressed','true');b.querySelector('i').className='fa-solid fa-pause';
+-      a.play().catch(function(){off(b);if(now&&now.b===b)now=null;});
+-    });
+-  });
+-})();
+-</script>
+-<script>
+-/* 横スクロールのカード：左右の矢印と、いま何枚目かの点 */
+-document.querySelectorAll('.k-steps').forEach(function(s){
+-  var T=['App screens (scroll sideways)','Previous screen','Next screen'],cs=[].slice.call(s.children),w=document.createElement('div'),d=document.createElement('div');
+-  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,k=0;
+-  w.className='k-slide';s.before(w);w.appendChild(s);
+-  d.className='k-dots';w.after(d);
+-  s.setAttribute('role','group');s.setAttribute('aria-label',T[0]);
+-  function x(c){return c.offsetLeft-cs[0].offsetLeft;}
+-  function go(i){s.scrollTo({left:x(cs[i]),behavior:calm?'auto':'smooth'});}
+-  var bs=cs.map(function(c,i){var b=document.createElement('button');b.type='button';
+-    b.setAttribute('aria-label',c.querySelector('h3').textContent);
+-    b.addEventListener('click',function(){go(i);});d.appendChild(b);return b;});
+-  var ar=[-1,1].map(function(v){var b=document.createElement('button');b.type='button';
+-    b.className='k-arrow '+(v<0?'prev':'next');b.setAttribute('aria-label',T[v<0?1:2]);
+-    b.innerHTML='<i class="fa-solid fa-chevron-'+(v<0?'left':'right')+'" aria-hidden="true"></i>';
+-    b.addEventListener('click',function(){go(Math.max(0,Math.min(cs.length-1,k+v)));});w.appendChild(b);return b;});
+-  function mark(){
+-    var end=s.scrollLeft>0&&s.scrollLeft>=s.scrollWidth-s.clientWidth-4;k=0;
+-    cs.forEach(function(c,i){if(Math.abs(x(c)-s.scrollLeft)<Math.abs(x(cs[k])-s.scrollLeft))k=i;});
+-    if(end)k=cs.length-1;
+-    bs.forEach(function(b,i){if(i===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+-    ar[0].disabled=k===0;ar[1].disabled=k===cs.length-1;
+-  }
+-  function fit(){
+-    s.tabIndex=s.scrollWidth>s.clientWidth+4?0:-1;
+-    var ph=cs[0].querySelector('.k-phone');
+-    w.style.setProperty('--arrow-y',(ph.getBoundingClientRect().top-w.getBoundingClientRect().top+ph.offsetHeight/2)+'px');
+-    mark();
+-  }
+-  s.addEventListener('scroll',function(){requestAnimationFrame(mark);},{passive:true});
+-  addEventListener('resize',fit);addEventListener('load',fit);fit();
+-});
+-</script>
+ </body>
+ </html>
+diff --git a/en/works.html b/en/works.html
+index ae2bf40..df2e17c 100644
+--- a/en/works.html
++++ b/en/works.html
+@@ -179,10 +179,10 @@
+           <p class="a-cat">CATEGORY — JOURNAL</p>
+         </div>
+       </div>
+-      <p>A quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy of a misty valley. Your entries stay on your device. The iPhone app is coming soon (in Japanese).</p>
++      <p>A quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy of a misty valley. Your entries stay on your device. English version coming soon.</p>
+       <div class="a-links">
+         <a href="kiri.html"><i class="fa-solid fa-arrow-right"></i>Special page</a>
+-        <a href="https://kiri.kugainc.com/" target="_blank" rel="noopener"><i class="fa-solid fa-globe"></i>Try in browser</a>
++        <a href="https://kiri.kugainc.com/" target="_blank" rel="noopener"><i class="fa-solid fa-globe"></i>Try in browser (Japanese)</a>
+       </div>
+       <span class="a-soon">APP STORE — COMING SOON</span>
+     </div>
+-- 
+2.50.1 (Apple Git-155)
+
