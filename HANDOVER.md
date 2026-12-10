@@ -1,4 +1,17 @@
-## ★★★★★ 次回はここから（2026-12-10・main push＋TestFlight 1.0 (4) アップロード済み）
+## ★★★★★★ 次回はここから（2026-12-10 夜おわり・本番反映済み＋TestFlight 1.0 (6) アップロード済み）
+**いまの状態**: main=6dccbbd が本番（kiri.kugainc.com）に反映済み。TestFlight 1.0 (6) はアップロード済み（Apple の処理・内部グループへの追加は未確認）。審査にはまだ一度も出していない。
+
+**次にやること**
+1. ひとみうさに iPhone（1.0 (6)）の結果を聞く
+   - 朝の画面：文が言葉の途中で折れない／時計の帯の境目／距離感の点線／正面の Kiri／夜は「今日も、おつかれさま」
+   - 夜の結果（**まだ一度も見ていない**）：「今日のふり返り」と金のふちの「明日へのひとこと」
+   - おかえり（16 時以降の最初の 1 回だけ）：Face ID のあとにふわっと出て消えるか
+2. 1.0 (6) が内部グループ「Kiri 内部テスト」に入っているか
+3. 審査前の残り：購入テスト・審査用スクショ・規約とサポートと ASC にハミング・ASC 説明文「書き出しの問いつき」・「サインインが必要です」のチェック
+
+**注意**：本番の読み解きは同じ回線で 1 日 10 回まで（検証で使い切ると、ひとみうさの Wi-Fi でも出なくなる。実 AI の検証は手元のサーバーで）。push の前に `npm run cf:build && node scripts/check-web-bundle.mjs`、push のあとに check-runs が success か見る。
+
+## ★★★★★ 2026-12-10 の記録（main push＋TestFlight 1.0 (4) アップロード済み）
 - **★本番の組み立ての失敗（12-10 発見）**：7ecd3cf（D-57）以降、`check-web-bundle` が「Web に購入の部品が混ざっている」と止めていた。**564ed2d と d879166 の push はどちらも本番に出ておらず、本番は 8ee1440 のまま**だった。購入の処理の先頭に `if (!IAP_BUILD) return` を足して直した（Cloudflare のログは未確認・手元で同じ失敗を再現→解消）。**push のあとは必ず** `gh api repos/hitomiusausa/spiritual-diary/commits/<sha>/check-runs` が success かを見る。push の前は `npm run cf:build && node scripts/check-web-bundle.mjs`
 - **12-10 夜・ひとみうさの iPhone 確認（1.0 (5)）を受けた直し（**main=6dccbbd・本番反映済み・TestFlight 1.0 (6) アップロード済み 12-10 夜**。配布と iPhone の確認はこれから）**：①おかえり＝正面の Kiri（`public/kiri-front.png`。`kiri.png` から切り抜き）・丸なし・約 4.7 秒でふわっと（ロックが開くまで動きも止める）②朝の文＝案 A まん中ぞろえ・文節で折る（`src/lib/phrases.js`＝BudouX の分け方＋モデルだけ。npm の budoux は入れない）③朝の画面の下の Kiri も正面・丸なし。見比べ＝`docs/plans/2026-12-10/whisper-polish/`
   - 追加の直し（ひとみうさ了承）：距離感の点線は丸の手前で止める・時計の帯の境目をなめらかに・夜に見たときの結びは「今日も、おつかれさま」（「。」なし）。iPhone の版は 1.0 (6)／**iPhone で未確認**：夜の結果（今日のふり返り・明日へのひとこと）
@@ -7,7 +20,7 @@
 - **main=564ed2d を push（ひとみうさ）**、TestFlight **1.0 (4)** をアップロード成功（12-10 14:03）。中身＝ハミング3曲・鳴らない直し（df65289）・D-57・D-58・流す／止めるをやわらかく。test 1344 件・lint・build OK
 - 手順：ひとみうさのターミナルで公開キーを `read -s KEY` → `export NEXT_PUBLIC_REVENUECAT_IOS_KEY="$KEY"` → `/usr/local/bin/npm run ios:sync -- --require-iap`。そのあと く！ちゃんが署名なし archive → exportArchive（method app-store-connect・destination upload・teamID JQU8USCS8L・-allowProvisioningUpdates）
 - おやすみタイマー30分：ひとみうさは寝ていて止まる瞬間は見ていない。本人の判断で OK とした（コードも確認済み）
-- **D-59 朝と夜を分ける**（今日のささやき／今日の記録）を実装・Fable の検証と直しまで済み（d01f74d のあとまで。test 1382 件・**未 push・TestFlight 未**）。細則は DECISIONS.md D-59。上げる前にひとみうさへ確認。判断は全部済み（夜の結果は案C・初めての人は記録から）。次＝ひとみうさに確認してから push → TestFlight build 5
+- **D-59 朝と夜を分ける**（今日のささやき／今日の記録）を実装・Fable の検証と直しまで済み（d01f74d のあとまで。test 1382 件・その後 push と TestFlight 済み）。細則は DECISIONS.md D-59。上げる前にひとみうさへ確認。判断は全部済み（夜の結果は案C・初めての人は記録から）。次＝ひとみうさに確認してから push → TestFlight build 5
 - 次：① Apple の処理後、暗号化「どれでもない」→ 内部グループ「Kiri 内部テスト」に追加 → iPhone で確認 ② 下の★★★★の「次」の③〜⑤
 - Kiri の印の絵 A〜D と /private/tmp のハミング素材は消えていた（完成音源はリポにある）。印の絵は要るなら作り直し
 
