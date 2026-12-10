@@ -18,7 +18,7 @@ describe("つらい記録のあとの朝（D-15）", () => {
     expect(whisper).toContain("withoutNumber={gentle}");
     expect(read("src/components/HintLamps.jsx")).toContain("withoutNumber ? HINT_KEYS.filter(({ key }) => key !== 'number')");
     expect(whisper.match(/<Details /g)).toHaveLength(1);
-    expect(whisper).toContain("gentle ? '今日も、ここにいるね。' : 'よい一日を過ごしてね。'");
+    expect(whisper).toContain("gentle ? '今日も、ここにいるね。' : dayPart(now, timeZone) === 'evening' ? '今日も、おつかれさま' : 'よい一日を過ごしてね。'");
   });
 });
 

@@ -86,11 +86,15 @@ function CompassGlyph({ direction }) {
 
 function DistanceGlyph({ value }) {
   const gap = DISTANCE_GAPS[distanceLevel(value)];
+  const left = 22 - gap / 2 - 4;
+  const right = 22 + gap / 2 + 4;
+  // 点線は丸の手前で止める（右の丸は中が空いているので、通すと透けて見える）
+  const dashes = [[8, left - 4.5], [left + 4.5, right - 5], [right + 5, 36]].filter(([from, to]) => to - from > 0.5);
   return (
     <svg viewBox="0 0 44 44" aria-hidden="true">
-      <line x1="8" y1="22" x2="36" y2="22" stroke="rgba(214, 203, 231, 0.3)" strokeDasharray="1.5 2.5" />
-      <circle cx={22 - gap / 2 - 4} cy="22" r="4" fill="#fff" />
-      <circle cx={22 + gap / 2 + 4} cy="22" r="4" fill="none" stroke="#fff" strokeWidth="1.3" />
+      {dashes.map(([from, to]) => <line key={from} x1={from} y1="22" x2={to} y2="22" stroke="rgba(214, 203, 231, 0.3)" strokeDasharray="1.5 2.5" />)}
+      <circle cx={left} cy="22" r="4" fill="#fff" />
+      <circle cx={right} cy="22" r="4" fill="none" stroke="#fff" strokeWidth="1.3" />
     </svg>
   );
 }

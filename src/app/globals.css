@@ -705,7 +705,8 @@ html[data-kiri-large-text] .kiri-side, html[data-kiri-large-text] .kiri-front-sm
 html[data-kiri-dawn] { --background: #d9d0ee; background: linear-gradient(180deg, #d9d0ee 50%, #fdf1d8 50%); }
 html[data-kiri-dawn] body { background: transparent; }
 html[data-kiri-dawn] body::before { background: rgba(217, 208, 238, 0.94); }
-.kiri-dawn-mist { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* 霧の上のはしは、時計の帯の色へなめらかにつなぐ（切れ目の線が出ないように） */
+.kiri-dawn-mist { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 110px); mask-image: linear-gradient(180deg, transparent, #000 110px); }
 .kiri-dawn-mist span { position: absolute; border-radius: 9999px; filter: blur(44px); will-change: transform; animation: kiri-dawn-drift 18s ease-in-out infinite alternate; }
 .kiri-dawn-mist span:nth-child(1) { top: -40px; left: 50%; width: 300px; height: 300px; margin-left: -150px; background: #fff; opacity: 0.75; }
 .kiri-dawn-mist span:nth-child(2) { right: -90px; bottom: 80px; width: 260px; height: 220px; background: #f7cfdc; opacity: 0.6; animation-delay: -6s; }

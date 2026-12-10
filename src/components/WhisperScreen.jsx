@@ -7,7 +7,7 @@ import HintLamps from '@/components/HintLamps';
 import SupportCard from '@/components/SupportCard';
 import { getDayDescription } from '@/lib/todayHints';
 import { deviceTimeZone } from '@/lib/localTime';
-import { kiriDayKey } from '@/lib/kiriDay';
+import { kiriDayKey, dayPart } from '@/lib/kiriDay';
 
 // 朝の「今日のささやき」（D-59）。基本情報と日付だけで、端末の中で作る（AI もサーバーも使わない）。
 // 色は「夜明け」。この画面の中だけ、globals.css の .kiri-dawn の変数で替える。
@@ -101,6 +101,8 @@ export default function WhisperScreen({ profile, now, gentle = false, onRecord, 
   const timeZone = deviceTimeZone();
   const dayKey = kiriDayKey(now, timeZone);
   const { nickname, birthDate, birthTime, gender } = profile;
+  // 夜にのぞいたときは、一日の終わりの言葉にする
+  const closing = gentle ? '今日も、ここにいるね。' : dayPart(now, timeZone) === 'evening' ? '今日も、おつかれさま' : 'よい一日を過ごしてね。';
   const [day, setDay] = useState(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -170,7 +172,7 @@ export default function WhisperScreen({ profile, now, gentle = false, onRecord, 
           <footer className="mt-6">
             <div className="flex items-center justify-center gap-3">
               <Image src="/kiri-front.png" alt="" width={156} height={382} className="kiri-front-small shrink-0 h-14 w-auto" />
-              <p className="kiri-voice">{gentle ? '今日も、ここにいるね。' : 'よい一日を過ごしてね。'}</p>
+              <p className="kiri-voice">{closing}</p>
             </div>
             <button type="button" onClick={onRecord} className="kiri-dawn-link mx-auto mt-4 flex items-center justify-center gap-2 min-h-11 px-4 text-[0.9375rem]">
               <Moon className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
