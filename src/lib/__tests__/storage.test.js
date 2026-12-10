@@ -139,6 +139,7 @@ const ALL_KEYS = {
   [LOCK_STORAGE_KEY]: '{"version":1,"enabled":true,"autoLockMinutes":5,"hideInSwitcher":true,"enabledAt":null}',
   [LETTERS_STORAGE_KEY]: '[{"month":"2026-10","content":"手紙","createdAt":"2026-11-02T00:00:00.000Z"}]',
   [LAST_VIEW_STORAGE_KEY]: '{"v":1,"day":"2026-12-09"}',
+  "spiritual-diary.welcome.v1": "2026-12-09",
 };
 
 describe("native storage keys", () => {

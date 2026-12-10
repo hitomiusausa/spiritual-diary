@@ -32,13 +32,14 @@ describe("今日のヒント「4つの灯り」（D-54）", () => {
     expect(HINT_KEYS.map((k) => k.label)).toEqual(["色", "数字", "方角", "距離感"]);
   });
 
-  it("結果画面は灯りを使い、値を色の文字にしない（色はしるしの中だけ。D-52）", () => {
+  it("朝の画面は灯りを使い、結果画面には出さない。値を色の文字にしない（色はしるしの中だけ。D-52・D-59）", () => {
     const diary = read("src/components/SpiritualDiary.jsx");
     const lamps = read("src/components/HintLamps.jsx");
-    expect(diary).toContain("<HintLamps hints={result.todayHints}");
+    expect(read("src/components/WhisperScreen.jsx")).toContain("<HintLamps hints={day.todayHints}");
+    for (const gone of ["HintLamps", "result.themeScores", "result.todayHints", "result.bio"]) expect(diary).not.toContain(gone);
     expect(diary).not.toContain("const HintItem");
     expect(lamps).toContain('role="tablist"');
-    expect(lamps).toContain("font-display text-xl font-bold text-white");
+    expect(lamps).toContain("kiri-hint-value font-display text-2xl font-bold");
   });
 
   it("2026-12-09 の言いかえ：昔の記録の距離感の言葉も段階がわかる。色の名前に重い言葉・目に見えない名前を戻さない", () => {

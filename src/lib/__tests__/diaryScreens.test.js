@@ -7,6 +7,7 @@ import { keepsDraftAfterDeleteAll } from "@/lib/deleteAll";
 const read = (file) => readFileSync(join(process.cwd(), file), "utf8");
 const diary = read("src/components/SpiritualDiary.jsx");
 const consent = read("src/components/ConsentModal.jsx");
+const whisper = read("src/components/WhisperScreen.jsx");
 const stripComments = (source) => source
   .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
   .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -32,14 +33,14 @@ describe("R2-01 入力画面の「すべて削除」で書きかけを消さな�
 });
 
 describe("審査向けの言葉（A-1・A-4・A-5・A-8）", () => {
-  it.each([["SpiritualDiary.jsx", diary], ["ConsentModal.jsx", consent]])("%s の画面の文字に「占い」「運勢」「占術」を使わない", (_name, source) => {
+  it.each([["SpiritualDiary.jsx", diary], ["ConsentModal.jsx", consent], ["WhisperScreen.jsx", whisper]])("%s の画面の文字に「占い」「運勢」「占術」を使わない", (_name, source) => {
     expect(stripComments(source)).not.toMatch(/占い|占う|占っ|運勢|占術/);
   });
 
   it("テーマの名前は予言に読めない言い方にする", () => {
-    expect(diary).toContain('label="からだのリズム"');
-    expect(diary).toContain('label="お金との向き合い方"');
-    expect(diary).not.toContain("健康・活力");
+    expect(whisper).toContain('label="からだのリズム"');
+    expect(whisper).toContain('label="お金との向き合い方"');
+    expect(diary + whisper).not.toContain("健康・活力");
   });
 
   it("結果画面に、AIの読みものであって未来の約束ではないことを添える", () => {

@@ -68,9 +68,11 @@ describe("今日の気分を選んだあとの流れ（D-51）", () => {
     expect(offenders).toEqual([]);
     expect(diary).toContain('<p className="text-white text-sm font-medium">{nickname}さん</p>');
   });
-  it("問いを主役に（D-52・案2）: Kiri の横顔・問い 18px・生年月日は中央", () => {
+  it("問いを主役に（D-52・案2）: Kiri の横顔・問い 18px", () => {
     expect(diary).toContain('src="/kiri-side.png"');
     expect(diary).toContain('font-display text-lg font-semibold text-kiri-fog');
-    expect(diary).toContain("kiri-birth-change absolute left-full");
+    // 生年月日と「変更する」は設定へ引っ越し（D-59）
+    expect(diary).not.toContain("kiri-birth-change");
+    expect(diary).toMatch(/基本情報<\/h4>[\s\S]{0,600}変更する/);
   });
 });

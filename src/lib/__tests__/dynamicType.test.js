@@ -165,12 +165,10 @@ describe("結線", () => {
 
   it("大きい文字の目印のときだけ、見出し・ヒント・同意ボタンの組み方を変える（Web と標準サイズは不変）", () => {
     const css = read("src/app/globals.css");
-    for (const hook of ["kiri-dt-section-head", "kiri-dt-hint-grid", "kiri-dt-actions"]) {
+    for (const hook of ["kiri-dt-hint-grid", "kiri-dt-actions"]) {
       expect(css).toMatch(new RegExp(`html\\[${DYNAMIC_TYPE_LARGE_ATTR}\\][^{]*\\.${hook}`));
       expect(css).not.toMatch(new RegExp(`^\\s*\\.${hook}`, "m"));
     }
-    const diary = read("src/components/SpiritualDiary.jsx");
-    expect(diary).toContain("kiri-dt-section-head");
     // 今日のヒントの灯りは HintLamps に分けた（D-54）
     expect(read("src/components/HintLamps.jsx")).toContain("kiri-dt-hint-grid");
     expect(read("src/components/ConsentModal.jsx")).toContain("kiri-dt-actions");

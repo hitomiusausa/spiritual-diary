@@ -32,7 +32,11 @@ import {
 import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
 import { recordQuestionNote, recordQuestionParts } from '@/lib/kiriQuestions';
 import SupportCard from '@/components/SupportCard';
-import HintLamps from '@/components/HintLamps';
+import WhisperScreen from '@/components/WhisperScreen';
+import WelcomeVeil from '@/components/WelcomeVeil';
+import { isDrafting, screenAtBoot, screenOnReturn } from '@/lib/startScreen';
+import { markWelcomed, shouldWelcome } from '@/lib/welcome';
+import { kiriDayNoon } from '@/lib/kiriDay';
 import { entryNeedsSupport } from '@/lib/kiriSafety';
 import { apiUrl } from '@/lib/apiUrl';
 import { getStorage, initStorage, flushStorageWrites, getStorageStatus, subscribeStorageStatus, retryStorageWrites } from '@/lib/storage';
@@ -110,146 +114,6 @@ const InfoPopup = ({ show, onClose, title, children }) => {
   };
 
 
-  // バイオリズムバー表示（色濃淡対応）
-  const BiorhythmBar = ({ label, value, color, barColor, icon }) => {
-    const percentage = ((value + 100) / 200) * 100;
-
-    // 色の濃淡計算（0-100%の値に基づく）
-    const getOpacity = (val) => {
-      const normalizedVal = (val + 100) / 2; // -100〜100を0〜100に変換
-      if (normalizedVal >= 80) return 1.0;
-      if (normalizedVal >= 60) return 0.85;
-      if (normalizedVal >= 40) return 0.7;
-      if (normalizedVal >= 20) return 0.55;
-      return 0.4;
-    };
-
-    const opacity = getOpacity(value);
-
-    return (
-      <div className="bg-white/[0.055] rounded-lg p-3">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <span className="text-kiri-fog">{icon}</span>
-            <span className="text-white font-bold text-sm">{label}</span>
-          </div>
-          <span className={`text-xl font-bold ${color}`}>{value}%</span>
-        </div>
-        <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
-          <div
-            className={`h-full rounded-full ${barColor} transition-all duration-500`}
-            style={{ width: `${percentage}%`, opacity: opacity }}
-          />
-        </div>
-      </div>
-    );
-  };
-
-  // テーマ別運勢バー（色濃淡対応）
-  const ThemeBar = ({ icon, label, value, baseColor }) => {
-    // 星の数を計算
-    const stars = Math.round(value / 20); // 0-5段階
-
-    // 色の濃淡計算
-    const getOpacity = (val) => {
-      if (val >= 80) return 1.0;
-      if (val >= 60) return 0.85;
-      if (val >= 40) return 0.7;
-      if (val >= 20) return 0.55;
-      return 0.4;
-    };
-
-    const opacity = getOpacity(value);
-
-    return (
-      <div className="bg-white/[0.03] rounded-lg p-3">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <span className="text-kiri-fog">{icon}</span>
-            <span className="text-white text-sm font-medium">{label}</span>
-          </div>
-          <div className="flex">
-            {[...Array(5)].map((_, i) => (
-              <span key={i} className={`text-kiri-gold ${i < stars ? 'opacity-100' : 'opacity-20'}`}>★</span>
-            ))}
-          </div>
-        </div>
-        <div className="w-full bg-white/10 rounded-full h-2.5 overflow-hidden">
-          <div
-            className={`h-full rounded-full ${baseColor} transition-all duration-500`}
-            style={{ width: `${value}%`, opacity: opacity }}
-          />
-        </div>
-        <div className="text-right mt-1">
-          <span className="text-white text-xs font-bold">{value}%</span>
-        </div>
-      </div>
-    );
-  };
-
-  // 見出し行はdiv+個別ボタン構成にする（button入れ子はHTML違反でhydrationエラーになる）
-  // 開いているときは見出し→中身を12px（カード見出し→中身の共通値。D-29）。行の高さは56px（閉じて60px）でタップ範囲は足りる
-  // collapsedHint: 閉じているときだけ右に小さく出す案内（例「タップで確認」）。案内を出している間はバッジを隠し、1行に収める（D-36）
-  const CollapsibleSection = ({ title, isExpanded, onToggle, children, badge, onInfoClick, collapsedHint }) => (
-    <div className="bg-white/[0.055] backdrop-blur-md rounded-xl border border-kiri-lilac/30 overflow-hidden">
-      <div
-        onClick={onToggle}
-        className={`w-full p-4 ${isExpanded ? 'pb-3' : ''} flex items-center justify-between cursor-pointer active:bg-white/5 transition-colors`}
-      >
-        {/* 見出し・バッジは割らない。入りきらないとき（大きい文字など）は「タップで確認」だけ次の行へ回る */}
-        <div className="kiri-dt-section-head flex flex-1 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="font-display text-lg font-bold text-kiri-gold whitespace-nowrap">{title}</h2>
-          {badge && !(collapsedHint && !isExpanded) && (
-            <span className="text-xs bg-kiri-gold/11 text-kiri-gold px-2 py-0.5 rounded-full whitespace-nowrap">
-              {badge}
-            </span>
-          )}
-          {onInfoClick && (
-            <button
-              type="button"
-              aria-label={`${title}の説明`}
-              onClick={(e) => {
-                e.stopPropagation();
-                e.currentTarget.focus();
-                onInfoClick();
-              }}
-              className="kiri-hit ml-1 text-kiri-lilac-ink hover:text-kiri-gold transition-colors"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-          )}
-          {/* 見出しと同じまとまりに置く。大きい文字では見出しの下へ回り込む（kiri-dt-section-head が折り返す） */}
-          {collapsedHint && !isExpanded && (
-            <span className="ml-auto text-xs text-kiri-lilac-ink whitespace-nowrap" aria-hidden="true">{collapsedHint}</span>
-          )}
-        </div>
-        <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            aria-expanded={isExpanded}
-            aria-label={isExpanded ? `${title}を折りたたむ` : `${title}を開く`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-            className="kiri-hit text-kiri-lilac-ink hover:text-white p-1"
-          >
-            {isExpanded ? (
-              <ChevronUp className="w-5 h-5" />
-            ) : (
-              <ChevronDown className="w-5 h-5" />
-            )}
-          </button>
-        </div>
-      </div>
-      {isExpanded && (
-        <div className="px-4 pb-4">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-
 export default function SpiritualDiary() {
   // 'boot' はプロフィール復元前。基本情報画面が一瞬見えないよう背景だけ描く。
   const [step, setStep] = useState('boot');
@@ -286,6 +150,10 @@ export default function SpiritualDiary() {
     motion?.finished.then(() => motion.cancel(), () => {});
   }, []);
   const [result, setResult] = useState(null);
+  // 朝の画面の「今日」。アプリへ戻ったときに進める（D-59）
+  const [whisperNow, setWhisperNow] = useState(() => new Date());
+  const [welcoming, setWelcoming] = useState(false);
+  const endWelcome = useCallback(() => setWelcoming(false), []);
   const [history, setHistory] = useState([]);
   const [openedRecord, setOpenedRecord] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -316,18 +184,9 @@ export default function SpiritualDiary() {
     if (inputCheckShownRef.current === null) { inputCheckShownRef.current = snapshot; return; }
     if (inputCheckShownRef.current !== snapshot) setError(null);
   }, [error, entry.emoji, entry.event, entry.intuition]);
-  // バイオリズム・四柱推命・テーマ別運勢・今日のヒントは詳細を見たい人だけ開く（結果が長く、Kiriの読み解きまで進めないように見えるため。2026-10-10）
-  // 今日のヒントも閉じて始める（審査4.3(b)対策：結果画面の主役を読み解きの文にする。D-44）
-  const [expandedSections, setExpandedSections] = useState({
-    biorhythm: false,
-    saju: false,
-    themes: false,
-    hints: false
-  });
   const [showBioInfo, setShowBioInfo] = useState(false);
   const [showSajuInfo, setShowSajuInfo] = useState(false);
   const [showThemeInfo, setShowThemeInfo] = useState(false);
-  const [showHintsInfo, setShowHintsInfo] = useState(false);
   const [showHintInfo, setShowHintInfo] = useState({ 
     color: false, 
     number: false, 
@@ -596,17 +455,18 @@ export default function SpiritualDiary() {
         reloadLetters();
         setDataIssues(getDataIssues(storage));
         setAiConsent(hasConsent(storage));
-        let initialStep = initialStepFor(storedProfile);
+        const hasProfile = initialStepFor(storedProfile) === 'input';
         // 同意画面からポリシーを読みに行って戻ったときは、書きかけの記録を戻す。
         const draft = takeEntryDraft(browserSessionStorage());
-        if (draft && initialStep === 'input') setEntry((current) => ({ ...current, ...draft }));
+        if (draft && hasProfile) setEntry((current) => ({ ...current, ...draft }));
         // ロック中に画面が読み込み直されても、同じ夜（朝5時まで）に見ていた結果へ戻す（D-57）
-        const lastView = !draft && initialStep === 'input' ? loadLastView(storage) : null;
+        const lastView = !draft && hasProfile ? loadLastView(storage) : null;
         if (lastView) {
           setEntry((current) => ({ ...current, ...lastView.entry }));
           setResult(lastView.result);
-          initialStep = 'result';
         }
+        // 朝（5〜16 時）は今日のささやき、夜は今日の記録から（D-59）
+        const initialStep = screenAtBoot({ hasProfile, hasDraft: Boolean(draft), lastView });
         // ロックの判定を画面より先に、同じ同期処理の中で反映する（Ruling 6・8。ロック画面と復元した画面は同じ描画で出て、
         // スプラッシュはその後に隠れる）。順序は lockBoot.test.js で固定。
         commitBoot({
@@ -678,6 +538,13 @@ export default function SpiritualDiary() {
     setPrivacyScreen(privacyScreenWanted(lockSettings));
   }, [lockNative, lockSettings]);
 
+  // 書いた欄を空にする
+  const clearEntry = () => {
+    setEntry({emoji: '', mood: '', type: 'past', event: '', intuition: ''});
+    setMoodChoosing(false);
+    setRecordWaiting(false);
+  };
+
   // 背景にいた時間で自動ロック（Ruling 7）。ロックがオンの間だけ購読する。
   useEffect(() => {
     if (!lockNative || !lockState.enabled) return undefined;
@@ -690,6 +557,48 @@ export default function SpiritualDiary() {
       onShow: (now) => dispatchLock({ type: 'show', now }),
     });
   }, [lockNative, lockState.enabled, lockController]);
+
+  // 夜、その日はじめて記録の画面を出すときだけ「おかえりなさい」（D-59）。ロックを解くまでは始めない。
+  const readyToWelcome = step === 'input' && !lockState.locked && !showConsent;
+  const entryIsDraft = isDrafting(entry, history[0]);
+  // 記録の画面が一瞬先に見えないよう、描画中に決める（lockLeaving と同じ型）。出したことは下の effect で覚える
+  const [prevReadyToWelcome, setPrevReadyToWelcome] = useState(false);
+  if (prevReadyToWelcome !== readyToWelcome) {
+    setPrevReadyToWelcome(readyToWelcome);
+    if (readyToWelcome && !entryIsDraft && shouldWelcome(getStorage())) setWelcoming(true);
+  }
+  useEffect(() => { if (welcoming) markWelcomed(getStorage()); }, [welcoming]);
+
+  // アプリへ戻ったとき、時間に合う画面へ（朝＝ささやき／夜＝記録。D-59）。書きかけ・読み解き中・何かを開いている間は替えない。
+  const resultSeenAt = useRef(null);
+  useEffect(() => {
+    if (step === 'result') resultSeenAt.current ??= new Date();
+    else resultSeenAt.current = null;
+  }, [step]);
+  const somethingOpen = showSettings || showHistoryList || showConsent || showChat || showPaywall || loading || isTransitioning
+    || Boolean(openedRecord || confirmDelete || error) || showBioInfo || showSajuInfo || showThemeInfo || Object.values(showHintInfo).some(Boolean);
+  const onReturnRef = useRef(null);
+  useLayoutEffect(() => {
+    onReturnRef.current = () => {
+      const now = new Date();
+      setWhisperNow(now);
+      const next = screenOnReturn({ step, drafting: entryIsDraft && step !== 'result', busy: somethingOpen, resultAt: resultSeenAt.current, now });
+      if (!next) return;
+      if (next === 'input' || step === 'result') clearEntry();
+      setStep(next);
+    };
+  });
+  useEffect(() => subscribeAppVisibility({ onShow: () => onReturnRef.current?.() }), []);
+
+  // 朝の明るい画面のあいだだけ、地の色と時計の文字の色を替える（D-59）。上に夜色の面が重なるときは夜のまま
+  const dawn = step === 'whisper' && !lockState.locked && !lockLeaving;
+  useEffect(() => {
+    if (!dawn) return undefined;
+    document.documentElement.setAttribute('data-kiri-dawn', '');
+    return () => document.documentElement.removeAttribute('data-kiri-dawn');
+  }, [dawn]);
+  const dawnStatusBar = dawn && !somethingOpen;
+  useEffect(() => { applyStatusBar({ dawn: dawnStatusBar }); }, [dawnStatusBar]);
 
   // ロック画面では OS 認証を自動で始めない。先にロック画面を見せ、「Face IDでひらく」を押してもらう（2026-10-09 ひとみうさ決定）。
 
@@ -989,7 +898,8 @@ export default function SpiritualDiary() {
     try {
       const now = new Date();
       const timeZone = deviceTimeZone();
-      const bio = calculateBiorhythm(birthDate, now, timeZone);
+      // その日の正午で数える（朝の画面・サーバーと同じ。D-59）
+      const bio = calculateBiorhythm(birthDate, kiriDayNoon(now, timeZone), timeZone);
 
       const userProfile = { birthDate, birthTime, gender, nickname };
 
@@ -1047,8 +957,6 @@ export default function SpiritualDiary() {
           ...data.data
         };
         setResult(nextResult);
-        // 新しい読み解きでは、バイオリズムとテーマ別運勢を閉じた状態から始める（寄り添いモードで点数を開かない D-15 もこれで満たす）
-        setExpandedSections((sections) => ({ ...sections, biorhythm: false, saju: false, themes: false, hints: false }));
         const record = toHistoryRecord({
           result: nextResult,
           entry,
@@ -1101,9 +1009,7 @@ export default function SpiritualDiary() {
 
   const clearAll = () => {
     setStep(initialStepFor({ birthDate }));
-    setEntry({emoji: '', mood: '', type: 'past', event: '', intuition: ''});
-    setMoodChoosing(false);
-    setRecordWaiting(false);
+    clearEntry();
     setResult(null);
   };
 
@@ -1332,6 +1238,16 @@ export default function SpiritualDiary() {
           {storageStatus.failedKeys.length > 0 && <div className="text-sm text-kiri-gold mb-3"><p>端末に保存できていない変更があります。</p><button type="button" onClick={retrySaving} className="min-h-11 underline">保存を再試行</button></div>}
           {renderLockSettings()}
           {renderTalkSettings()}
+          {/* 基本情報（D-59 で記録の画面から引っ越し）。書きかけは残る */}
+          {(step === 'input' || step === 'whisper' || step === 'result') && (
+            <div className="bg-white/[0.055] rounded-xl p-4 mb-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-kiri-gold mb-1">基本情報</h4>
+                <p className="text-sm text-white">{formatBirthDateJa(birthDate)}生まれ</p>
+              </div>
+              <button type="button" onClick={() => { setShowSettings(false); setStep('start'); }} className="min-h-11 px-3 -mr-3 shrink-0 text-sm text-kiri-gold underline underline-offset-4 hover:text-white">変更する</button>
+            </div>
+          )}
           {/* カードどうしは12px。カードの中は 見出し→説明 4px・説明→ボタン 8px で詰め、ひとまとまりに見せる（D-29） */}
           <div className="bg-white/[0.055] rounded-xl p-4">
             <h4 className="text-sm font-bold text-kiri-gold mb-1">バックアップ</h4>
@@ -1768,6 +1684,122 @@ export default function SpiritualDiary() {
     );
   };
 
+  // 今日のささやきの ？ で開く説明
+  const renderInfoPopups = () => (
+    <>
+          <InfoPopup 
+            show={showBioInfo} 
+            onClose={() => setShowBioInfo(false)}
+            title="バイオリズムとは？"
+          >
+            <p>バイオリズムは、人間の身体・感情・知性の状態が一定の周期で変動するという理論です。</p>
+            <div className="space-y-2 mt-3">
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-leaf-ink">身体（23日周期）</p>
+                <p className="text-xs mt-1">体力、持久力、免疫力などの身体的な状態</p>
+              </div>
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-rain-ink">感情（28日周期）</p>
+                <p className="text-xs mt-1">気分、感受性、創造力などの精神的な状態</p>
+              </div>
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-lilac-ink">知性（33日周期）</p>
+                <p className="text-xs mt-1">思考力、判断力、記憶力などの知的な状態</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-kiri-lilac-ink">※本アプリでは生年月日から計算し、参考情報として提示しています。</p>
+          </InfoPopup>
+
+          <InfoPopup 
+            show={showSajuInfo} 
+            onClose={() => setShowSajuInfo(false)}
+            title="四柱推命とは？"
+          >
+            <p>四柱推命は、中国で生まれた暦の考え方です。生年月日と時刻を、木・火・土・金・水の五つの要素に置きかえて、その日の自分をふり返るための「ものさし」として使っています。</p>
+            <div className="space-y-2 mt-3">
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-gold">あなたの本命（生まれた時）</p>
+                <p className="text-xs mt-1">年柱・月柱・日柱・時柱の4つの柱から、あなたの本質を表します</p>
+              </div>
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-gold">日運（今日の巡り）</p>
+                <p className="text-xs mt-1">日運は毎日変わります。このアプリでは、朝5時から次の朝5時までを1日として数えています</p>
+              </div>
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-rain-ink">月運・年運・大運（背景の流れ）</p>
+                <p className="text-xs mt-1">月運は今月、年運は今年、大運は10年周期の大きな流れを示します（参考情報）</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-kiri-lilac-ink">※本アプリでは lunar-javascript ライブラリを使用して算出しています。</p>
+          </InfoPopup>
+
+          <InfoPopup 
+            show={showThemeInfo} 
+            onClose={() => setShowThemeInfo(false)}
+            title="テーマ別のめやすの出し方"
+          >
+            <p>このスコアは、以下を総合的に判断しています。</p>
+            <div className="space-y-2 mt-3">
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-gold">四柱推命</p>
+                <p className="text-xs mt-1">生まれた日と今日の五行の相性（主要因）</p>
+              </div>
+              <div className="bg-white/[0.055] p-3 rounded-lg">
+                <p className="font-bold text-kiri-rain-ink">バイオリズム</p>
+                <p className="text-xs mt-1">身体・感情・知性の周期的な波（主要因）</p>
+              </div>
+              {Boolean(birthTime) && (
+                <div className="bg-white/[0.055] p-3 rounded-lg">
+                  <p className="font-bold text-kiri-lilac-ink">時柱の相性</p>
+                  <p className="text-xs mt-1">生まれた時刻と、その日の正午の相性（少しだけ加えます）</p>
+                </div>
+              )}
+            </div>
+            <p className="mt-3 text-xs text-kiri-lilac-ink">※これらをKiriの直感で組み合わせています。</p>
+          </InfoPopup>
+
+          <InfoPopup 
+            show={showHintInfo.color} 
+            onClose={() => setShowHintInfo({...showHintInfo, color: false})}
+            title="今日の色について"
+          >
+            <p>この色は、今日の巡り（日運）の五行に合う、日本の伝統色から選んでいます。</p>
+            <p className="mt-2">五行の色（木＝緑、火＝赤、土＝黄・茶、金＝白・銀、水＝青）の中から、あなたのバイオリズムに合う明るさの色を、日ごとに順番にお伝えしています。</p>
+            <p className="mt-2 text-kiri-lilac-ink text-xs">感覚的なイメージをKiriからのヒントとして受け取ってください。</p>
+          </InfoPopup>
+
+          <InfoPopup 
+            show={showHintInfo.number} 
+            onClose={() => setShowHintInfo({...showHintInfo, number: false})}
+            title="今日の数字について"
+          >
+            <p>この数字は、十二支ごとにKiriが決めた1〜9の数字と、バイオリズムの周期から選んでいます。</p>
+            <p className="mt-2">今日の巡りとあなたのバイオリズムから、今日のペースに合いそうな数字を選んでいます。</p>
+            <p className="mt-2 text-kiri-lilac-ink text-xs">迷った時に、ふと思い出してもらえたら、<span className="inline-block">助けになるかもしれません。</span></p>
+          </InfoPopup>
+
+          <InfoPopup 
+            show={showHintInfo.direction} 
+            onClose={() => setShowHintInfo({...showHintInfo, direction: false})}
+            title="今日の方角について"
+          >
+            <p>この方角は、五行の方位（木＝東、火＝南、土＝まんなか、金＝西、水＝北）をもとにしています。</p>
+            <p className="mt-2">バイオリズムが大きく振れている日は、Kiriが北東・南東などに少しずらしてお伝えしています。</p>
+            <p className="mt-2 text-kiri-lilac-ink text-xs">気にしなくても大丈夫。気が向いたときだけ、Kiriと視線を合わせてみてください。</p>
+          </InfoPopup>
+
+          <InfoPopup 
+            show={showHintInfo.distance} 
+            onClose={() => setShowHintInfo({...showHintInfo, distance: false})}
+            title="今日の距離感について"
+          >
+            <p>この距離感は、テーマ別のめやすとバイオリズムから導いています。</p>
+            <p className="mt-2">あなたの今日のエネルギー状態を、人との距離感やものとの関わり方に例えてみました。</p>
+            <p className="mt-2 text-kiri-lilac-ink text-xs">正解はないので、心地よい距離を自分で選んでくださいね。</p>
+          </InfoPopup>
+    </>
+  );
+
   // 画面の本体（step ごと）。ロック中もアンマウントしないよう、下の return で常に同じ位置に置く。
   const renderScreen = () => {
     if (step === 'boot') {
@@ -1918,7 +1950,7 @@ export default function SpiritualDiary() {
                 </div>
 
                 <button
-                  onClick={() => isBirthDateNotFuture(birthDate) && setStep('input')}
+                  onClick={() => { if (!isBirthDateNotFuture(birthDate)) return; setWhisperNow(new Date()); setStep(isDrafting(entry, history[0]) ? 'input' : screenAtBoot({ hasProfile: true })); }}
                   disabled={!isBirthDateNotFuture(birthDate)}
                   className="w-full kiri-button py-3 rounded-xl font-bold text-sm hover:scale-[1.01] active:scale-[0.98] transition-transform disabled:opacity-50"
                 >
@@ -1938,6 +1970,32 @@ export default function SpiritualDiary() {
       );
     }
 
+    if (step === 'whisper') {
+      return (
+        <>
+          {renderSettingsModal()}
+          {renderHistoryListModal()}
+          {renderConfirmDeleteModal()}
+          {renderRecordDetail({ record: openedRecord, onClose: () => setOpenedRecord(null) })}
+          {renderInfoPopups()}
+          <WhisperScreen
+            profile={{ nickname, birthDate, birthTime, gender }}
+            now={whisperNow}
+            gentle={Boolean(history[0]?.result?.support)}
+            onRecord={() => setStep('input')}
+            onLookback={openLookback}
+            onSettings={() => setShowSettings(true)}
+            onInfo={(key) => {
+              if (key === 'bio') setShowBioInfo(true);
+              else if (key === 'saju') setShowSajuInfo(true);
+              else if (key === 'theme') setShowThemeInfo(true);
+              else setShowHintInfo((shown) => ({ ...shown, [key]: true }));
+            }}
+          />
+        </>
+      );
+    }
+
     if (step === 'input') {
       // 購読中の毎日の印（D-46 2-3・3 章）: 背景の金の小さな光。「記録する」欄の問いは全員に毎日同じものを出す（D-50）。
       const inputLit = CHAT_UI_BUILD && talkEntitled;
@@ -1947,6 +2005,7 @@ export default function SpiritualDiary() {
       return (
         <>
           {renderWhiteoutTransition()}
+          {welcoming && <WelcomeVeil onDone={endWelcome} />}
           {renderSettingsModal()}
           {/* 読み解き前・オフラインでも履歴を読み返せるよう、入力画面にも「振り返り」（旧「最近の記録」）を置く（D-40・D-44） */}
           {renderHistoryListModal()}
@@ -1988,23 +2047,10 @@ export default function SpiritualDiary() {
                   <Settings className="w-5 h-5" />
                 </button>
                 <h1 className="font-display text-xl font-bold text-white mb-1">
-                  今日の心のエネルギー
+                  今日の記録
                 </h1>
                 {/* 名前は読むもの＝白。金は押せる文字と選んでいるものだけ（D-52 色の規則） */}
                 {nickname && <p className="text-white text-sm font-medium">{nickname}さん</p>}
-                {/* 生年月日は画面の中央。「変更する」はその右どなり（大きい文字では下の行。D-52） */}
-                <p className="kiri-birth-row text-kiri-lilac-ink text-xs flex items-center justify-center mt-1">
-                  <span className="relative">
-                    {formatBirthDateJa(birthDate)}生まれ
-                    <button
-                      type="button"
-                      onClick={() => setStep('start')}
-                      className="kiri-birth-change absolute left-full top-1/2 -translate-y-1/2 ml-1 min-h-[44px] px-2 inline-flex items-center whitespace-nowrap text-kiri-gold underline underline-offset-4 hover:text-white transition-colors"
-                    >
-                      変更する
-                    </button>
-                  </span>
-                </p>
                 <p className="text-kiri-lilac-ink text-xs mt-1">{new Date().toLocaleDateString('ja-JP')}</p>
               </div>
 
@@ -2107,6 +2153,12 @@ export default function SpiritualDiary() {
                     <SupportCard />
                   </div>
                 )}
+
+                {/* 今日のささやきへ（D-59）。書きかけは残る */}
+                <button type="button" onClick={() => { setWhisperNow(new Date()); setStep('whisper'); }} className="mx-auto flex min-h-11 items-center justify-center gap-2 px-4 text-[0.9375rem] text-kiri-gold hover:text-white transition-colors">
+                  <Sun className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
+                  <span className="text-kiri-gold underline underline-offset-4">今日のささやきを見る</span>
+                </button>
               </div>
             </div>
           </div>
@@ -2190,133 +2242,6 @@ export default function SpiritualDiary() {
               onClose={() => setShowPaywall(false)}
             />
           )}
-          <InfoPopup 
-            show={showBioInfo} 
-            onClose={() => setShowBioInfo(false)}
-            title="バイオリズムとは？"
-          >
-            <p>バイオリズムは、人間の身体・感情・知性の状態が一定の周期で変動するという理論です。</p>
-            <div className="space-y-2 mt-3">
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-leaf-ink">身体（23日周期）</p>
-                <p className="text-xs mt-1">体力、持久力、免疫力などの身体的な状態</p>
-              </div>
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-rain-ink">感情（28日周期）</p>
-                <p className="text-xs mt-1">気分、感受性、創造力などの精神的な状態</p>
-              </div>
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-lilac-ink">知性（33日周期）</p>
-                <p className="text-xs mt-1">思考力、判断力、記憶力などの知的な状態</p>
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-kiri-lilac-ink">※本アプリでは生年月日から計算し、参考情報として提示しています。</p>
-          </InfoPopup>
-
-          <InfoPopup 
-            show={showSajuInfo} 
-            onClose={() => setShowSajuInfo(false)}
-            title="四柱推命とは？"
-          >
-            <p>四柱推命は、中国で生まれた暦の考え方です。生年月日と時刻を、木・火・土・金・水の五つの要素に置きかえて、その日の自分をふり返るための「ものさし」として使っています。</p>
-            <div className="space-y-2 mt-3">
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-gold">あなたの本命（生まれた時）</p>
-                <p className="text-xs mt-1">年柱・月柱・日柱・時柱の4つの柱から、あなたの本質を表します</p>
-              </div>
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-gold">日運・時運（今日と今の時間の巡り）</p>
-                <p className="text-xs mt-1">日運は毎日変わり、時運は2時間ごとに変わります。このアプリでは特にこの2つを重視しています</p>
-              </div>
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-rain-ink">月運・年運・大運（背景の流れ）</p>
-                <p className="text-xs mt-1">月運は今月、年運は今年、大運は10年周期の大きな流れを示します（参考情報）</p>
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-kiri-lilac-ink">※本アプリでは lunar-javascript ライブラリを使用して算出しています。</p>
-          </InfoPopup>
-
-          <InfoPopup 
-            show={showThemeInfo} 
-            onClose={() => setShowThemeInfo(false)}
-            title="テーマ別のめやすの出し方"
-          >
-            <p>このスコアは、以下を総合的に判断しています。</p>
-            <div className="space-y-2 mt-3">
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-gold">四柱推命</p>
-                <p className="text-xs mt-1">生まれた日と今日の五行の相性（主要因）</p>
-              </div>
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-rain-ink">バイオリズム</p>
-                <p className="text-xs mt-1">身体・感情・知性の周期的な波（主要因）</p>
-              </div>
-              <div className="bg-white/[0.055] p-3 rounded-lg">
-                <p className="font-bold text-kiri-rose-ink">今日の気分</p>
-                <p className="text-xs mt-1">選んだ気分から読み取った雰囲気（微調整）</p>
-              </div>
-              {result.saju?.birth?.hasBirthTime === true && (
-                <div className="bg-white/[0.055] p-3 rounded-lg">
-                  <p className="font-bold text-kiri-lilac-ink">時柱の相性</p>
-                  <p className="text-xs mt-1">出生時刻による精密化</p>
-                </div>
-              )}
-            </div>
-            <p className="mt-3 text-xs text-kiri-lilac-ink">※これらをKiriの直感で組み合わせています。</p>
-          </InfoPopup>
-
-          {/* 「今日のヒント」全体の説明（ほかの節と同じく ？ と「開いて確認」をそろえる。ひとみうさ 2026-12-09） */}
-          <InfoPopup
-            show={showHintsInfo}
-            onClose={() => setShowHintsInfo(false)}
-            title="今日のヒントについて"
-          >
-            <p>今日の巡り（日運）とあなたのバイオリズムから、色・数字・方角・距離感の4つの手がかりをお伝えしています。</p>
-            <p className="mt-2">しるしを押すと、Kiriのひとことが出ます。それぞれの ？ で、選び方をくわしく見られます。</p>
-            <p className="mt-2 text-kiri-lilac-ink text-xs">同じ日なら、何度開いても同じヒントです。</p>
-          </InfoPopup>
-
-          <InfoPopup 
-            show={showHintInfo.color} 
-            onClose={() => setShowHintInfo({...showHintInfo, color: false})}
-            title="今日の色について"
-          >
-            <p>この色は、今日の巡り（日運）の五行に合う、日本の伝統色から選んでいます。</p>
-            <p className="mt-2">五行の色（木＝緑、火＝赤、土＝黄・茶、金＝白・銀、水＝青）の中から、あなたのバイオリズムに合う明るさの色を、日ごとに順番にお伝えしています。</p>
-            <p className="mt-2 text-kiri-lilac-ink text-xs">感覚的なイメージをKiriからのヒントとして受け取ってください。</p>
-          </InfoPopup>
-
-          <InfoPopup 
-            show={showHintInfo.number} 
-            onClose={() => setShowHintInfo({...showHintInfo, number: false})}
-            title="今日の数字について"
-          >
-            <p>この数字は、十二支ごとにKiriが決めた1〜9の数字と、バイオリズムの周期から選んでいます。</p>
-            <p className="mt-2">今日の巡りとあなたのバイオリズムから、今日のペースに合いそうな数字を選んでいます。</p>
-            <p className="mt-2 text-kiri-lilac-ink text-xs">迷った時に、ふと思い出してもらえたら、<span className="inline-block">助けになるかもしれません。</span></p>
-          </InfoPopup>
-
-          <InfoPopup 
-            show={showHintInfo.direction} 
-            onClose={() => setShowHintInfo({...showHintInfo, direction: false})}
-            title="今日の方角について"
-          >
-            <p>この方角は、五行の方位（木＝東、火＝南、土＝まんなか、金＝西、水＝北）をもとにしています。</p>
-            <p className="mt-2">バイオリズムが大きく振れている日は、Kiriが北東・南東などに少しずらしてお伝えしています。</p>
-            <p className="mt-2 text-kiri-lilac-ink text-xs">気にしなくても大丈夫。気が向いたときだけ、Kiriと視線を合わせてみてください。</p>
-          </InfoPopup>
-
-          <InfoPopup 
-            show={showHintInfo.distance} 
-            onClose={() => setShowHintInfo({...showHintInfo, distance: false})}
-            title="今日の距離感について"
-          >
-            <p>この距離感は、テーマ別のめやすとバイオリズムから導いています。</p>
-            <p className="mt-2">あなたの今日のエネルギー状態を、人との距離感やものとの関わり方に例えてみました。</p>
-            <p className="mt-2 text-kiri-lilac-ink text-xs">正解はないので、心地よい距離を自分で選んでくださいね。</p>
-          </InfoPopup>
-
-
           <div className="min-h-screen kiri-shell p-4 pb-20">
             <div className="max-w-2xl mx-auto">
               {/* 入力画面（D-40）と同じく、左上に「記録」・右上に設定を置く。削除の確認で案内する「書き出す」へ、この画面からも行ける（UX P1-4） */}
@@ -2349,153 +2274,6 @@ export default function SpiritualDiary() {
               <div className="space-y-3">
 
                 {result.support && <SupportCard />}
-
-                {/* 1. バイオリズム */}
-                {/* バイオリズムセクション */}
-                <CollapsibleSection
-                    title="バイオリズム"
-                    collapsedHint="開いて確認"
-                  isExpanded={expandedSections.biorhythm}
-                  onToggle={() => setExpandedSections({...expandedSections, biorhythm: !expandedSections.biorhythm})}
-                  onInfoClick={() => setShowBioInfo(true)}
-                >
-                  <div className="space-y-2">
-                    <BiorhythmBar label="身体" value={result.bio.p} color="text-kiri-leaf-ink" barColor="bg-kiri-leaf" icon={<Zap className="w-6 h-6" />} />
-                    <BiorhythmBar label="感情" value={result.bio.e} color="text-kiri-rain-ink" barColor="bg-kiri-rain" icon={<Heart className="w-6 h-6" />} />
-                    <BiorhythmBar label="知性" value={result.bio.i} color="text-kiri-lilac-ink" barColor="bg-kiri-lilac" icon={<Sparkles className="w-6 h-6" />} />
-                  </div>
-                </CollapsibleSection>
-
-                {/* 2. 四柱推命 */}
-                {/* 四柱推命セクション */}
-                {result.saju && (
-                  <CollapsibleSection
-                    title="四柱推命"
-                    badge="日運・月運・年運"
-                    isExpanded={expandedSections.saju}
-                    onToggle={() => setExpandedSections({...expandedSections, saju: !expandedSections.saju})}
-                    onInfoClick={() => setShowSajuInfo(true)}
-                    collapsedHint="開いて確認"
-                  >
-                    {/* グループ（本命／今日の運勢／月運・年運／大運）どうしは16px（大きい文字は14px）、見出し→格子は6px（D-29） */}
-                    <div className="space-y-4 kiri-dt-stack">
-                      <div>
-                        <h3 className="text-xs font-bold text-kiri-lilac-ink mb-1">あなたの本命</h3>
-                        <p className="text-xs text-kiri-lilac-ink mb-2">自分自身（本質や性格の土台）を表す<span className="inline-block">最も重要な要素</span></p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-white/[0.055] p-2 rounded-lg">
-                            <p className="text-xs text-kiri-lilac-ink">年柱</p>
-                            <p className="font-bold text-sm text-white">{result.saju.birth.year}</p>
-                          </div>
-                          <div className="bg-white/[0.055] p-2 rounded-lg">
-                            <p className="text-xs text-kiri-lilac-ink">月柱</p>
-                            <p className="font-bold text-sm text-white">{result.saju.birth.month}</p>
-                          </div>
-                          <div className="bg-white/[0.055] p-2 rounded-lg">
-                            <p className="text-xs text-kiri-lilac-ink">日柱（最重要）</p>
-                            <p className="font-bold text-sm text-white">{result.saju.birth.day}</p>
-                          </div>
-                          <div className="bg-white/[0.055] p-2 rounded-lg">
-                            <p className="text-xs text-kiri-lilac-ink">時柱</p>
-                            <p className="font-bold text-sm text-white">{result.saju.birth.hour || '未入力'}</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="text-xs font-bold text-kiri-gold mb-2">今日の巡り</h3>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-kiri-gold/11 p-2 rounded-lg">
-                            <p className="text-xs text-kiri-gold">日運（今日）</p>
-                            <p className="font-bold text-sm text-white">{result.saju.today.day}</p>
-                            {result.saju.today.dayDescription && (
-                              <p className="text-xs text-kiri-gold mt-1">{result.saju.today.dayDescription}</p>
-                            )}
-                          </div>
-                          {result.saju.today.hour && (
-                            <div className="bg-kiri-gold/11 p-2 rounded-lg">
-                              <p className="text-xs text-kiri-gold">時運（読み解いた時点）</p>
-                              <p className="font-bold text-sm text-white">{result.saju.today.hour}</p>
-                              {result.saju.today.hourDescription && (
-                                <p className="text-xs text-kiri-gold mt-1">{result.saju.today.hourDescription}</p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="text-xs font-bold text-kiri-rain-ink mb-2">月運・年運</h3>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-kiri-rain/11 p-2 rounded-lg">
-                            <p className="text-xs text-kiri-rain-ink">月運（今月）</p>
-                            <p className="font-bold text-sm text-white">{result.saju.today.month}</p>
-                          </div>
-                          <div className="bg-kiri-rain/11 p-2 rounded-lg">
-                            <p className="text-xs text-kiri-rain-ink">年運（今年）</p>
-                            <p className="font-bold text-sm text-white">{result.saju.today.year}</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="text-xs font-bold text-kiri-rain-ink mb-2">大運（中長期）</h3>
-                        <div className="grid grid-cols-2 gap-2">
-                          {(!result.saju.taiun?.available || !result.saju.taiun?.current) && (
-                            <p className="text-xs text-kiri-lilac-ink">大運は、この条件では表示していません。</p>
-                          )}
-                          {result.saju.taiun?.available && result.saju.taiun?.current && Number.isFinite(result.saju.taiun.age) && (
-                            <div className="bg-kiri-rain/11 p-2 rounded-lg">
-                              <p className="text-xs text-kiri-rain-ink">現在の大運</p>
-                              <p className="font-bold text-sm text-white">{result.saju.taiun.pillar}</p>
-                              <p className="text-xs text-kiri-rain-ink mt-0.5">{result.saju.taiun.age}歳〜</p>
-                            </div>
-                          )}
-                          {result.saju.note && (
-                            <div className="bg-kiri-rain/11 p-2 rounded-lg flex items-center">
-                              <p className="text-xs text-kiri-rain-ink">
-                                {result.saju.note}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </CollapsibleSection>
-                )}
-
-                {/* テーマ別運勢セクション - メインメッセージの前に配置 */}
-                {result.themeScores && (
-                  <CollapsibleSection
-                    title="テーマ別のめやす"
-                    collapsedHint="開いて確認"
-                    isExpanded={expandedSections.themes}
-                    onToggle={() => setExpandedSections({...expandedSections, themes: !expandedSections.themes})}
-                    onInfoClick={() => setShowThemeInfo(true)}
-                  >
-                    <div className="space-y-2">
-                      <ThemeBar icon={<Heart className="w-5 h-5" />} label="恋愛・人間関係" value={result.themeScores.love} baseColor="bg-kiri-rose" />
-                      <ThemeBar icon={<Star className="w-5 h-5" />} label="お金との向き合い方" value={result.themeScores.money} baseColor="bg-kiri-gold" />
-                      <ThemeBar icon={<Zap className="w-5 h-5" />} label="仕事・学び" value={result.themeScores.work} baseColor="bg-kiri-rain" />
-                      <ThemeBar icon={<Heart className="w-5 h-5" />} label="からだのリズム" value={result.themeScores.health} baseColor="bg-kiri-leaf" />
-                    </div>
-                  </CollapsibleSection>
-                )}
-
-                {/* 今日のヒントセクション */}
-                {result.todayHints && (
-                  <CollapsibleSection
-                    title="今日のヒント"
-                    badge="色・数字・方角・距離感"
-                    collapsedHint="開いて確認"
-                    isExpanded={expandedSections.hints}
-                    onToggle={() => setExpandedSections({...expandedSections, hints: !expandedSections.hints})}
-                    onInfoClick={() => setShowHintsInfo(true)}
-                  >
-                    {/* 4つの灯り（D-54・案1）。しるしを押したものだけ値と Kiri の文を出す */}
-                    <HintLamps hints={result.todayHints} onInfoClick={(key) => setShowHintInfo({...showHintInfo, [key]: true})} />
-                  </CollapsibleSection>
-                )}
 
                 {/* メインメッセージ */}
                 <div className="kiri-card-strong rounded-xl p-4 text-white">

@@ -685,3 +685,70 @@ html[data-kiri-large-text] .kiri-side { display: none; }
   .kiri-hint-reading { animation: none; }
   .kiri-hint-glyph { transition: none; }
 }
+
+/* 朝の「今日のささやき」＝夜明けの色（D-59・ひとみうさ 2026-12-10）。夜色の決まり（D-13）の例外はこの画面だけ */
+:root { --kiri-dawn-top: #d9d0ee; }
+.kiri-dawn {
+  --dawn-ink: #352c4b;
+  --dawn-sub: #564a70;
+  --dawn-accent: #704a14;
+  --dawn-ring: #a5783a;
+  --dawn-face: rgba(255, 255, 255, 0.5);
+  --dawn-line: rgba(107, 90, 143, 0.24);
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  color: var(--dawn-ink);
+  background: linear-gradient(180deg, var(--kiri-dawn-top) 0%, #efd9e6 38%, #fae3d4 70%, #fdf1d8 100%);
+}
+/* 上下のセーフエリアと、引っぱったときに見える地の色も夜明けに */
+html[data-kiri-dawn] { --background: #d9d0ee; background: linear-gradient(180deg, #d9d0ee 50%, #fdf1d8 50%); }
+html[data-kiri-dawn] body { background: transparent; }
+html[data-kiri-dawn] body::before { background: rgba(217, 208, 238, 0.94); }
+.kiri-dawn-mist { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.kiri-dawn-mist span { position: absolute; border-radius: 9999px; filter: blur(44px); will-change: transform; animation: kiri-dawn-drift 18s ease-in-out infinite alternate; }
+.kiri-dawn-mist span:nth-child(1) { top: -40px; left: 50%; width: 300px; height: 300px; margin-left: -150px; background: #fff; opacity: 0.75; }
+.kiri-dawn-mist span:nth-child(2) { right: -90px; bottom: 80px; width: 260px; height: 220px; background: #f7cfdc; opacity: 0.6; animation-delay: -6s; }
+.kiri-dawn-mist span:nth-child(3) { bottom: -40px; left: -80px; width: 260px; height: 220px; background: #c9d8f5; opacity: 0.7; animation-delay: -11s; }
+@keyframes kiri-dawn-drift { to { transform: translate3d(24px, -18px, 0) scale(1.12); } }
+.kiri-dawn-in { animation: kiri-hint-in 0.5s ease both; }
+.kiri-dawn-sub, .kiri-dawn .kiri-hint-kind, .kiri-dawn .kiri-hint-lamp-label, .kiri-dawn .kiri-hint-kana { color: var(--dawn-sub); }
+.kiri-dawn-card, .kiri-dawn-cell { background: var(--dawn-face); }
+.kiri-dawn-card { border: 1px solid var(--dawn-line); }
+.kiri-dawn-track { height: 8px; border-radius: 9999px; overflow: hidden; background: var(--dawn-line); }
+.kiri-dawn-track span { display: block; height: 100%; border-radius: 9999px; filter: saturate(1.5) brightness(0.78); }
+.kiri-dawn-more { border: 1px solid var(--dawn-sub); background: var(--dawn-face); }
+.kiri-dawn-more svg { transition: transform 0.3s ease; }
+.kiri-dawn-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.kiri-dawn-link { color: var(--dawn-accent); }
+.kiri-dawn .kiri-dawn-kiri { background: #4a416b; box-shadow: 0 0 0 1px var(--dawn-line); }
+.kiri-dawn button:focus-visible { outline: 2px solid var(--dawn-ink); outline-offset: 2px; }
+/* しるしの絵は夜の白で描いてあるので、この画面では濃い紫に */
+.kiri-dawn .kiri-hint-glyph { background: var(--dawn-face); box-shadow: 0 0 0 1px var(--dawn-line); }
+.kiri-dawn .kiri-hint-numeral { color: var(--dawn-ink); }
+.kiri-dawn .kiri-hint-glyph svg [fill="#fff"] { fill: var(--dawn-ink); }
+.kiri-dawn .kiri-hint-glyph svg [fill="#20182b"] { fill: #fff; }
+.kiri-dawn .kiri-hint-glyph svg [fill^="rgba(214"] { fill: rgba(86, 74, 112, 0.45); }
+.kiri-dawn .kiri-hint-glyph svg [stroke="#fff"], .kiri-dawn .kiri-hint-glyph svg [stroke^="rgba(255"] { stroke: var(--dawn-ink); }
+.kiri-dawn .kiri-hint-glyph svg [stroke^="rgba(214"] { stroke: rgba(86, 74, 112, 0.45); }
+.kiri-dawn .kiri-hint-lamp[aria-selected="true"] { background: var(--dawn-face); }
+.kiri-dawn .kiri-hint-lamp[aria-selected="true"] .kiri-hint-glyph { box-shadow: 0 0 0 2px var(--dawn-ring); }
+.kiri-dawn .kiri-hint-lamp[aria-selected="true"] .kiri-hint-lamp-label { color: var(--dawn-accent); }
+/* 大きいしるし */
+.kiri-hint-hero { display: flex; justify-content: center; }
+.kiri-hint-hero .kiri-hint-glyph { width: 128px; height: 128px; }
+.kiri-hint-hero .kiri-hint-numeral { font-size: 3.75rem; }
+.kiri-hint-hero-color .kiri-hint-glyph svg { transform: scale(1.5); }
+.kiri-dawn .kiri-hint-hero .kiri-hint-glyph { box-shadow: 0 0 0 1px var(--dawn-line), 0 0 56px #fff; }
+/* 短い言葉は行の長さをそろえる（まん中ぞろえなので、最後の行が 1〜2 文字にならないように） */
+.kiri-hint-words { text-align: center; text-wrap: balance; }
+
+/* 夜の「おかえりなさい」（D-59）。記録の画面の上に重ねる。ロック画面（z 90）より下 */
+.kiri-welcome { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; text-align: center; background-color: var(--kiri-night); }
+.kiri-welcome-words { display: flex; flex-direction: column; align-items: center; animation: kiri-hint-in 0.7s ease both; }
+.kiri-welcome-leave { pointer-events: none; animation: kiri-lock-leave 700ms ease forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .kiri-dawn-mist span, .kiri-dawn-in, .kiri-welcome-words { animation: none; }
+  .kiri-dawn-more svg { transition: none; }
+  .kiri-welcome-leave { animation: none; opacity: 0; }
+}

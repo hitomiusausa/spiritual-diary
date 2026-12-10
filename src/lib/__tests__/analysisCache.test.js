@@ -9,7 +9,7 @@ import {
 } from "../analysisCache";
 
 const T0 = new Date(Date.UTC(2026, 9, 8, 3, 0, 0)); // 2026-10-08 12:00 JST
-const NEXT_DAY = new Date(Date.UTC(2026, 9, 8, 15, 30, 0)); // 2026-10-09 00:30 JST
+const NEXT_DAY = new Date(Date.UTC(2026, 9, 8, 20, 30, 0)); // 2026-10-09 05:30 JST（Kiri の1日は朝 5 時から。D-59）
 const INPUT = {
   userProfile: { birthDate: "1990-04-01", birthTime: "08:30", gender: "female", nickname: "みう" },
   biorhythm: { p: 10, e: -20, i: 30 },

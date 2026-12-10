@@ -2,13 +2,14 @@
 // iOS はロック中に画面（WKWebView）を止めて読み込み直すことがあり、そのたびに入力画面から始まっていた。
 // 結果を見ていたら、その「夜」のうちは同じ結果を開く。日付の区切りは朝 5 時（0〜5 時は前の日のつづき）。
 // 端末の中だけに置く（D-18）。記録を消したら一緒に消す。
-import { deviceTimeZone, zonedDateKey } from "./localTime";
+import { KIRI_DAY_START_HOUR, dayPart, kiriDayKey } from "./kiriDay";
+import { deviceTimeZone } from "./localTime";
 
 export const LAST_VIEW_STORAGE_KEY = "spiritual-diary.lastView.v1";
-export const VIEW_DAY_START_HOUR = 5; // この時刻より前は前の日あつかい
+export const VIEW_DAY_START_HOUR = KIRI_DAY_START_HOUR; // この時刻より前は前の日あつかい
 
 export function viewDayKey(date, timeZone = deviceTimeZone()) {
-  return zonedDateKey(new Date(date.getTime() - VIEW_DAY_START_HOUR * 3600_000), timeZone);
+  return kiriDayKey(date, timeZone);
 }
 
 export function saveLastView(storage, { result, entry }, now = new Date(), timeZone = deviceTimeZone()) {
@@ -32,6 +33,8 @@ export function loadLastView(storage, now = new Date(), timeZone = deviceTimeZon
     const data = JSON.parse(raw);
     const ok = data?.v === 1 && typeof data.day === "string" && data.result && typeof data.result === "object" && data.entry && typeof data.entry === "object";
     if (!ok || data.day !== viewDayKey(now, timeZone)) { clearLastView(storage); return null; }
+    // 朝（5〜16 時）に見た結果は、夜になったら戻さない（夜はおかえりと記録から。D-59）
+    if (dayPart(new Date(data.at), timeZone) === "morning" && dayPart(now, timeZone) === "evening") { clearLastView(storage); return null; }
     const time = Date.parse(data.result.timestamp);
     return { entry: data.entry, result: { ...data.result, timestamp: Number.isFinite(time) ? new Date(time) : now } };
   } catch {

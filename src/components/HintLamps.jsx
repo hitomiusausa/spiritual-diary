@@ -5,9 +5,9 @@ import { HelpCircle } from 'lucide-react';
 import { distanceLevel } from '@/lib/todayHints';
 import { keepLastLine } from '@/lib/keepLastLine';
 
-// 今日のヒント「4つの灯り」（D-54・案1）。
-// 上に4つの「しるし」を横一列。押したものだけ、下の淡い塗りの中に値と Kiri の文が出る。
-// 色の決まり（D-52）：色はしるしの絵の中だけ。値は白、項目名は薄紫、選んでいるしるしは金のふち。
+// 今日のささやきの4つのしるし（D-54 の「4つの灯り」を、D-59 で朝の画面の形に）。
+// 上に選んだしるしを大きく、値と Kiri の文。下に4つを横一列。押すと上が入れ替わる。最初は「色」。
+// 色の決まり（D-52）：色はしるしの絵の中だけ。文字の色は置いた画面（.kiri-dawn）が決める。
 
 export const HINT_KEYS = Object.freeze([
   Object.freeze({ key: 'color', label: '色' }),
@@ -124,8 +124,6 @@ export default function HintLamps({ hints, onInfoClick }) {
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef([]);
   const baseId = useId().replace(/:/g, '');
-  const current = HINT_KEYS[selected];
-  const hint = hints[current.key];
 
   // ←→ で灯りを移る（タブの作法）
   const onKeyDown = (event) => {
@@ -139,7 +137,43 @@ export default function HintLamps({ hints, onInfoClick }) {
 
   return (
     <div>
-      <div className="kiri-dt-hint-grid grid grid-cols-4 gap-1.5" role="tablist" aria-label="今日のヒント" onKeyDown={onKeyDown}>
+      {/* 4つ分を同じ場所に重ねて置き、選んだものだけ見せる（言葉の長さが違っても、下の灯りが動かない） */}
+      <div className="grid">
+        {HINT_KEYS.map(({ key, label }, index) => {
+          const shown = hints[key];
+          return (
+            <div
+              key={key}
+              id={`${baseId}-panel-${key}`}
+              role="tabpanel"
+              aria-labelledby={`${baseId}-tab-${key}`}
+              className={`[grid-area:1/1] text-center ${index === selected ? 'kiri-hint-reading' : 'invisible'}`}
+            >
+              <div className={`kiri-hint-hero kiri-hint-hero-${key}`}><Glyph hintKey={key} hint={shown} id={`${baseId}-hero-${key}`} /></div>
+              <p className="kiri-hint-kind text-xs mt-3 flex items-center justify-center gap-2">
+                今日の{label}
+                <button
+                  type="button"
+                  aria-label={`${label}の説明`}
+                  onClick={(event) => { event.currentTarget.focus(); onInfoClick(key); }}
+                  className="kiri-hit"
+                >
+                  <HelpCircle className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </p>
+              <p className="kiri-hint-value font-display text-2xl font-bold tracking-[0.03em] leading-normal">
+                {hintDisplayValue(key, shown)}
+                {shown.kana && <span className="kiri-hint-kana font-sans text-sm font-medium tracking-normal ml-0.5">（{shown.kana}）</span>}
+              </p>
+              {voiceParts(key, shown).map((part, partIndex) => (
+                <p key={partIndex} className="kiri-voice kiri-hint-words">{keepLastLine(part)}</p>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="kiri-dt-hint-grid grid grid-cols-4 gap-1.5 mt-4" role="tablist" aria-label="今日のささやき" onKeyDown={onKeyDown}>
         {HINT_KEYS.map(({ key, label }, index) => (
           <button
             key={key}
@@ -148,44 +182,15 @@ export default function HintLamps({ hints, onInfoClick }) {
             role="tab"
             id={`${baseId}-tab-${key}`}
             aria-selected={index === selected}
-            aria-controls={`${baseId}-panel`}
+            aria-controls={`${baseId}-panel-${key}`}
             aria-label={`${label}：${hintDisplayValue(key, hints[key])}`}
             tabIndex={index === selected ? 0 : -1}
             onClick={() => setSelected(index)}
             className="kiri-hint-lamp flex flex-col items-center gap-2 rounded-xl py-2 transition-colors"
           >
             <Glyph hintKey={key} hint={hints[key]} id={`${baseId}-${key}`} />
-            <span className="kiri-hint-lamp-label text-xs text-kiri-lilac-ink tracking-[0.04em]">{label}</span>
+            <span className="kiri-hint-lamp-label text-xs tracking-[0.04em]">{label}</span>
           </button>
-        ))}
-      </div>
-
-      <div
-        key={current.key}
-        id={`${baseId}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${baseId}-tab-${current.key}`}
-        className="kiri-hint-reading kiri-question-panel mt-3 rounded-xl p-4"
-      >
-        <div className="flex items-start gap-2">
-          <div className="min-w-0">
-            <p className="text-xs text-kiri-lilac-ink tracking-[0.08em]">{current.label}</p>
-            <p className="kiri-hint-value font-display text-xl font-bold text-white tracking-[0.03em] leading-snug mt-0.5 mb-2">
-              {hintDisplayValue(current.key, hint)}
-              {hint.kana && <span className="kiri-hint-kana font-sans text-sm font-medium text-kiri-lilac-ink tracking-normal ml-0.5">（{hint.kana}）</span>}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label={`${current.label}の説明`}
-            onClick={(event) => { event.currentTarget.focus(); onInfoClick(current.key); }}
-            className="kiri-hit ml-auto mt-1 shrink-0 text-kiri-lilac-ink hover:text-kiri-gold transition-colors"
-          >
-            <HelpCircle className="w-4 h-4" />
-          </button>
-        </div>
-        {voiceParts(current.key, hint).map((part, index) => (
-          <p key={index} className={`kiri-voice text-white${index ? ' mt-2' : ''}`}>{keepLastLine(part)}</p>
         ))}
       </div>
     </div>

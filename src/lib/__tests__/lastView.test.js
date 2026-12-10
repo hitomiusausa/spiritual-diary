@@ -25,6 +25,12 @@ describe("lastView（ロックから戻ったら同じ夜の結果へ・D-57）"
     expect(loadLastView(s, at("2026-12-10T05:10:00"), TZ)).toBeNull();
     expect(s.m.has(LAST_VIEW_STORAGE_KEY)).toBe(false);
   });
+  it("朝に見た結果は、昼までは戻し、夜（16 時から）は戻さない（D-59）", () => {
+    const s = store();
+    saveLastView(s, view, at("2026-12-10T08:00:00"), TZ);
+    expect(loadLastView(s, at("2026-12-10T15:59:00"), TZ)?.entry.event).toBe("散歩");
+    expect(loadLastView(s, at("2026-12-10T16:00:00"), TZ)).toBeNull();
+  });
   it("壊れたものは消す・clearLastView で消える", () => {
     const s = store();
     s.setItem(LAST_VIEW_STORAGE_KEY, "{oops");

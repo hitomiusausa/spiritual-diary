@@ -3,6 +3,8 @@
 // プラグインは動的 import にして、Web では読み込まない。失敗しても画面の動作は止めない。
 
 export const NIGHT_COLOR = "#171522";
+// 朝の画面のいちばん上の色（globals.css の --kiri-dawn-top と同じ）
+export const DAWN_COLOR = "#d9d0ee";
 // 起動処理がどこかで止まっても、スプラッシュを出しっぱなしにしない上限（ミリ秒）。
 export const SPLASH_FALLBACK_MS = 3000;
 
@@ -40,8 +42,8 @@ export async function haptic(kind, { native = isNativePlatform(), load = loadHap
   }
 }
 
-// ステータスバーは明るい文字（Style.Dark）。背景色の指定は Android 向けで、iOS では無視されうる。
-export async function applyStatusBar({ native = isNativePlatform(), load = loadStatusBar } = {}) {
+// ステータスバーは夜の画面では明るい文字（Style.Dark）、朝の明るい画面（dawn）では濃い文字（Style.Light。D-59）。背景色の指定は Android 向けで、iOS では無視されうる。
+export async function applyStatusBar({ dawn = false, native = isNativePlatform(), load = loadStatusBar } = {}) {
   if (!native) return;
   let mod;
   try {
@@ -50,12 +52,12 @@ export async function applyStatusBar({ native = isNativePlatform(), load = loadS
     return;
   }
   try {
-    await mod.StatusBar.setStyle({ style: mod.Style.Dark });
+    await mod.StatusBar.setStyle({ style: dawn ? mod.Style.Light : mod.Style.Dark });
   } catch {
     // 何もしない
   }
   try {
-    await mod.StatusBar.setBackgroundColor({ color: NIGHT_COLOR });
+    await mod.StatusBar.setBackgroundColor({ color: dawn ? DAWN_COLOR : NIGHT_COLOR });
   } catch {
     // iOS では未対応のことがある
   }
