@@ -1,0 +1,340 @@
+From 5bb713c30a58ab8ea7a90dfe6d4cfdf7cc7a8c5d Mon Sep 17 00:00:00 2001
+From: hitomiusausa <hitomiusausa@gmail.com>
+Date: Thu, 10 Dec 2026 22:37:09 +0900
+Subject: [PATCH] Kiri: move Talk before Care; swipeable app screens on phones
+ and tablets
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ assets/css/kiri.css | 29 +++++++++++---
+ en/kiri.html        | 98 +++++++++++++++++++++++++++------------------
+ kiri.html           | 98 +++++++++++++++++++++++++++------------------
+ 3 files changed, 144 insertions(+), 81 deletions(-)
+
+diff --git a/assets/css/kiri.css b/assets/css/kiri.css
+index dec47f2..1323e4f 100644
+--- a/assets/css/kiri.css
++++ b/assets/css/kiri.css
+@@ -135,10 +135,8 @@ html[lang="en"] .k-note{line-height:1.75;letter-spacing:.01em}
+ .k-steps.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;max-width:1280px}
+ .k-steps.four .k-step{padding:22px 20px 28px}
+ .k-steps.four .k-step h3{font-size:17px}
+-@media (min-width:641px) and (max-width:1100px){.k-steps.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+-@media (max-width:640px){.k-steps.four{grid-template-columns:1fr}}
+ 
+-/* 03 Care */
++/* 04 Care */
+ .k-care{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1180px}
+ .k-care li{
+   display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;
+@@ -150,7 +148,7 @@ html[lang="en"] .k-care h3{letter-spacing:.01em}
+ .k-care p{color:var(--k-lilac-ink);font-size:13.5px;line-height:2;letter-spacing:.04em}
+ html[lang="en"] .k-care p{font-size:14px;line-height:1.75;letter-spacing:.01em}
+ 
+-/* 04 Talk with Kiri — 有料のオプションは金の細い光で示す（新しい色は足さない） */
++/* 03 Talk with Kiri — 有料のオプションは金の細い光で示す（新しい色は足さない） */
+ .k-talk{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:6vw;align-items:center;max-width:1180px}
+ .k-talk figure{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 0 0 1px rgba(232,201,142,.3),0 40px 90px rgba(0,0,0,.45)}
+ .k-talk figure img{width:100%;height:100%;object-fit:cover;display:block}
+@@ -234,7 +232,6 @@ html[lang="en"] .k-table dt{letter-spacing:.06em}
+ 
+ @media (max-width:900px){
+   .k-meet,.k-talk,.k-info,.k-valley .k-cap{grid-template-columns:1fr;gap:6vh}
+-  .k-steps{grid-template-columns:1fr}
+   .k-care{grid-template-columns:1fr}
+ }
+ @media (max-width:640px){
+@@ -258,6 +255,28 @@ html[lang="en"] .k-table dt{letter-spacing:.06em}
+   .k-cta{gap:8px;margin-top:2.6vh}
+   .k-cta .k-btn,.k-cta .k-soon{flex:1 1 auto;justify-content:center;padding:12px 10px;gap:7px;font-size:12px;letter-spacing:.02em;white-space:nowrap}
+ }
++/* スマホ・タブレット：アプリの画面は横スクロール（次のカードを少し見せる） */
++.k-dots{display:none}
++@media (max-width:1100px){
++  .kiri-world .k-steps,.kiri-world .k-steps.four{
++    display:flex;gap:14px;max-width:none;margin-left:-6vw;margin-right:-6vw;padding:4px 6vw 10px;
++    overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 6vw;
++    scrollbar-width:none;-webkit-overflow-scrolling:touch;
++  }
++  .k-steps::-webkit-scrollbar{display:none}
++  .kiri-world .k-steps .k-step{flex:0 0 min(76vw,320px);scroll-snap-align:start;opacity:1;transform:none}
++  .k-steps:focus-visible{outline:2px solid var(--k-gold);outline-offset:-2px;border-radius:24px}
++  .k-steps .k-phone{width:min(100%,230px)}
++  .kiri-world .k-steps .k-step{padding-left:20px;padding-right:20px}
++  .kiri-world .k-steps .k-step h3{font-size:16px;letter-spacing:.02em}
++  .k-gold h3 i{margin-right:7px}
++  .k-hum button{font-size:12.5px;letter-spacing:0;gap:8px;padding:8px 12px}
++  .k-dots{display:flex;justify-content:center;margin-top:6px}
++  .k-dots button{width:32px;height:32px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
++  .k-dots button::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--k-lilac);opacity:.4;transition:width .25s,opacity .25s,background .25s}
++  .k-dots button[aria-current]::before{width:20px;background:var(--k-gold);opacity:1}
++  .k-dots button:focus-visible{outline:2px solid var(--k-gold);outline-offset:-3px;border-radius:8px}
++}
+ @media (prefers-reduced-motion:reduce){
+   .k-fog,.k-mark::before{animation:none}
+ }
+diff --git a/en/kiri.html b/en/kiri.html
+index 4aa3d25..5f602a3 100644
+--- a/en/kiri.html
++++ b/en/kiri.html
+@@ -27,7 +27,7 @@
+ <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Hanken+Grotesk:wght@200;300;400;500;600&family=Noto+Sans+JP:wght@200;300;400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+ <link rel="stylesheet" href="../assets/css/style.css?v=20261115a">
+-<link rel="stylesheet" href="../assets/css/kiri.css?v=20261210e">
++<link rel="stylesheet" href="../assets/css/kiri.css?v=20261210g">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest.webp" media="(min-width:641px)">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest-sp.webp" media="(max-width:640px)">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/en/kiri", "operatingSystem": "iOS, Web", "inLanguage": "ja", "description": "A quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy of a misty valley. Entries are stored on the user's device.", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "KUGA Inc.", "url": "https://kugainc.com/en/"}}</script>
+@@ -124,45 +124,9 @@
+     <p class="k-note rv">The app is in Japanese; the entries and messages on these screens are samples. Kiri's words are reflections written by AI. They do not predict the future or diagnose anything. Please use them as one small way to look at your day.</p>
+   </section>
+ 
+-  <section id="care">
+-    <div class="sec-head rv">
+-      <span class="num">03</span><h2>Care</h2><span class="jp">SO YOU CAN WRITE AT EASE</span>
+-    </div>
+-    <ul class="k-care">
+-      <li class="rv">
+-        <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+-        <div>
+-          <h3>Your entries stay on your device</h3>
+-          <p>Your journal and reading history are saved on your phone (or in your browser, for the web version). We don't keep your journal on our servers. You can also export a backup.</p>
+-        </div>
+-      </li>
+-      <li class="rv rv-d1">
+-        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+-        <div>
+-          <h3>App lock</h3>
+-          <p>In the iPhone app, you can require Face ID, Touch ID or your passcode to open Kiri. The check is done by your device; Kiri never receives your face or fingerprint data.</p>
+-        </div>
+-      </li>
+-      <li class="rv">
+-        <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+-        <div>
+-          <h3>Sent to AI only when Kiri reads</h3>
+-          <p>Only for a reading or a conversation, the needed text is sent to AI (Claude, by the US company Anthropic). We ask for your consent first.</p>
+-        </div>
+-      </li>
+-      <li class="rv rv-d1">
+-        <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
+-        <div>
+-          <h3>On hard days, a place to call</h3>
+-          <p>If you write words of deep distress, Kiri shows 24-hour support lines (in Japan) before anything else, and reminds you that you don't have to carry it alone.</p>
+-        </div>
+-      </li>
+-    </ul>
+-  </section>
+-
+   <section id="talk">
+     <div class="sec-head rv">
+-      <span class="num">04</span><h2>Talk with Kiri</h2><span class="jp">IN-APP SUBSCRIPTION</span>
++      <span class="num">03</span><h2>Talk with Kiri</h2><span class="jp">IN-APP SUBSCRIPTION</span>
+     </div>
+     <div class="k-talk">
+       <figure class="rv"><img src="../assets/img/kiri-lantern.webp" alt="A moonlit valley. At the roots of an old tree, beside a lantern and an open journal, Kiri, a rabbit made of pale rainbow mist, glows softly" width="800" height="1000" loading="lazy"><figcaption>On a moonlit night, Kiri listens beside your journal (illustration)</figcaption></figure>
+@@ -204,6 +168,42 @@
+     </div>
+   </section>
+ 
++  <section id="care">
++    <div class="sec-head rv">
++      <span class="num">04</span><h2>Care</h2><span class="jp">SO YOU CAN WRITE AT EASE</span>
++    </div>
++    <ul class="k-care">
++      <li class="rv">
++        <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
++        <div>
++          <h3>Your entries stay on your device</h3>
++          <p>Your journal and reading history are saved on your phone (or in your browser, for the web version). We don't keep your journal on our servers. You can also export a backup.</p>
++        </div>
++      </li>
++      <li class="rv rv-d1">
++        <i class="fa-solid fa-lock" aria-hidden="true"></i>
++        <div>
++          <h3>App lock</h3>
++          <p>In the iPhone app, you can require Face ID, Touch ID or your passcode to open Kiri. The check is done by your device; Kiri never receives your face or fingerprint data.</p>
++        </div>
++      </li>
++      <li class="rv">
++        <i class="fa-solid fa-cloud" aria-hidden="true"></i>
++        <div>
++          <h3>Sent to AI only when Kiri reads</h3>
++          <p>Only for a reading or a conversation, the needed text is sent to AI (Claude, by the US company Anthropic). We ask for your consent first.</p>
++        </div>
++      </li>
++      <li class="rv rv-d1">
++        <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
++        <div>
++          <h3>On hard days, a place to call</h3>
++          <p>If you write words of deep distress, Kiri shows 24-hour support lines (in Japan) before anything else, and reminds you that you don't have to carry it alone.</p>
++        </div>
++      </li>
++    </ul>
++  </section>
++
+   <section id="valley">
+     <div class="sec-head rv">
+       <span class="num">05</span><h2>The Valley</h2><span class="jp">WHERE KIRI LIVES</span>
+@@ -286,5 +286,27 @@
+   });
+ })();
+ </script>
++<script>
++/* 横スクロールのカードの下に、いま何枚目かの点を出す */
++document.querySelectorAll('.k-steps').forEach(function(s){
++  var cs=[].slice.call(s.children),d=document.createElement('div');d.className='k-dots';
++  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
++  s.tabIndex=0;s.setAttribute('role','group');s.setAttribute('aria-label','App screens (scroll sideways)');
++  function x(c){return c.offsetLeft-cs[0].offsetLeft;}
++  var bs=cs.map(function(c,i){var b=document.createElement('button');b.type='button';
++    b.setAttribute('aria-label',c.querySelector('h3').textContent);
++    b.addEventListener('click',function(){s.scrollTo({left:x(c),behavior:calm?'auto':'smooth'});});d.appendChild(b);return b;});
++  s.after(d);
++  function mark(){
++    var end=s.scrollLeft>=s.scrollWidth-s.clientWidth-4,k=0;
++    cs.forEach(function(c,i){if(Math.abs(x(c)-s.scrollLeft)<Math.abs(x(cs[k])-s.scrollLeft))k=i;});
++    if(end&&s.scrollLeft>0)k=cs.length-1;
++    bs.forEach(function(b,i){if(i===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
++  }
++  s.addEventListener('scroll',function(){requestAnimationFrame(mark);},{passive:true});
++  function fit(){s.tabIndex=s.scrollWidth>s.clientWidth+4?0:-1;mark();}
++  addEventListener('resize',fit);fit();
++});
++</script>
+ </body>
+ </html>
+diff --git a/kiri.html b/kiri.html
+index 60ec26f..25ad1a7 100644
+--- a/kiri.html
++++ b/kiri.html
+@@ -27,7 +27,7 @@
+ <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Sans+JP:wght@200;300;400;500;600&family=Zen+Kaku+Gothic+New:wght@300;400;500&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+ <link rel="stylesheet" href="assets/css/style.css?v=20261115a">
+-<link rel="stylesheet" href="assets/css/kiri.css?v=20261210e">
++<link rel="stylesheet" href="assets/css/kiri.css?v=20261210g">
+ <link rel="preload" as="image" href="assets/img/kiri-forest.webp" media="(min-width:641px)">
+ <link rel="preload" as="image" href="assets/img/kiri-forest-sp.webp" media="(max-width:640px)">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/kiri", "operatingSystem": "iOS, Web", "inLanguage": "ja", "description": "気分と出来事を書きとめて、霧の谷に住む妖精Kiriと静かに振り返るノート。記録は利用者の端末の中に保存します。", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "くうが株式会社", "url": "https://kugainc.com/"}}</script>
+@@ -124,45 +124,9 @@
+     <p class="k-note rv">画面の記録と文章は見本です。Kiriの言葉は、AIがつくる読みものです。先のことを言い当てたり、診断したりするものではありません。今日の自分を眺める、ひとつの手がかりとしてお使いください。</p>
+   </section>
+ 
+-  <section id="care">
+-    <div class="sec-head rv">
+-      <span class="num">03</span><h2>Care</h2><span class="jp">安心して書けるように</span>
+-    </div>
+-    <ul class="k-care">
+-      <li class="rv">
+-        <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+-        <div>
+-          <h3>記録は、あなたの端末の中に</h3>
+-          <p>日記や読み解きの履歴は、あなたのスマホ（ブラウザー版ではブラウザー）の中に保存します。運営のサーバーに日記をためることはありません。バックアップの書き出しもできます。</p>
+-        </div>
+-      </li>
+-      <li class="rv rv-d1">
+-        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+-        <div>
+-          <h3>アプリのロック</h3>
+-          <p>iPhoneアプリでは、Face ID・Touch ID・端末のパスコードで開く設定ができます。確認は端末が行い、顔や指紋の情報をKiriが受け取ることはありません。</p>
+-        </div>
+-      </li>
+-      <li class="rv">
+-        <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+-        <div>
+-          <h3>AIに送るのは、読み解くときだけ</h3>
+-          <p>読み解きや会話のときだけ、必要な内容をAI（米国の会社 Anthropic社のClaude）に送ります。はじめに同意をいただいてから使います。</p>
+-        </div>
+-      </li>
+-      <li class="rv rv-d1">
+-        <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
+-        <div>
+-          <h3>つらい日には、相談窓口を</h3>
+-          <p>つらさの言葉が書かれたときは、読み解きよりも先に、24時間の相談窓口をご案内します。Kiriは、ひとりで抱えなくていいことを伝えます。</p>
+-        </div>
+-      </li>
+-    </ul>
+-  </section>
+-
+   <section id="talk">
+     <div class="sec-head rv">
+-      <span class="num">04</span><h2>Talk with Kiri</h2><span class="jp">Kiriと話す</span>
++      <span class="num">03</span><h2>Talk with Kiri</h2><span class="jp">Kiriと話す</span>
+     </div>
+     <div class="k-talk">
+       <figure class="rv"><img src="assets/img/kiri-lantern.webp" alt="月夜の谷。古い木の根もとで、ランタンと開いた日記のそばに、淡い虹色の霧のうさぎKiriがぼんやりと灯っている" width="800" height="1000" loading="lazy"><figcaption>月灯りの夜、日記のそばで話を聞くKiri（イメージ）</figcaption></figure>
+@@ -204,6 +168,42 @@
+     </div>
+   </section>
+ 
++  <section id="care">
++    <div class="sec-head rv">
++      <span class="num">04</span><h2>Care</h2><span class="jp">安心して書けるように</span>
++    </div>
++    <ul class="k-care">
++      <li class="rv">
++        <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
++        <div>
++          <h3>記録は、あなたの端末の中に</h3>
++          <p>日記や読み解きの履歴は、あなたのスマホ（ブラウザー版ではブラウザー）の中に保存します。運営のサーバーに日記をためることはありません。バックアップの書き出しもできます。</p>
++        </div>
++      </li>
++      <li class="rv rv-d1">
++        <i class="fa-solid fa-lock" aria-hidden="true"></i>
++        <div>
++          <h3>アプリのロック</h3>
++          <p>iPhoneアプリでは、Face ID・Touch ID・端末のパスコードで開く設定ができます。確認は端末が行い、顔や指紋の情報をKiriが受け取ることはありません。</p>
++        </div>
++      </li>
++      <li class="rv">
++        <i class="fa-solid fa-cloud" aria-hidden="true"></i>
++        <div>
++          <h3>AIに送るのは、読み解くときだけ</h3>
++          <p>読み解きや会話のときだけ、必要な内容をAI（米国の会社 Anthropic社のClaude）に送ります。はじめに同意をいただいてから使います。</p>
++        </div>
++      </li>
++      <li class="rv rv-d1">
++        <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
++        <div>
++          <h3>つらい日には、相談窓口を</h3>
++          <p>つらさの言葉が書かれたときは、読み解きよりも先に、24時間の相談窓口をご案内します。Kiriは、ひとりで抱えなくていいことを伝えます。</p>
++        </div>
++      </li>
++    </ul>
++  </section>
++
+   <section id="valley">
+     <div class="sec-head rv">
+       <span class="num">05</span><h2>The Valley</h2><span class="jp">霧の谷のこと</span>
+@@ -294,5 +294,27 @@ document.querySelectorAll('.kiri-world p:not(.k-voice):not(.n):not(.k-name), .k-
+   });
+ })();
+ </script>
++<script>
++/* 横スクロールのカードの下に、いま何枚目かの点を出す */
++document.querySelectorAll('.k-steps').forEach(function(s){
++  var cs=[].slice.call(s.children),d=document.createElement('div');d.className='k-dots';
++  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
++  s.tabIndex=0;s.setAttribute('role','group');s.setAttribute('aria-label','アプリの画面（横にスクロールできます）');
++  function x(c){return c.offsetLeft-cs[0].offsetLeft;}
++  var bs=cs.map(function(c,i){var b=document.createElement('button');b.type='button';
++    b.setAttribute('aria-label',c.querySelector('h3').textContent);
++    b.addEventListener('click',function(){s.scrollTo({left:x(c),behavior:calm?'auto':'smooth'});});d.appendChild(b);return b;});
++  s.after(d);
++  function mark(){
++    var end=s.scrollLeft>=s.scrollWidth-s.clientWidth-4,k=0;
++    cs.forEach(function(c,i){if(Math.abs(x(c)-s.scrollLeft)<Math.abs(x(cs[k])-s.scrollLeft))k=i;});
++    if(end&&s.scrollLeft>0)k=cs.length-1;
++    bs.forEach(function(b,i){if(i===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
++  }
++  s.addEventListener('scroll',function(){requestAnimationFrame(mark);},{passive:true});
++  function fit(){s.tabIndex=s.scrollWidth>s.clientWidth+4?0:-1;mark();}
++  addEventListener('resize',fit);fit();
++});
++</script>
+ </body>
+ </html>
+-- 
+2.50.1 (Apple Git-155)
+
