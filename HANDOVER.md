@@ -1,3 +1,9 @@
+## ★★★★★★★ 次回はここから（2026-12-10 深夜・Kiri 特別サイトが完成・公開待ち）
+- **特別サイト（kugainc.com/kiri・日英）**：置き場＝`/Users/usausagi/Documents/AI_Playground/spiritual-diary-qa/kuga-site-kiri`（枝 kiri-special-20261210・未 push）。消えたときの控え＝`docs/plans/2026-12-10/kuga-site/0001〜0007`（kuga-corporate-site の main e0f902e の上。11-16 の古い patch は使わない）。見るには `python3 -m http.server 8931` → http://127.0.0.1:8931/kiri.html
+- **アプリ側（D-60・未 push）**：ハミングを購入画面の約束・規約・サポート・特商法に入れた。test 1390・lint・cf:build・check-web-bundle OK
+- 次：① ひとみうさの見た目 OK ② push はアプリ（agent/premium-20261116→main）が先、サイトがあと（規約にハミングが載ってからサイトで約束するため）。push はひとみうさ ③ 購入画面の4行は次の iOS ビルド（1.0 (7)）から。iPhone で見え方を確認 ④ 審査前に ASC のサブスク説明もそろえる
+- アプリの画面の絵は、本番に架空の記録を入れて撮った（390×844・2倍）。アプリの見た目を変えたら撮り直す
+
 ## ★★★★★★ 次回はここから（2026-12-10 夜おわり・本番反映済み＋TestFlight 1.0 (6) アップロード済み）
 **いまの状態**: main=6dccbbd が本番（kiri.kugainc.com）に反映済み。TestFlight 1.0 (6) はアップロード済み（Apple の処理・内部グループへの追加は未確認）。審査にはまだ一度も出していない。
 

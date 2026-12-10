@@ -1,0 +1,25 @@
+From 7dfe907e76127b309656736f36fb0c24442e88cb Mon Sep 17 00:00:00 2001
+From: preview <preview@local>
+Date: Wed, 9 Dec 2026 22:38:38 +0900
+Subject: [PATCH 6/7] Kiri page (JA): look back on the month's moods
+
+---
+ kiri.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kiri.html b/kiri.html
+index 3832f72..a8a1622 100644
+--- a/kiri.html
++++ b/kiri.html
+@@ -111,7 +111,7 @@
+         <div class="ic" aria-hidden="true"><i class="fa-regular fa-calendar"></i></div>
+         <p class="n">iii. Look back</p>
+         <h3>月の暦で、振り返る</h3>
+-        <p>その日に選んだ気分と、Kiriのひとことが暦に並びます。この月によく選んだ気分も、数だけを静かに。記録は最大365件まで残せます。</p>
++        <p>その日に選んだ気分と、Kiriのひとことが暦に並びます。その月によく選んだ気分も、静かに振り返ることができます。記録は最大365件まで残せます。</p>
+       </div>
+     </div>
+     <p class="k-note rv">Kiriの言葉は、AIがつくる読みものです。先のことを言い当てたり、診断したりするものではありません。今日の自分を眺める、ひとつの手がかりとしてお使いください。</p>
+-- 
+2.50.1 (Apple Git-155)
+
