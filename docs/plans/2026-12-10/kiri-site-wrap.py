@@ -16,7 +16,7 @@ def phrases(s):
     while len(out) > 1 and len(out[-1]) < 5: out[-2:] = [out[-2] + out[-1]]
     return out
 def block(html):
-    html = html.replace('<wbr>', '')
+    html = re.sub(r'<span class="w">([^<]*)</span>', r'\1', html.replace('<wbr>', ''))
     res = []
     for seg in re.split(r'(<br>|<span class="k-ln">|<!--x-->)', html):
         toks = re.split(r'(<[^>]+>)', seg)
@@ -30,7 +30,14 @@ def block(html):
             for ch in x:
                 if pos in cut: o += '<wbr>'; cut.discard(pos)
                 o += ch; pos += 1
-        res.append(o)
+        # 短い言葉（4字まで）と段落の最後の4字は、途中で折れないよう包む
+        parts = o.split('<wbr>')
+        for i, x in enumerate(parts):
+            m = re.fullmatch(r'([^<]*)((?:</[a-z]+>)*)', x)
+            if not m or len(m[1]) < 2 or m[1].isspace(): continue
+            k = len(m[1]) - 4 if i == len(parts) - 1 and len(m[1]) > 4 else 0
+            if len(m[1]) - k <= 4: parts[i] = f'{m[1][:k]}<span class="w">{m[1][k:]}</span>{m[2]}'
+        res.append('<wbr>'.join(parts))
     return ''.join(res)
 def one(m):
     if re.search(r'class="(k-voice|n|lbl|kicker|k-name)[ "]', m[1]): return m[0]

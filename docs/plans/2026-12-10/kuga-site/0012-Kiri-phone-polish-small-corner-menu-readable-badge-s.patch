@@ -1,0 +1,351 @@
+From df669674caabfece803bf34ad75bbfd0c5bd01ca Mon Sep 17 00:00:00 2001
+From: hitomiusausa <hitomiusausa@gmail.com>
+Date: Thu, 10 Dec 2026 23:19:01 +0900
+Subject: [PATCH] Kiri: phone polish (small corner menu, readable badge,
+ smaller mark, tidy text, dark Safari edges)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ assets/css/kiri.css |  56 ++++++++++++++++++++++--
+ en/kiri.html        |  13 +++++-
+ kiri.html           | 101 ++++++++++++++++++++++++--------------------
+ 3 files changed, 120 insertions(+), 50 deletions(-)
+
+diff --git a/assets/css/kiri.css b/assets/css/kiri.css
+index a9fbd7e..2f1e6df 100644
+--- a/assets/css/kiri.css
++++ b/assets/css/kiri.css
+@@ -189,8 +189,10 @@ html[lang="en"] .k-lead h3{font-family:var(--serif);letter-spacing:.01em}
+ .k-paid{margin-top:7vh}
+ .k-step.k-gold{border-color:rgba(232,201,142,.38);background:linear-gradient(180deg,rgba(40,35,58,.75),rgba(23,21,34,.6))}
+ .k-gold h3 i{color:var(--k-gold);font-size:.85em;margin-right:10px}
+-.k-hum{margin-top:18px;display:grid;gap:8px}
+-.k-step .k-hum p{font-size:12px;margin:0;color:var(--k-lilac)}
++.k-hum{margin-top:30px;max-width:1180px;display:grid;gap:8px}
++.k-hum p{font-size:13px;margin:0;color:var(--k-lilac);display:flex;align-items:center;gap:8px}
++.k-hum p i{color:var(--k-gold)}
++@media (min-width:761px){.k-hum{grid-template-columns:auto repeat(3,auto);justify-content:start;align-items:center;gap:14px}}
+ .k-hum button{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--k-line-strong);background:rgba(23,21,34,.35);color:var(--k-text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+ .k-hum button:hover,.k-hum button.on{border-color:var(--k-gold);color:var(--k-gold)}
+ .k-hum button:focus-visible{outline:2px solid var(--k-gold);outline-offset:2px}
+@@ -284,8 +286,8 @@ html[lang="ja"] .kiri-world :is(p,h3,dd,figcaption){word-break:keep-all;overflow
+   .k-arrow:focus-visible{outline:2px solid var(--k-gold);outline-offset:2px}
+   .k-dots{display:flex;justify-content:center;margin-top:6px}
+   .k-dots button{width:32px;height:32px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+-  .k-dots button::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--k-lilac);opacity:.4;transition:width .25s,opacity .25s,background .25s}
+-  .k-dots button[aria-current]::before{width:20px;background:var(--k-gold);opacity:1}
++  .k-dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:rgba(199,184,220,.4)}
++  .k-dots button.on::before{background:var(--k-gold)}
+   .k-dots button:focus-visible{outline:2px solid var(--k-gold);outline-offset:-3px;border-radius:8px}
+ }
+ @media (max-width:640px){
+@@ -327,3 +329,49 @@ html[lang="ja"] .kiri-world :is(p,h3,dd,figcaption){word-break:keep-all;overflow
+ @media (prefers-reduced-motion:reduce){
+   .kiri-world section::after,.k-fog,.k-mark::before{animation:none}
+ }
++
++/* ---------- スマホの見やすさ（2026-12-10 iPhone で確認） ---------- */
++/* Safari は上下の帯を地の色で染めるので、地も夜色にする */
++html:has(body.kiri-page),body.kiri-page{background:#171522}
++.k-soon{background:rgba(23,21,34,.82);color:#f6e3bd;font-weight:500;border-color:rgba(232,201,142,.75);box-shadow:none}
++@media (max-width:760px){
++  /* 会社のメニュー：右上の小さなボタンにして、読み進める間は隠す */
++  .kiri-page nav{
++    left:auto;right:12px;top:calc(10px + env(safe-area-inset-top));gap:0;padding:0;
++    background:rgba(23,21,34,.72);border-color:var(--k-line-strong);box-shadow:none;
++    transform:none;transition:transform .35s var(--ease),opacity .35s,visibility .35s;
++  }
++  .kiri-page nav .logo{font-size:0;gap:0;width:44px;height:44px;justify-content:center}
++  .kiri-page nav .logo img{width:26px;height:26px}
++  .kiri-page nav .menu-btn{margin:0 2px 0 -6px}
++  .kiri-page nav .menu-btn span{background:var(--k-text)}
++  .kiri-page.nav-away:not(.menu-open) nav:not(:focus-within){transform:translateY(-90px);opacity:0;visibility:hidden}
++
++  .kiri-world,.k-p,.k-step p,.k-care p,.k-note,.k-fine,.k-table dd{font-weight:400}
++  .k-p,.k-step p,.k-care p,.k-hero .k-lede{font-size:15px;line-height:1.95;letter-spacing:.01em}
++  .k-note,.k-fine{font-size:13px;line-height:1.85;letter-spacing:0}
++  .k-ln{display:inline}
++  html[lang="ja"] .kiri-world :is(.k-p,.k-step p:not(.n),.k-care p,.k-note,.k-fine,.k-lede,dd){word-break:normal}
++  html[lang="ja"] .kiri-world :is(.k-p,.k-step p:not(.n),.k-care p,.k-note,.k-fine){text-align:justify;text-justify:inter-character}
++  html[lang="ja"] .kiri-world :is(.k-free,.k-lede){word-break:keep-all!important;text-align:left!important}
++  .w{white-space:nowrap}
++
++  .kiri-world section{padding:60px 6vw}
++  .kiri-world .sec-head{margin-bottom:28px;row-gap:10px}
++  .kiri-world .sec-head .jp{flex-basis:100%;padding-left:0;letter-spacing:.16em;font-size:12px}
++
++  .k-hero{min-height:0;padding:76px 6vw 74vw}
++  .k-hero .k-bg{height:86vw}
++  .k-hero .kicker{margin-bottom:0}
++  .k-hero h1{margin-top:22px}
++  .k-hero .k-name{margin-top:12px}
++  .k-hero .k-lede{margin-top:10px;color:var(--k-text)}
++  .k-cta{margin-top:20px}
++  .k-cta .k-btn{background:rgba(23,21,34,.72)}
++
++  .k-meet{gap:30px}
++  .k-mark{width:min(170px,44vw)}
++  .k-meet .k-voice{margin-bottom:22px;text-align:center}
++  .k-paid{margin-top:36px}
++  #meet::after,#talk::after,#info::after{top:-40px;height:150px;-webkit-mask-image:linear-gradient(transparent,#000 40px,#000 70px,transparent 130px);mask-image:linear-gradient(transparent,#000 40px,#000 70px,transparent 130px)}
++}
+diff --git a/en/kiri.html b/en/kiri.html
+index 2c5fc4b..08e3d9d 100644
+--- a/en/kiri.html
++++ b/en/kiri.html
+@@ -27,7 +27,7 @@
+ <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Hanken+Grotesk:wght@200;300;400;500;600&family=Noto+Sans+JP:wght@200;300;400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+ <link rel="stylesheet" href="../assets/css/style.css?v=20261115a">
+-<link rel="stylesheet" href="../assets/css/kiri.css?v=20261210k">
++<link rel="stylesheet" href="../assets/css/kiri.css?v=20261210q">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest.webp" media="(min-width:641px)">
+ <link rel="preload" as="image" href="../assets/img/kiri-forest-sp.webp" media="(max-width:640px)">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/en/kiri", "operatingSystem": "iOS", "description": "A quiet journal: write down your mood and your day, then look back on it with Kiri, a small fairy of a misty valley. Entries are stored on the user's device.", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "KUGA Inc.", "url": "https://kugainc.com/en/"}}</script>
+@@ -186,5 +186,16 @@
+ </section>
+ 
+ <script src="../assets/js/main.js?v=20261009a"></script>
++<script>
++/* スマホ：下へ読み進める間は会社のメニューを隠し、上へ戻すと出す */
++(function(){
++  var last=scrollY;
++  addEventListener('scroll',function(){
++    var y=Math.max(0,scrollY);
++    if(Math.abs(y-last)<8)return;
++    document.body.classList.toggle('nav-away',y>last&&y>80);last=y;
++  },{passive:true});
++})();
++</script>
+ </body>
+ </html>
+diff --git a/kiri.html b/kiri.html
+index 1f8fc63..b573b84 100644
+--- a/kiri.html
++++ b/kiri.html
+@@ -27,7 +27,7 @@
+ <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Sans+JP:wght@200;300;400;500;600&family=Zen+Kaku+Gothic+New:wght@300;400;500&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+ <link rel="stylesheet" href="assets/css/style.css?v=20261115a">
+-<link rel="stylesheet" href="assets/css/kiri.css?v=20261210k">
++<link rel="stylesheet" href="assets/css/kiri.css?v=20261210q">
+ <link rel="preload" as="image" href="assets/img/kiri-forest.webp" media="(min-width:641px)">
+ <link rel="preload" as="image" href="assets/img/kiri-forest-sp.webp" media="(max-width:640px)">
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Kiri - Mind & Energy Note", "alternateName": "Kiri", "url": "https://kugainc.com/kiri", "operatingSystem": "iOS, Web", "inLanguage": "ja", "description": "気分と出来事を書きとめて、霧の谷に住む妖精Kiriと静かに振り返るノート。記録は利用者の端末の中に保存します。", "image": "https://kugainc.com/assets/img/ogp-kiri.jpg", "publisher": {"@type": "Organization", "@id": "https://kugainc.com/#organization", "name": "くうが株式会社", "url": "https://kugainc.com/"}}</script>
+@@ -70,7 +70,7 @@
+       <span class="line"><span>今日の心を書きとめる。</span></span>
+     </h1>
+     <p class="k-name">Kiri — Mind &amp; Energy Note</p>
+-    <p class="k-lede">気分と<wbr>出来事を<wbr>書きとめて、<wbr>Kiriと<wbr>静かに<wbr>振り返るノート。<br>暦の<wbr>リズムに<wbr>重ねて、<wbr>今日の<wbr>あなたを<wbr>やわらかく<wbr>言葉にします。</p>
++    <p class="k-lede"><span class="w">気分と</span><wbr><span class="w">出来事を</span><wbr>書きとめて、<wbr>Kiriと<wbr><span class="w">静かに</span><wbr>振り返る<span class="w">ノート。</span><br><span class="w">暦の</span><wbr><span class="w">リズムに</span><wbr><span class="w">重ねて、</span><wbr><span class="w">今日の</span><wbr><span class="w">あなたを</span><wbr>やわらかく<wbr>言葉に<span class="w">します。</span></p>
+     <div class="k-cta">
+       <span class="k-soon"><i class="fa-brands fa-apple" aria-hidden="true"></i>App Store 近日公開</span>
+       <a class="k-btn" href="https://kiri.kugainc.com/" target="_blank" rel="noopener">ブラウザーで試す<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+@@ -85,8 +85,8 @@
+       <div class="k-mark rv"><img src="assets/img/kiri-mark.webp?v=20261210" alt="Kiri。夜色の丸の中に立つ、淡い虹色のうさぎのかたちの妖精" width="320" height="320" loading="lazy"></div>
+       <div class="rv rv-d2">
+         <p class="k-voice">急がなくていいよ。<br>霧と同じで、心にも<br>濃い日と薄い日があるから。<span class="who">— KIRI</span></p>
+-        <p class="k-p">Kiri<wbr>（キリ）は、<wbr>霧の<wbr>谷に<wbr>住む、<wbr>うさぎのかたちを<wbr>した<wbr>妖精です。<wbr>月の<wbr>光が<wbr>濃い霧に<wbr>溶けた<wbr>夜に<wbr>生まれて、<wbr>体は<wbr>半透明。<wbr>谷で<wbr>いちばん古い<wbr>木の<wbr>根もとで<wbr>暮らしています。</p>
+-        <p class="k-p">悩みは<wbr>「解決」<wbr>できないけど、<wbr>そっと<wbr>やさしい<wbr>霧で<wbr>つつみこみます。<wbr>あなたが<wbr>書いた<wbr>一日を、<wbr>急かさず、<wbr>決めつけず、<wbr>霧越しに<wbr>受けとめます。</p>
++        <p class="k-p"><span class="w">Kiri</span><wbr>（キリ）は、<wbr><span class="w">霧の</span><wbr><span class="w">谷に</span><wbr><span class="w">住む、</span><wbr>うさぎのかたちを<wbr><span class="w">した</span><wbr>妖精です。<wbr><span class="w">月の</span><wbr><span class="w">光が</span><wbr><span class="w">濃い霧に</span><wbr><span class="w">溶けた</span><wbr><span class="w">夜に</span><wbr>生まれて、<wbr><span class="w">体は</span><wbr><span class="w">半透明。</span><wbr><span class="w">谷で</span><wbr>いちばん古い<wbr><span class="w">木の</span><wbr><span class="w">根もとで</span><wbr>暮らして<span class="w">います。</span></p>
++        <p class="k-p"><span class="w">悩みは</span><wbr><span class="w">「解決」</span><wbr>できないけど、<wbr><span class="w">そっと</span><wbr><span class="w">やさしい</span><wbr><span class="w">霧で</span><wbr>つつみこみます。<wbr><span class="w">あなたが</span><wbr><span class="w">書いた</span><wbr><span class="w">一日を、</span><wbr>急かさず、<wbr>決めつけず、<wbr><span class="w">霧越しに</span><wbr>受けと<span class="w">めます。</span></p>
+       </div>
+     </div>
+   </section>
+@@ -99,29 +99,29 @@
+       <div class="k-step rv">
+         <div class="k-phone"><img src="assets/img/kiri-app-morning.webp?v=20261210c" alt="朝の画面「今日のささやき」。夜明けの色の中に、今日の色「杏色」が大きく出ている" width="640" height="1385" loading="lazy"></div>
+         <p class="n">i. Morning</p>
+-        <h3>朝は、<wbr>今日のささやき</h3>
+-        <p>色や<wbr>数字、<wbr>方角の<wbr>小さな<wbr>ヒントを、<wbr>Kiriが<wbr>そっと<wbr>届けます。<wbr>四柱推命と<wbr>バイオリズムの<wbr>暦の<wbr>リズムから<wbr>生まれる、<wbr>一日の<wbr>はじまりの<wbr>言葉です。</p>
++        <h3><span class="w">朝は、</span><wbr>今日の<span class="w">ささやき</span></h3>
++        <p><span class="w">色や</span><wbr><span class="w">数字、</span><wbr><span class="w">方角の</span><wbr><span class="w">小さな</span><wbr>ヒントを、<wbr>Kiriが<wbr><span class="w">そっと</span><wbr>届けます。<wbr>四柱推命と<wbr>バイオリズムの<wbr><span class="w">暦の</span><wbr>リズムから<wbr>生まれる、<wbr><span class="w">一日の</span><wbr>はじまりの<wbr>言<span class="w">葉です。</span></p>
+       </div>
+       <div class="k-step rv rv-d1">
+         <div class="k-phone"><img src="assets/img/kiri-app-more.webp?v=20261210c" alt="「もっと詳しく」を開いた画面。バイオリズム、四柱推命、テーマ別のめやすが並んでいる" width="640" height="1385" loading="lazy"></div>
+         <p class="n">ii. More</p>
+-        <h3>もっと<wbr>詳しく、のぞいてみる</h3>
+-        <p>「もっと<wbr>詳しく」を<wbr>ひらくと、<wbr>バイオリズム、<wbr>四柱推命の<wbr>今日の<wbr>巡りと<wbr>あなたの<wbr>本命、<wbr>恋愛や<wbr>仕事など<wbr>テーマ別の<wbr>めやすを<wbr>見られます。</p>
++        <h3><span class="w">もっと</span><wbr>詳しく、のぞ<span class="w">いてみる</span></h3>
++        <p><span class="w">「もっと</span><wbr>詳しく」を<wbr>ひらくと、<wbr>バイオリズム、<wbr>四柱推命の<wbr><span class="w">今日の</span><wbr><span class="w">巡りと</span><wbr><span class="w">あなたの</span><wbr><span class="w">本命、</span><wbr><span class="w">恋愛や</span><wbr><span class="w">仕事など</span><wbr>テーマ別の<wbr><span class="w">めやすを</span><wbr>見ら<span class="w">れます。</span></p>
+       </div>
+       <div class="k-step rv rv-d2">
+         <div class="k-phone"><img src="assets/img/kiri-app-evening.webp" alt="夜の画面「今日のメッセージ」。Kiriのふり返りの文と「明日へのひとこと」が並んでいる" width="640" height="1385" loading="lazy"></div>
+         <p class="n">iii. Evening</p>
+-        <h3>夜は、<wbr>今日の記録</h3>
+-        <p>気分を<wbr>ひとつ<wbr>選んで、<wbr>出来事と、<wbr>なんとなく<wbr>感じたことを<wbr>書きとめましょう。<wbr>長い<wbr>日記でなくても<wbr>大丈夫。<wbr>一言、<wbr>心に<wbr>浮かんだことを<wbr>記しましょう。<wbr>Kiriが<wbr>その<wbr>日を<wbr>やわらかく<wbr>ふり返り、<wbr>明日への<wbr>ひとことを<wbr>添えます。</p>
++        <h3><span class="w">夜は、</span><wbr>今<span class="w">日の記録</span></h3>
++        <p><span class="w">気分を</span><wbr><span class="w">ひとつ</span><wbr><span class="w">選んで、</span><wbr>出来事と、<wbr>なんとなく<wbr>感じたことを<wbr>書きとめましょう。<wbr><span class="w">長い</span><wbr>日記でなくても<wbr><span class="w">大丈夫。</span><wbr><span class="w">一言、</span><wbr><span class="w">心に</span><wbr>浮かんだことを<wbr>記しましょう。<wbr>Kiriが<wbr><span class="w">その</span><wbr><span class="w">日を</span><wbr>やわらかく<wbr>ふり返り、<wbr><span class="w">明日への</span><wbr>ひとことを<wbr>添<span class="w">えます。</span></p>
+       </div>
+       <div class="k-step rv rv-d3">
+         <div class="k-phone"><img src="assets/img/kiri-app-lookback.webp" alt="「振り返り」の画面。月の暦に、その日に選んだ気分の印が並んでいる" width="640" height="1385" loading="lazy"></div>
+         <p class="n">iv. Look back</p>
+-        <h3>月の<wbr>暦で、振り返る</h3>
+-        <p>その<wbr>日に<wbr>選んだ<wbr>気分と、<wbr>Kiriの<wbr>ひとことが暦に<wbr>並びます。<wbr>その<wbr>月に<wbr>よく<wbr>選んだ<wbr>気分も、<wbr>静かに<wbr>振り返ることができます。<wbr>記録は<wbr>最大365件まで<wbr>残せます。</p>
++        <h3><span class="w">月の</span><wbr>暦で、<span class="w">振り返る</span></h3>
++        <p><span class="w">その</span><wbr><span class="w">日に</span><wbr><span class="w">選んだ</span><wbr><span class="w">気分と、</span><wbr>Kiriの<wbr>ひとことが暦に<wbr>並びます。<wbr><span class="w">その</span><wbr><span class="w">月に</span><wbr><span class="w">よく</span><wbr><span class="w">選んだ</span><wbr><span class="w">気分も、</span><wbr><span class="w">静かに</span><wbr>振り返ることができます。<wbr><span class="w">記録は</span><wbr>最大365件まで<wbr>残<span class="w">せます。</span></p>
+       </div>
+     </div>
+-    <p class="k-note rv"><span class="k-ln">画面の<wbr>記録と<wbr>文章は<wbr>見本です。<wbr>Kiriの<wbr>言葉は、<wbr>AIが<wbr>つくる<wbr>読みものです。</span><span class="k-ln">先のことを<wbr>言い当てたり、<wbr>診断したりする<wbr>ものではありません。</span><span class="k-ln">今日の<wbr>自分を<wbr>眺める、<wbr>ひとつの<wbr>手がかりとしてお使いください。</span></p>
++    <p class="k-note rv"><span class="k-ln"><span class="w">画面の</span><wbr><span class="w">記録と</span><wbr><span class="w">文章は</span><wbr>見本です。<wbr>Kiriの<wbr><span class="w">言葉は、</span><wbr><span class="w">AIが</span><wbr><span class="w">つくる</span><wbr>読みも<span class="w">のです。</span></span><span class="k-ln">先のことを<wbr>言い当てたり、<wbr>診断したりする<wbr>ものではあり<span class="w">ません。</span></span><span class="k-ln"><span class="w">今日の</span><wbr><span class="w">自分を</span><wbr><span class="w">眺める、</span><wbr><span class="w">ひとつの</span><wbr>手がかりとしてお使いく<span class="w">ださい。</span></span></p>
+   </section>
+ 
+   <section id="talk">
+@@ -129,42 +129,42 @@
+       <span class="num">03</span><h2>Talk with Kiri</h2><span class="jp">Kiriと話す</span>
+     </div>
+     <div class="k-talk">
+-      <figure class="rv"><img src="assets/img/kiri-lantern.webp" alt="月夜の谷。古い木の根もとで、ランタンと開いた日記のそばに、淡い虹色の霧のうさぎKiriがぼんやりと灯っている" width="800" height="1000" loading="lazy"><figcaption>月灯りの<wbr>夜、<wbr>日記の<wbr>そばで<wbr>話を<wbr>聞く<wbr>Kiri<wbr>（イメージ）</figcaption></figure>
++      <figure class="rv"><img src="assets/img/kiri-lantern.webp" alt="月夜の谷。古い木の根もとで、ランタンと開いた日記のそばに、淡い虹色の霧のうさぎKiriがぼんやりと灯っている" width="800" height="1000" loading="lazy"><figcaption><span class="w">月灯りの</span><wbr><span class="w">夜、</span><wbr><span class="w">日記の</span><wbr><span class="w">そばで</span><wbr><span class="w">話を</span><wbr><span class="w">聞く</span><wbr><span class="w">Kiri</span><wbr>（イ<span class="w">メージ）</span></figcaption></figure>
+       <div class="k-lead rv rv-d2">
+-        <p class="tag"><i class="fa-solid fa-star" aria-hidden="true"></i><span>アプリ内の<wbr>月額オプション<wbr>「Kiriと話す」</span></p>
+-        <h3><span class="k-nb">夜の<wbr>つづきを、</span><span class="k-nb"><wbr>Kiriと。</span></h3>
+-        <p class="k-p">書き終えても、<wbr>まだ<wbr>少し<wbr>話していたい<wbr>夜に。<wbr>Kiriとの<wbr>会話、<wbr>月に<wbr>いちどの<wbr>手紙、<wbr>眠る<wbr>前の<wbr>ハミング。<wbr>三つの<wbr>時間を、<wbr>ひとつの<wbr>購読で<wbr>楽しめます。</p>
+-        <p class="k-p k-free">今日の<wbr>ささやき・日記・読み解き・振り返りは、<wbr>購読しなくても、<wbr>そのまま<wbr>無料です。</p>
+-        <p class="k-trial">はじめて<wbr>購読する方は、<wbr>1週間無料で<wbr>お試しいただけます。</p>
++        <p class="tag"><i class="fa-solid fa-star" aria-hidden="true"></i><span>アプリ内の<wbr>月額オプション<wbr>「Kiri<span class="w">と話す」</span></span></p>
++        <h3><span class="k-nb">夜の<wbr>つづきを、</span><span class="k-nb"><wbr>Ki<span class="w">riと。</span></span></h3>
++        <p class="k-p">書き終えても、<wbr><span class="w">まだ</span><wbr><span class="w">少し</span><wbr>話していたい<wbr><span class="w">夜に。</span><wbr>Kiriとの<wbr><span class="w">会話、</span><wbr><span class="w">月に</span><wbr><span class="w">いちどの</span><wbr><span class="w">手紙、</span><wbr><span class="w">眠る</span><wbr><span class="w">前の</span><wbr>ハミング。<wbr><span class="w">三つの</span><wbr><span class="w">時間を、</span><wbr>ひとつの<span class="w">購読で。</span></p>
++        <p class="k-p k-free"><span class="w">今日の</span><wbr>ささやき・日記・読み解き・振り返りは、<wbr>購読しなくても、<wbr><span class="w">そのまま</span><wbr>無<span class="w">料です。</span></p>
++        <p class="k-trial"><span class="w">はじめて</span><wbr>購読する方は、<wbr>1週間無料で<wbr>お試しいただ<span class="w">けます。</span></p>
+       </div>
+     </div>
+     <div class="k-steps k-paid">
+       <div class="k-step k-gold rv">
+         <div class="k-phone"><img src="assets/img/kiri-app-chat.webp?v=20261210c" alt="Kiriとの会話の画面。川の水の音について、Kiriがゆっくり返事をしている" width="640" height="1385" loading="lazy"></div>
+         <p class="n">i. Talk</p>
+-        <h3><i class="fa-regular fa-comment" aria-hidden="true"></i>今夜のことを、<wbr>Kiriと話す</h3>
+-        <p>「急いでいた<wbr>気が<wbr>する」。<wbr>そんな<wbr>ひとことから<wbr>話せます。<wbr>その<wbr>日の<wbr>記録と<wbr>読み解きを<wbr>ふまえて、<wbr>Kiriが<wbr>ゆっくり返事を<wbr>します。<wbr>1日60通まで。</p>
++        <h3><i class="fa-regular fa-comment" aria-hidden="true"></i>今夜のことを、<wbr>Kir<span class="w">iと話す</span></h3>
++        <p>「急いでいた<wbr><span class="w">気が</span><wbr><span class="w">する」。</span><wbr><span class="w">そんな</span><wbr>ひとことから<wbr>話せます。<wbr><span class="w">その</span><wbr><span class="w">日の</span><wbr><span class="w">記録と</span><wbr>読み解きを<wbr>ふまえて、<wbr>Kiriが<wbr>1日60通まで、<wbr>ゆっくり返事を<span class="w">します。</span></p>
+       </div>
+       <div class="k-step k-gold rv rv-d1">
+         <div class="k-phone"><img src="assets/img/kiri-app-letter.webp?v=20261210c" alt="「11月の手紙」の画面。谷の季節の便りと、その月の記録にふれた手紙" width="640" height="1385" loading="lazy"></div>
+         <p class="n">ii. Letter</p>
+-        <h3><i class="fa-regular fa-envelope" aria-hidden="true"></i>月が<wbr>明けたら、<wbr>手紙が1通</h3>
+-        <p>谷の<wbr>季節の<wbr>便りに、<wbr>あなたの<wbr>日記からの<wbr>一行を<wbr>添えて。<wbr>記録が<wbr>3日以上<wbr>ある<wbr>月に<wbr>届きます。<wbr>手紙は<wbr>端末に<wbr>残り、<wbr>解約した<wbr>あとも<wbr>読めます。</p>
++        <h3><i class="fa-regular fa-envelope" aria-hidden="true"></i>月が<wbr>明けたら、<wbr>手<span class="w">紙が1通</span></h3>
++        <p><span class="w">谷の</span><wbr><span class="w">季節の</span><wbr><span class="w">便りに、</span><wbr><span class="w">あなたの</span><wbr>日記からの<wbr><span class="w">一行を</span><wbr><span class="w">添えて。</span><wbr><span class="w">記録が</span><wbr><span class="w">3日以上</span><wbr><span class="w">ある</span><wbr><span class="w">月に</span><wbr>届きます。<wbr><span class="w">手紙は</span><wbr><span class="w">端末に</span><wbr><span class="w">残り、</span><wbr><span class="w">解約した</span><wbr><span class="w">あとも</span><wbr>読<span class="w">めます。</span></p>
+       </div>
+       <div class="k-step k-gold rv rv-d2">
+         <div class="k-phone"><img src="assets/img/kiri-app-hum.webp?v=20261210c" alt="「Kiriのハミング」の画面。3つの曲名とおやすみタイマーが並んでいる" width="640" height="1385" loading="lazy"></div>
+         <p class="n">iii. Humming</p>
+-        <h3><i class="fa-solid fa-music" aria-hidden="true"></i>眠る<wbr>前に、<wbr>Kiriのハミング</h3>
+-        <p>霧の<wbr>谷から<wbr>聞こえてくる、<wbr>やわらかな<wbr>3曲。<wbr>おやすみタイマーで、<wbr>そっと<wbr>小さくなって<wbr>止まります。</p>
+-        <div class="k-hum"><p>少しだけ<wbr>聴いてみる<wbr>（40秒）</p><button type="button" aria-pressed="false" data-src="assets/audio/kiri-humming-1.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>霧の谷の子守唄</span></button><button type="button" aria-pressed="false" data-src="assets/audio/kiri-humming-2.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>木の葉からこぼれ落ちる星たち</span></button><button type="button" aria-pressed="false" data-src="assets/audio/kiri-humming-3.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>月の湖</span></button></div>
++        <h3><i class="fa-solid fa-music" aria-hidden="true"></i>眠る<wbr><span class="w">前に、</span><wbr>Kiriの<span class="w">ハミング</span></h3>
++        <p><span class="w">霧の</span><wbr><span class="w">谷から</span><wbr>聞こえてくる、<wbr>やわらかな<wbr><span class="w">3曲。</span><wbr>おやすみタイマーで、<wbr><span class="w">そっと</span><wbr>小さくなって<wbr>止ま<span class="w">ります。</span></p>
+       </div>
+     </div>
+-    <p class="k-note rv"><span class="k-ln">画面の<wbr>会話と<wbr>手紙は<wbr>見本です。</span><span class="k-ln">会話のことばは<wbr>AIが<wbr>つくり、<wbr>手紙は<wbr>端末の<wbr>中で<wbr>組み立てます。</span></p>
++    <div class="k-hum rv"><p class="lbl"><i class="fa-solid fa-music" aria-hidden="true"></i><span>Kiriのハミングを、少しだけ聴いてみる（各40秒）</span></p><button type="button" aria-pressed="false" data-src="assets/audio/kiri-humming-1.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>霧の谷の子守唄</span></button><button type="button" aria-pressed="false" data-src="assets/audio/kiri-humming-2.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>木の葉からこぼれ落ちる星たち</span></button><button type="button" aria-pressed="false" data-src="assets/audio/kiri-humming-3.m4a"><i class="fa-solid fa-play" aria-hidden="true"></i><span>月の湖</span></button></div>
++    <p class="k-note rv"><span class="k-ln"><span class="w">画面の</span><wbr><span class="w">会話と</span><wbr><span class="w">手紙は</span><wbr>見<span class="w">本です。</span></span><span class="k-ln">会話のことばは<wbr><span class="w">AIが</span><wbr><span class="w">つくり、</span><wbr><span class="w">手紙は</span><wbr><span class="w">端末の</span><wbr><span class="w">中で</span><wbr>組み立<span class="w">てます。</span></span></p>
+     <div class="k-plan k-close rv">
+-      <h3><span class="k-nb">iPhoneアプリで、</span><span class="k-nb"><wbr>まもなく。</span></h3>
++      <h3><span class="k-nb">iPhoneアプリで、</span><span class="k-nb"><wbr>ま<span class="w">もなく。</span></span></h3>
+       <div class="k-cta"><span class="k-soon"><i class="fa-brands fa-apple" aria-hidden="true"></i>App Store 近日公開</span>
+       <a class="k-btn" href="https://kiri.kugainc.com/" target="_blank" rel="noopener">無料のブラウザー版で、日記を試す<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></div>
+-      <p class="k-fine">お試しの<wbr>対象か<wbr>どうかと<wbr>料金は、<wbr>App Store の<wbr>購入画面の<wbr>表示を<wbr>ご確認ください。<wbr>購読は<wbr>自動で<wbr>更新され、<wbr>iPhoneの<wbr>「設定」→ご自身の<wbr>名前→<wbr>「サブスクリプション」から<wbr>いつでも<wbr>解約できます。<wbr>詳しくは<a href="https://kiri.kugainc.com/terms" target="_blank" rel="noopener"><wbr>利用規約</a>と<a href="https://kiri.kugainc.com/legal" target="_blank" rel="noopener"><wbr>特定商取引法に<wbr>基づく<wbr>表記</a>を<wbr>ご覧ください。</p>
++      <p class="k-fine"><span class="w">お試しの</span><wbr><span class="w">対象か</span><wbr><span class="w">どうかと</span><wbr><span class="w">料金は、</span><wbr>App Store の<wbr>購入画面の<wbr><span class="w">表示を</span><wbr>ご確認ください。<wbr><span class="w">購読は</span><wbr><span class="w">自動で</span><wbr>更新され、<wbr>iPhoneの<wbr>「設定」→ご自身の<wbr><span class="w">名前→</span><wbr>「サブスクリプション」から<wbr><span class="w">いつでも</span><wbr>解約できます。<wbr>詳しくは<a href="https://kiri.kugainc.com/terms" target="_blank" rel="noopener"><wbr>利用規約</a>と<a href="https://kiri.kugainc.com/legal" target="_blank" rel="noopener"><wbr>特定商取引法に<wbr><span class="w">基づく</span><wbr>表記</a>を<wbr>ご覧く<span class="w">ださい。</span></p>
+     </div>
+   </section>
+ 
+@@ -176,29 +176,29 @@
+       <li class="rv">
+         <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+         <div>
+-          <h3>記録は、<wbr>あなたの<wbr>端末の中に</h3>
+-          <p>日記や<wbr>読み解きの<wbr>履歴は、<wbr>あなたの<wbr>スマホ<wbr>（ブラウザー版では<wbr>ブラウザー）の<wbr>中に<wbr>保存します。<wbr>運営の<wbr>サーバーに<wbr>日記を<wbr>ためることは<wbr>ありません。<wbr>バックアップの<wbr>書き出しも<wbr>できます。</p>
++          <h3><span class="w">記録は、</span><wbr><span class="w">あなたの</span><wbr>端<span class="w">末の中に</span></h3>
++          <p><span class="w">日記や</span><wbr>読み解きの<wbr><span class="w">履歴は、</span><wbr><span class="w">あなたの</span><wbr><span class="w">スマホ</span><wbr>（ブラウザー版では<wbr>ブラウザー）の<wbr><span class="w">中に</span><wbr>保存します。<wbr><span class="w">運営の</span><wbr>サーバーに<wbr><span class="w">日記を</span><wbr>ためることは<wbr>ありません。<wbr>バックアップの<wbr>書き出しも<wbr>で<span class="w">きます。</span></p>
+         </div>
+       </li>
+       <li class="rv rv-d1">
+         <i class="fa-solid fa-lock" aria-hidden="true"></i>
+         <div>
+-          <h3>アプリのロック</h3>
+-          <p>iPhoneアプリでは、<wbr>Face ID・Touch ID・端末の<wbr>パスコードで<wbr>開く<wbr>設定が<wbr>できます。<wbr>確認は<wbr>端末が<wbr>行い、<wbr>顔や<wbr>指紋の<wbr>情報を<wbr>Kiriが<wbr>受け取ることは<wbr>ありません。</p>
++          <h3>アプリ<span class="w">のロック</span></h3>
++          <p>iPhoneアプリでは、<wbr>Face ID・Touch ID・端末の<wbr>パスコードで<wbr><span class="w">開く</span><wbr><span class="w">設定が</span><wbr>できます。<wbr><span class="w">確認は</span><wbr><span class="w">端末が</span><wbr><span class="w">行い、</span><wbr><span class="w">顔や</span><wbr><span class="w">指紋の</span><wbr><span class="w">情報を</span><wbr>Kiriが<wbr>受け取ることは<wbr>あり<span class="w">ません。</span></p>
+         </div>
+       </li>
+       <li class="rv">
+         <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+         <div>
+-          <h3>AIに<wbr>送るのは、<wbr>読み解くときだけ</h3>
+-          <p>読み解きや<wbr>会話の<wbr>ときだけ、<wbr>必要な<wbr>内容を<wbr>AI<wbr>（米国の<wbr>会社 Anthropic社の<wbr>Claude）に<wbr>送ります。<wbr>はじめに<wbr>同意を<wbr>いただいてから<wbr>使います。</p>
++          <h3><span class="w">AIに</span><wbr>送るのは、<wbr>読み解く<span class="w">ときだけ</span></h3>
++          <p>読み解きや<wbr><span class="w">会話の</span><wbr>ときだけ、<wbr><span class="w">必要な</span><wbr><span class="w">内容を</span><wbr><span class="w">AI</span><wbr><span class="w">（米国の</span><wbr>会社 Anthropic社の<wbr>Claude）に<wbr>送ります。<wbr><span class="w">はじめに</span><wbr><span class="w">同意を</span><wbr>いただいてから<wbr>使<span class="w">います。</span></p>
+         </div>
+       </li>
+       <li class="rv rv-d1">
+         <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
+         <div>
+-          <h3>つらい<wbr>日には、<wbr>相談窓口を</h3>
+-          <p>つらさの<wbr>言葉が<wbr>書かれた<wbr>ときは、<wbr>読み解きよりも<wbr>先に、<wbr>24時間の<wbr>相談窓口を<wbr>ご案内します。<wbr>Kiriは、<wbr>ひとりで<wbr>抱えなくていいことを<wbr>伝えます。</p>
++          <h3><span class="w">つらい</span><wbr><span class="w">日には、</span><wbr>相<span class="w">談窓口を</span></h3>
++          <p><span class="w">つらさの</span><wbr><span class="w">言葉が</span><wbr><span class="w">書かれた</span><wbr><span class="w">ときは、</span><wbr>読み解きよりも<wbr><span class="w">先に、</span><wbr>24時間の<wbr>相談窓口を<wbr>ご案内します。<wbr>Kiriは、<wbr><span class="w">ひとりで</span><wbr>抱えなくていいことを<wbr>伝<span class="w">えます。</span></p>
+         </div>
+       </li>
+     </ul>
+@@ -210,14 +210,14 @@
+     </div>
+     <div class="k-valley">
+       <figure class="rv"><img src="assets/img/kiri-tree.webp" alt="緑の渓谷のまんなかに、葉をいっぱいに広げた大きな古い木。木もれ日と淡い虹のなか、根もとに虹色の霧のうさぎたちが休み、手前に小さなKiriがいる" width="1456" height="816" loading="lazy"></figure>
+-      <p class="small-cap rv">谷で<wbr>いちばん古い木。<wbr>その<wbr>根もとで、<wbr>Kiriは<wbr>同じかたちの<wbr>仲間たちと<wbr>暮らしている<wbr>（イメージ）</p>
++      <p class="small-cap rv"><span class="w">谷で</span><wbr>いちばん古い木。<wbr><span class="w">その</span><wbr>根もとで、<wbr>Kiriは<wbr>同じかたちの<wbr>仲間たちと<wbr>暮らしている<wbr>（イ<span class="w">メージ）</span></p>
+       <figure class="rv"><img src="assets/img/kiri-companions.webp" alt="雨上がりの草原に、淡い虹のふもとが光となってたまっている。遠くに小さなKiriとハリネズミのハリー" width="1200" height="800" loading="lazy"></figure>
+-      <p class="small-cap rv">雨上がり、<wbr>虹の<wbr>ふもと。<wbr>Kiriと<wbr>ハリーが<wbr>そっと<wbr>並んでいる<wbr>（イメージ）</p>
++      <p class="small-cap rv">雨上がり、<wbr><span class="w">虹の</span><wbr><span class="w">ふもと。</span><wbr>Kiriと<wbr><span class="w">ハリーが</span><wbr><span class="w">そっと</span><wbr>並んでいる<wbr>（イ<span class="w">メージ）</span></p>
+       <div class="k-cap">
+         <p class="k-voice rv">今日はね、霧が<br>くるくる渦を巻いていたの。<span class="who">— KIRI</span></p>
+         <div class="rv rv-d2">
+-          <p class="k-p">谷は<wbr>静かです。<wbr>雨の<wbr>音、<wbr>葉から<wbr>落ちる<wbr>水滴、<wbr>遠くの<wbr>梟の<wbr>声。<wbr>ハリネズミの<wbr>ハリーや、<wbr>モモンガの<wbr>テイルも、<wbr>この<wbr>谷で<wbr>暮らしています。</p>
+-          <p class="k-p">Kiriの<wbr>時間は<wbr>ゆっくり。<wbr>役に<wbr>立つかどうかより、<wbr>気持ちいいか、<wbr>面白いかで<wbr>世界を<wbr>眺めています。<wbr>そんな<wbr>Kiriの<wbr>そばで、<wbr>少しだけ肩の<wbr>力を<wbr>抜いて<wbr>もらえたらうれしいです。</p>
++          <p class="k-p"><span class="w">谷は</span><wbr>静かです。<wbr><span class="w">雨の</span><wbr><span class="w">音、</span><wbr><span class="w">葉から</span><wbr><span class="w">落ちる</span><wbr><span class="w">水滴、</span><wbr><span class="w">遠くの</span><wbr><span class="w">梟の</span><wbr><span class="w">声。</span><wbr>ハリネズミの<wbr>ハリーや、<wbr>モモンガの<wbr>テイルも、<wbr><span class="w">この</span><wbr><span class="w">谷で</span><wbr>暮らして<span class="w">います。</span></p>
++          <p class="k-p">Kiriの<wbr><span class="w">時間は</span><wbr>ゆっくり。<wbr><span class="w">役に</span><wbr>立つかどうかより、<wbr>気持ちいいか、<wbr>面白いかで<wbr><span class="w">世界を</span><wbr>眺めています。<wbr><span class="w">そんな</span><wbr>Kiriの<wbr><span class="w">そばで、</span><wbr>少しだけ肩の<wbr><span class="w">力を</span><wbr><span class="w">抜いて</span><wbr>もらえたらうれし<span class="w">いです。</span></p>
+         </div>
+       </div>
+     </div>
+@@ -230,9 +230,9 @@
+     <div class="k-info">
+       <div class="k-table rv">
+         <dl><dt>名称</dt><dd>Kiri - Mind &amp; Energy Note</dd></dl>
+-        <dl><dt>使える環境</dt><dd>iPhoneアプリ<wbr>（App Store・近日公開）<br>ブラウザー版<wbr>（無料の<wbr>お試し）：<a href="https://kiri.kugainc.com/" target="_blank" rel="noopener">kiri.kugainc.com</a></dd></dl>
+-        <dl><dt>料金</dt><dd>今日の<wbr>ささやき・日記・読み解き・振り返りは<wbr>無料。<wbr>「Kiriと<wbr>話す」は<wbr>iPhoneアプリ内の<wbr>月額の<wbr>購読です<wbr>（料金は<wbr>App Storeの<wbr>表示の<wbr>とおり）。</dd></dl>
+-        <dl><dt>運営</dt><dd>くうが株式会社</dd></dl>
++        <dl><dt>使える環境</dt><dd>iPhoneアプリ<wbr>（App Store・近<span class="w">日公開）</span><br>ブラウザー版<wbr><span class="w">（無料の</span><wbr>お試し）：<a href="https://kiri.kugainc.com/" target="_blank" rel="noopener">kiri.kugainc.com</a></dd></dl>
++        <dl><dt>料金</dt><dd><span class="w">今日の</span><wbr>ささやき・日記・読み解き・振り返りは<wbr><span class="w">無料。</span><wbr>「Kiriと<wbr><span class="w">話す」は</span><wbr>iPhoneアプリ内の<wbr><span class="w">月額の</span><wbr><span class="w">購読です</span><wbr><span class="w">（料金は</span><wbr>App Storeの<wbr><span class="w">表示の</span><wbr>と<span class="w">おり）。</span></dd></dl>
++        <dl><dt>運営</dt><dd>くうが<span class="w">株式会社</span></dd></dl>
+         <dl><dt>お問い合わせ</dt><dd><a href="mailto:info@kugainc.com">info@kugainc.com</a></dd></dl>
+       </div>
+       <div class="k-links rv rv-d2">
+@@ -306,7 +306,7 @@ document.querySelectorAll('.k-steps').forEach(function(s){
+     var end=s.scrollLeft>0&&s.scrollLeft>=s.scrollWidth-s.clientWidth-4;k=0;
+     cs.forEach(function(c,i){if(Math.abs(x(c)-s.scrollLeft)<Math.abs(x(cs[k])-s.scrollLeft))k=i;});
+     if(end)k=cs.length-1;
+-    bs.forEach(function(b,i){if(i===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
++    bs.forEach(function(b,i){b.classList.toggle('on',i===k);if(i===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+     ar[0].disabled=k===0;ar[1].disabled=k===cs.length-1;
+   }
+   function fit(){
+@@ -319,5 +319,16 @@ document.querySelectorAll('.k-steps').forEach(function(s){
+   addEventListener('resize',fit);addEventListener('load',fit);fit();
+ });
+ </script>
++<script>
++/* スマホ：下へ読み進める間は会社のメニューを隠し、上へ戻すと出す */
++(function(){
++  var last=scrollY;
++  addEventListener('scroll',function(){
++    var y=Math.max(0,scrollY);
++    if(Math.abs(y-last)<8)return;
++    document.body.classList.toggle('nav-away',y>last&&y>80);last=y;
++  },{passive:true});
++})();
++</script>
+ </body>
+ </html>
+-- 
+2.50.1 (Apple Git-155)
+
