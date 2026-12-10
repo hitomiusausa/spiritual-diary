@@ -9,9 +9,10 @@ const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).toISOString();
 const rec = (id, createdAt, emoji = "😌", result = {}) => ({ id, createdAt, entry: { emoji, event: id }, result });
 
 describe("lookback", () => {
-  it("記録の日付を地域の暦の日で数える（夜遅い記録も同じ日）", () => {
+  it("記録の日付を Kiri の1日（朝5時区切り）で数える（D-59）", () => {
     expect(recordDayKey(at(2026, 11, 14, 23))).toBe("2026-11-14");
-    expect(recordDayKey(at(2026, 11, 14, 0))).toBe("2026-11-14");
+    expect(recordDayKey(at(2026, 11, 14, 5))).toBe("2026-11-14");
+    expect(recordDayKey(at(2026, 11, 15, 4))).toBe("2026-11-14");
     expect(recordDayKey("こわれた日時")).toBe("");
     expect(recordDayKey(undefined)).toBe("");
   });
@@ -42,6 +43,13 @@ describe("lookback", () => {
     expect(monthRange([], new Date(2026, 10, 14))).toEqual({
       earliest: { year: 2026, month: 11 }, latest: { year: 2026, month: 11 },
     });
+  });
+
+  it("月初の深夜の記録は前の月に入り、空の月を開かせない（D-59）", () => {
+    const history = [rec("late", at(2026, 12, 1, 1))];
+    expect([...groupRecordsByDay(history).keys()]).toEqual(["2026-11-30"]);
+    expect(monthRange(history, new Date(2026, 11, 1, 2))).toEqual({ earliest: { year: 2026, month: 11 }, latest: { year: 2026, month: 11 } });
+    expect(monthRange(history, new Date(2026, 11, 1, 6)).latest).toEqual({ year: 2026, month: 12 });
   });
 
   it("同じ日の記録をまとめ、日の中は新しい順のまま", () => {

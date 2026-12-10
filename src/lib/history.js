@@ -1,7 +1,8 @@
 import {
   assertDataWritable, clearDataIssue, getDataIssues, getRecoveryRaw, readStoredData, validBirthDate, validHistoryRecord, validProfile,
 } from "./dataIntegrity";
-import { deviceTimeZone, zonedDateKey } from "./localTime";
+import { kiriDayKey } from "./kiriDay";
+import { deviceTimeZone } from "./localTime";
 
 export const HISTORY_STORAGE_KEY = "spiritual-diary.history.v1";
 export const PROFILE_STORAGE_KEY = "spiritual-diary.profile.v1";
@@ -39,13 +40,13 @@ export function toHistoryRecord({ result, entry, userProfile }) {
   };
 }
 
-// 端末の地域の暦日（D-45）。
-function jstDay(iso, timeZone = deviceTimeZone()) {
+// 端末の地域の Kiri の1日（朝5時区切り。D-59）。
+function recordDay(iso, timeZone = deviceTimeZone()) {
   const time = Date.parse(iso);
-  return Number.isFinite(time) ? zonedDateKey(new Date(time), timeZone) : "";
+  return Number.isFinite(time) ? kiriDayKey(new Date(time), timeZone) : "";
 }
 
-// 同じ暦日（端末の地域）に、同じ基本情報・同じ記録で、Kiriの言葉も同じ（＝端末キャッシュの結果を見直しただけ）か。
+// 同じ Kiri の1日（端末の地域）に、同じ基本情報・同じ記録で、Kiriの言葉も同じ（＝端末キャッシュの結果を見直しただけ）か。
 // 「読み解く」を押し直すたびに同じ記録が履歴へ増えないよう、保存前の判定に使う（T13）。
 export function isSameReading(a, b) {
   if (!a || !b) return false;
@@ -54,7 +55,7 @@ export function isSameReading(a, b) {
     record.entry?.emoji, record.entry?.mood, record.entry?.type, record.entry?.event, record.entry?.intuition,
     record.result?.deepMessage, record.result?.innerMessage, record.result?.actionAdvice,
   ]);
-  return jstDay(a.createdAt) !== "" && jstDay(a.createdAt) === jstDay(b.createdAt) && fields(a) === fields(b);
+  return recordDay(a.createdAt) !== "" && recordDay(a.createdAt) === recordDay(b.createdAt) && fields(a) === fields(b);
 }
 
 export function loadHistory(storage) {

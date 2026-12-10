@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDrafting, screenAtBoot, screenOnReturn } from "../startScreen";
+import { daySlot, isDrafting, screenAtBoot, screenOnReturn } from "../startScreen";
 import { WELCOME_STORAGE_KEY, markWelcomed, shouldWelcome } from "../welcome";
 
 const timeZone = "Asia/Tokyo";
@@ -19,24 +19,30 @@ describe("起動したときの画面（D-59）", () => {
 });
 
 describe("アプリへ戻ったとき（D-59）", () => {
-  const go = (state) => screenOnReturn({ timeZone, ...state });
-  it("時間に合う画面へ替える。合っていれば替えない", () => {
-    expect(go({ step: "whisper", now: NIGHT })).toBe("input");
-    expect(go({ step: "input", now: MORNING })).toBe("whisper");
-    expect(go({ step: "whisper", now: MORNING })).toBeNull();
-    expect(go({ step: "input", now: NIGHT })).toBeNull();
+  const go = ({ seen, now, ...rest }) => screenOnReturn({ timeZone, seenSlot: daySlot(seen, timeZone), now, ...rest });
+  it("区切り（Kiri の日・朝夜）が同じなら、自分で移った画面も結果もそのまま", () => {
+    for (const step of ["whisper", "input", "result"]) {
+      expect(go({ step, seen: MORNING, now: at("11T15:59") })).toBeNull();
+      expect(go({ step, seen: NIGHT, now: at("12T04:59") })).toBeNull();
+    }
   });
-  it("書きかけ・何かを開いている間・読み解き中・はじめの画面は替えない", () => {
-    expect(go({ step: "input", drafting: true, now: MORNING })).toBeNull();
-    expect(go({ step: "whisper", busy: true, now: NIGHT })).toBeNull();
-    for (const step of ["loading", "start", "boot"]) expect(go({ step, now: NIGHT })).toBeNull();
+  it("区切りをまたいだら、朝はささやき・夜は記録へ（見ていた画面が同じでも新しい日として）", () => {
+    for (const step of ["whisper", "input", "result"]) {
+      expect(go({ step, seen: MORNING, now: at("11T16:00") })).toBe("input");
+      expect(go({ step, seen: NIGHT, now: at("12T05:00") })).toBe("whisper");
+      expect(go({ step, seen: NIGHT, now: at("12T20:00") })).toBe("input");
+    }
   });
-  it("結果は同じ夜のあいだ残し、朝になったら・朝の結果は夜になったら離れる", () => {
-    expect(go({ step: "result", resultAt: NIGHT, now: at("12T04:30") })).toBeNull();
-    expect(go({ step: "result", resultAt: NIGHT, now: at("12T05:30") })).toBe("whisper");
-    expect(go({ step: "result", resultAt: NIGHT, now: at("12T20:00") })).toBe("input");
-    expect(go({ step: "result", resultAt: MORNING, now: at("11T15:00") })).toBeNull();
-    expect(go({ step: "result", resultAt: MORNING, now: NIGHT })).toBe("input");
+  it("書きかけ（保存できていない結果も）・何かを開いている間・読み解き中・はじめの画面は替えない", () => {
+    expect(go({ step: "input", drafting: true, seen: NIGHT, now: at("12T08:00") })).toBeNull();
+    expect(go({ step: "result", drafting: true, seen: NIGHT, now: at("12T08:00") })).toBeNull();
+    expect(go({ step: "whisper", busy: true, seen: MORNING, now: NIGHT })).toBeNull();
+    for (const step of ["loading", "start", "boot"]) expect(go({ step, seen: MORNING, now: NIGHT })).toBeNull();
+  });
+  it("地域の時計で数える", () => {
+    const now = new Date("2026-12-11T12:00:00Z");
+    expect(screenOnReturn({ step: "input", seenSlot: "x", now, timeZone: "America/New_York" })).toBe("whisper");
+    expect(screenOnReturn({ step: "input", seenSlot: "x", now, timeZone: "Asia/Kathmandu" })).toBe("input");
   });
 });
 

@@ -778,6 +778,33 @@ describe("server-side adversarial review fixes (D-41)", () => {
     }
   });
 
+  it("つらい記録のときは「明日への」を言わせず、いまを越える小さなことにする（D-15・D-59）", async () => {
+    env(); const upstream = vi.fn(async () => fortuneOk()); vi.stubGlobal("fetch", upstream);
+    const body = analysisInput(); body.entry.event = "もう消えたい";
+    const { data } = await (await analyzePOST(jsonRequest(body))).json();
+    const prompt = JSON.parse(upstream.mock.calls[0][1].body).messages[0].content;
+    expect(data.support).toBe(true);
+    expect(prompt).not.toContain("明日への");
+    expect(prompt).toContain("いまを越えるための小さなこと");
+  });
+
+  it("サーバーの返す今日の数字は、朝の画面（端末の計算）と同じ（D-59）", async () => {
+    const { calculateKiriDay } = await import("@/lib/todayWhisper");
+    env(); vi.stubGlobal("fetch", vi.fn(async () => fortuneOk()));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-11T16:30:00Z")); // 日本の深夜 1:30
+      const body = { ...analysisInput(), timeZone: "Asia/Tokyo" }; body.userProfile.birthTime = "10:30";
+      const { data } = await (await analyzePOST(jsonRequest(body))).json();
+      const { birthDate, birthTime, gender } = body.userProfile;
+      const day = calculateKiriDay({ birthDate, birthTime, gender, now: new Date("2026-12-10T23:00:00Z"), timeZone: "Asia/Tokyo" }); // 同じ日の朝 8 時
+      expect(data.themeScores).toEqual(day.themeScores);
+      expect(data.todayHints).toEqual(day.todayHints);
+      expect(data.saju.today.day).toBe(day.saju.today.day);
+      expect(data.saju.today.hour).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
   // S-09
   it("analyze quotes the nickname everywhere it appears in the prompt", async () => {
     env(); const upstream = vi.fn(async () => fortuneOk()); vi.stubGlobal("fetch", upstream);

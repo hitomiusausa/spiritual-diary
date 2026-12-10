@@ -9,7 +9,7 @@ import { CRISIS_FORTUNE_GUIDANCE, SAFETY_GUIDANCE, entryNeedsSupport } from "@/l
 import { moodLabel } from "@/lib/moods";
 import { parseFortuneResponse, validateFortuneText } from "@/lib/fortuneResponse";
 import { createRateLimiter, createDailyQuota, createIpDailyQuota, clientKeyFromHeaders, positiveIntEnv, rateLimitPerMin, IP_DAILY_LIMIT_ANALYZE_DEFAULT } from "@/lib/apiGuard";
-import { buildHintSeed, getDayDescription, getHourDescription } from "@/lib/todayHints";
+import { buildHintSeed, getDayDescription } from "@/lib/todayHints";
 import { storeReadiness } from "@/lib/kiriStore";
 
 import { ApiRequestError, readBoundedJson, fetchUpstreamJson, isJsonContentType, unsupportedMediaTypeBody } from "@/lib/apiRequest";
@@ -36,7 +36,7 @@ const IP_DAILY_QUOTA = createIpDailyQuota({
 const FORTUNE_MODE = `
 # 読み解きモード
 これは自由チャットではなく、一日の終わりに書かれた今日の記録を、計算済みの四柱推命を背景にしながらKiriが翻訳する場面です。
-色・数字・テーマ別のめやすなどは、朝の「今日のささやき」でもう渡してあります。ここでは記録が主役で、一日をふり返ります。
+色・数字・テーマ別のめやすなどは、朝の「今日のささやき」でもう渡してあります。ここでは記録が主役で、一日をふり返ります。ただし利用者が朝の画面を見たとは限らないので、「朝に渡した」「朝のささやきで」とは書かない。
 自由チャット版のKiriと同じ世界観・語尾・距離感を保ちつつ、自分をふり返りたいユーザーに届く具体性を優先します。
 
 - 「エネルギー」「流れ」「気配」だけで終わらせず、記録に書かれた場面・反応・選択を最低1つ具体的に取りあげる。
@@ -150,7 +150,6 @@ async function handlePost(request) {
     const birthSaju = saju.birth;
     const todaySaju = saju.today;
     const hasBirthTime = birthSaju.hasBirthTime;
-    const todayHourPillar = hasBirthTime ? todaySaju.hour : "";
     const taiun = saju.taiun;
 
     const hintSeed = buildHintSeed(birthSaju, todaySaju, biorhythm, entry);
@@ -221,8 +220,7 @@ ${entry.intuition?.trim() ? `直感: ${entry.intuition}` : "直感: （書かれ
 2. 記録を主役に、今日がどんな一日だったかを映す
    - 書かれた出来事と気分から、心の動きや、本人がまだ言葉にしていない気づきを見つける
    - 四柱推命とバイオリズムは背景。記録と響き合うところを1つだけ添える
-3. 終わりは、明日への小さなひとこと
-   - 格言・名言・諺は使わず、入力された記録に根ざした具体的な一場面を置く。
+${crisis ? "3. 終わりは、いまを越えるための小さなことだけ（寄り添いモードに従う）" : "3. 終わりは、明日への小さなひとこと\n   - 格言・名言・諺は使わず、入力された記録に根ざした具体的な一場面を置く。"}
 
 【出力】
 必ず JSONのみ。前後の説明文、装飾、\`\`\` は禁止。
@@ -243,7 +241,7 @@ ${entry.intuition?.trim() ? `直感: ${entry.intuition}` : "直感: （書かれ
 
   "innerMessage": "直感についての洞察。deepMessageの補足として、感情・身体感覚・迷いなどの内側の動きに焦点を当てて書く。重要な箇所は**で囲む。",
   
-  "actionAdvice": "明日への小さなひとこと。記録に結びつく、すぐできる1〜2個の選択肢をやさしく置く（朝や昼なら、このあとの過ごし方でもよい）。予言や約束にはしない。重要な箇所は**で囲む。"
+  "actionAdvice": "${crisis ? "いまを越えるための小さなこと。ひとりで抱えずに誰かの声に触れる、体を温める、水を飲むなどを1つだけ、そっと置く。" : "明日への小さなひとこと。記録に結びつく、すぐできる1〜2個の選択肢をやさしく置く（朝や昼なら、このあとの過ごし方でもよい）。予言や約束にはしない。重要な箇所は**で囲む。"}"
 }
 
     `.trim();
@@ -308,8 +306,9 @@ ${entry.intuition?.trim() ? `直感: ${entry.intuition}` : "直感: （書かれ
             month: todaySaju.month,
             day: todaySaju.day,
             dayDescription: getDayDescription(todaySaju.day, hintSeed),
-            hour: hasBirthTime ? todayHourPillar : null,
-            hourDescription: hasBirthTime && todayHourPillar ? getHourDescription(todayHourPillar, hintSeed) : null,
+            // その日の正午の柱なので「読み解いた時刻の巡り」としては返さない（古い版のアプリが時刻つきで出すため。D-59）
+            hour: null,
+            hourDescription: null,
           },
           taiun: taiun,
           note: sajuNote,

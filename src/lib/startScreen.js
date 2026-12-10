@@ -19,17 +19,15 @@ export function screenAtBoot({ hasProfile, hasDraft = false, lastView = null, no
   return dayPart(now, timeZone) === "morning" ? "whisper" : "input";
 }
 
-// アプリへ戻ったとき。替えるときだけ行き先を返す（null＝そのまま）。resultAt＝結果を見始めた時刻。
-// 書きかけ・読み解き中・何かを開いている間は替えない。
-export function screenOnReturn({ step, drafting = false, busy = false, resultAt = null, now = new Date(), timeZone = deviceTimeZone() }) {
-  if (busy || drafting) return null;
-  const part = dayPart(now, timeZone);
-  const home = part === "morning" ? "whisper" : "input";
-  if (step === "result") {
-    if (!resultAt) return null;
-    const sameDay = kiriDayKey(resultAt, timeZone) === kiriDayKey(now, timeZone);
-    return sameDay && dayPart(resultAt, timeZone) === part ? null : home;
-  }
-  if (step !== "whisper" && step !== "input") return null;
-  return step === home ? null : home;
+// 区切り＝（Kiri の日, 朝か夜）。画面を替えるのは、これをまたいだときだけ。
+export function daySlot(now = new Date(), timeZone = deviceTimeZone()) {
+  return `${kiriDayKey(now, timeZone)} ${dayPart(now, timeZone)}`;
+}
+
+// アプリへ戻ったとき。seenSlot（その画面を見始めた区切り）をまたいでいたら行き先を返す（null＝そのまま）。
+// 自分で選んで移った画面は、同じ区切りのあいだ勝手に戻さない。書きかけ（保存できていない結果も）・読み解き中・何かを開いている間は替えない。
+export function screenOnReturn({ step, seenSlot, drafting = false, busy = false, now = new Date(), timeZone = deviceTimeZone() }) {
+  if (busy || drafting || !["whisper", "input", "result"].includes(step)) return null;
+  if (seenSlot === daySlot(now, timeZone)) return null;
+  return dayPart(now, timeZone) === "morning" ? "whisper" : "input";
 }

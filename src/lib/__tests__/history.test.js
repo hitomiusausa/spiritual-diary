@@ -78,8 +78,9 @@ describe("isSameReading (re-showing a cached reading must not duplicate history)
     expect(isSameReading(base, { ...base, id: "b", userProfile: { ...base.userProfile, birthTime: "08:00" } })).toBe(false);
   });
 
-  it("is false on a different JST day", () => {
-    expect(isSameReading(base, { ...base, id: "b", createdAt: "2026-10-09T16:00:00.000Z" })).toBe(false);
+  it("counts the Kiri day, which turns at 5 a.m. in the device time zone (D-59)", () => {
+    expect(isSameReading(base, { ...base, id: "b", createdAt: "2026-10-09T16:00:00.000Z" })).toBe(true); // 日本の翌 1:00
+    expect(isSameReading(base, { ...base, id: "b", createdAt: "2026-10-09T20:30:00.000Z" })).toBe(false); // 翌 5:30
   });
 
   it("is false when either side is missing", () => {

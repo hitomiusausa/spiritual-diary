@@ -32,11 +32,11 @@ import {
 import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
 import { recordQuestionNote, recordQuestionParts } from '@/lib/kiriQuestions';
 import SupportCard from '@/components/SupportCard';
-import WhisperScreen from '@/components/WhisperScreen';
+import WhisperScreen, { whisperDateLabel } from '@/components/WhisperScreen';
 import WelcomeVeil from '@/components/WelcomeVeil';
-import { isDrafting, screenAtBoot, screenOnReturn } from '@/lib/startScreen';
+import { daySlot, isDrafting, screenAtBoot, screenOnReturn } from '@/lib/startScreen';
 import { markWelcomed, shouldWelcome } from '@/lib/welcome';
-import { kiriDayNoon } from '@/lib/kiriDay';
+import { KIRI_DAY_START_HOUR, kiriDayKey, kiriDayNoon } from '@/lib/kiriDay';
 import { entryNeedsSupport } from '@/lib/kiriSafety';
 import { apiUrl } from '@/lib/apiUrl';
 import { getStorage, initStorage, flushStorageWrites, getStorageStatus, subscribeStorageStatus, retryStorageWrites } from '@/lib/storage';
@@ -90,7 +90,20 @@ const LOCK_FADE_MS = 700;
 // 振り返りの「すべての記録」で、同じ日の記録を見分けられるよう時刻まで出す（例「2026年11月14日 21:30」）
 function formatRecordTime(createdAt) {
   if (!createdAt || !Number.isFinite(Date.parse(createdAt))) return '';
-  return new Date(createdAt).toLocaleString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `${formatRecordDay(createdAt)} ${formatClock(createdAt)}`;
+}
+
+// 記録の日（Kiri の1日＝朝5時区切り。D-59）と時刻。真夜中を過ぎた記録は前の日のつづきなので「翌 1:00」と書く。
+function formatRecordDay(createdAt) {
+  const [year, month, day] = recordDayKey(createdAt).split('-').map(Number);
+  return `${year}年${month}月${day}日`;
+}
+
+function formatClock(createdAt) {
+  if (!createdAt || !Number.isFinite(Date.parse(createdAt))) return '';
+  const date = new Date(createdAt);
+  const clock = date.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+  return date.getHours() < KIRI_DAY_START_HOUR ? `翌${clock}` : clock;
 }
 
 const InfoPopup = ({ show, onClose, title, children }) => {
@@ -154,6 +167,7 @@ export default function SpiritualDiary() {
   const [whisperNow, setWhisperNow] = useState(() => new Date());
   const [welcoming, setWelcoming] = useState(false);
   const endWelcome = useCallback(() => setWelcoming(false), []);
+  const startWelcome = useCallback(() => markWelcomed(getStorage()), []);
   const [history, setHistory] = useState([]);
   const [openedRecord, setOpenedRecord] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -469,6 +483,8 @@ export default function SpiritualDiary() {
         const initialStep = screenAtBoot({ hasProfile, hasDraft: Boolean(draft), lastView });
         // ロックの判定を画面より先に、同じ同期処理の中で反映する（Ruling 6・8。ロック画面と復元した画面は同じ描画で出て、
         // スプラッシュはその後に隠れる）。順序は lockBoot.test.js で固定。
+        // 夜、その日はじめて開いたとき（D-59）
+        if (initialStep === 'input' && !draft && shouldWelcome(storage)) setWelcoming(true);
         commitBoot({
           lock: lockPlan,
           step: initialStep,
@@ -558,23 +574,14 @@ export default function SpiritualDiary() {
     });
   }, [lockNative, lockState.enabled, lockController]);
 
-  // 夜、その日はじめて記録の画面を出すときだけ「おかえりなさい」（D-59）。ロックを解くまでは始めない。
-  const readyToWelcome = step === 'input' && !lockState.locked && !showConsent;
   const entryIsDraft = isDrafting(entry, history[0]);
-  // 記録の画面が一瞬先に見えないよう、描画中に決める（lockLeaving と同じ型）。出したことは下の effect で覚える
-  const [prevReadyToWelcome, setPrevReadyToWelcome] = useState(false);
-  if (prevReadyToWelcome !== readyToWelcome) {
-    setPrevReadyToWelcome(readyToWelcome);
-    if (readyToWelcome && !entryIsDraft && shouldWelcome(getStorage())) setWelcoming(true);
-  }
-  useEffect(() => { if (welcoming) markWelcomed(getStorage()); }, [welcoming]);
+  // 「おかえりなさい」は記録の画面だけのもの。ほかの画面へ移ったら片づける（D-59）
+  if (welcoming && step !== 'input') setWelcoming(false);
 
   // アプリへ戻ったとき、時間に合う画面へ（朝＝ささやき／夜＝記録。D-59）。書きかけ・読み解き中・何かを開いている間は替えない。
-  const resultSeenAt = useRef(null);
-  useEffect(() => {
-    if (step === 'result') resultSeenAt.current ??= new Date();
-    else resultSeenAt.current = null;
-  }, [step]);
+  // 区切り（Kiri の日と朝夜）をまたいだときだけ。自分で移った画面は、同じ区切りのあいだそのまま
+  const seenSlot = useRef(null);
+  useEffect(() => { seenSlot.current = daySlot(); }, [step]);
   const somethingOpen = showSettings || showHistoryList || showConsent || showChat || showPaywall || loading || isTransitioning
     || Boolean(openedRecord || confirmDelete || error) || showBioInfo || showSajuInfo || showThemeInfo || Object.values(showHintInfo).some(Boolean);
   const onReturnRef = useRef(null);
@@ -582,9 +589,12 @@ export default function SpiritualDiary() {
     onReturnRef.current = () => {
       const now = new Date();
       setWhisperNow(now);
-      const next = screenOnReturn({ step, drafting: entryIsDraft && step !== 'result', busy: somethingOpen, resultAt: resultSeenAt.current, now });
+      const next = screenOnReturn({ step, seenSlot: seenSlot.current, drafting: entryIsDraft, busy: somethingOpen, now });
       if (!next) return;
-      if (next === 'input' || step === 'result') clearEntry();
+      seenSlot.current = daySlot(now);
+      // 書きかけではない＝もう記録になった文だけ。きのうの文を今日の欄に残さない
+      clearEntry();
+      if (next === 'input' && shouldWelcome(getStorage(), now)) setWelcoming(true);
       setStep(next);
     };
   });
@@ -597,7 +607,13 @@ export default function SpiritualDiary() {
     document.documentElement.setAttribute('data-kiri-dawn', '');
     return () => document.documentElement.removeAttribute('data-kiri-dawn');
   }, [dawn]);
-  const dawnStatusBar = dawn && !somethingOpen;
+  const noticeKinds = {
+    failed: storageStatus.failedKeys.length > 0,
+    temporary: storageStatus.mode === 'memory',
+    quarantined: profileHydrated && !quarantineDismissed && hasQuarantinedHistory(getStorage()),
+  };
+  const hasStorageNotice = profileHydrated && Boolean(noticeKinds.failed || noticeKinds.temporary || noticeKinds.quarantined || dataIssues.length || storageNotice);
+  const dawnStatusBar = dawn && !somethingOpen && !hasStorageNotice;
   useEffect(() => { applyStatusBar({ dawn: dawnStatusBar }); }, [dawnStatusBar]);
 
   // ロック画面では OS 認証を自動で始めない。先にロック画面を見せ、「Face IDでひらく」を押してもらう（2026-10-09 ひとみうさ決定）。
@@ -860,7 +876,7 @@ export default function SpiritualDiary() {
   useEffect(() => {
     if (step === 'boot') return;
     if (step === 'result' && result) saveLastView(getStorage(), { result, entry });
-    else if (step === 'input' || step === 'start') clearLastView(getStorage());
+    else if (step === 'input' || step === 'start' || step === 'whisper') clearLastView(getStorage());
     // entry は結果を出したときの記録。結果画面にいる間は変わらない
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, result]);
@@ -946,7 +962,7 @@ export default function SpiritualDiary() {
         const snapshotDate = Number.isFinite(originalDate.getTime()) ? originalDate : now;
         const h = zonedHour(snapshotDate, timeZone);
         const energy = avg > 30 ? '高揚' : avg > -30 ? '調和' : '内省';
-        const time = h < 11 ? '朝' : h < 16 ? '昼' : '夜';
+        const time = h < 5 || h >= 16 ? '夜' : h < 11 ? '朝' : '昼';
 
         const nextResult = {
           energy,
@@ -1384,10 +1400,8 @@ export default function SpiritualDiary() {
 
   const renderStorageNotice = () => {
     if (!profileHydrated) return null;
-    const failed = storageStatus.failedKeys.length > 0;
-    const temporary = storageStatus.mode === 'memory';
-    const quarantined = !quarantineDismissed && hasQuarantinedHistory(getStorage());
-    if (!failed && !temporary && !dataIssues.length && !storageNotice && !quarantined) return null;
+    if (!hasStorageNotice) return null;
+    const { failed, temporary, quarantined } = noticeKinds;
     return (
       <aside role="status" className="relative z-40 bg-kiri-night px-4 py-3 border-b border-kiri-gold/30">
         <div className="max-w-md mx-auto text-sm text-kiri-text space-y-2">
@@ -1446,11 +1460,6 @@ export default function SpiritualDiary() {
       </button>
     </div>
   );
-
-  const formatClock = (createdAt) => {
-    if (!createdAt || !Number.isFinite(Date.parse(createdAt))) return '';
-    return new Date(createdAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-  };
 
   const renderLookbackCalendar = (byDay) => {
     const { earliest, latest } = monthRange(history);
@@ -1627,12 +1636,8 @@ export default function SpiritualDiary() {
   // 過去の記録の詳細（履歴タップで開く読み返しモーダル）
   const renderRecordDetail = ({ record, onClose }) => {
     if (!record) return null;
-    const dateLabel = record.createdAt
-      ? new Date(record.createdAt).toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' })
-      : '記録';
-    const timeLabel = record.createdAt && Number.isFinite(Date.parse(record.createdAt))
-      ? new Date(record.createdAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
-      : '';
+    const dateLabel = recordDayKey(record.createdAt) ? formatRecordDay(record.createdAt) : '記録';
+    const timeLabel = formatClock(record.createdAt);
     const moodLabel = findMood(record.entry?.emoji)?.label;
     const entryLabel = record.entry?.type === 'future' ? '予定' : '出来事';
     return (
@@ -1981,7 +1986,7 @@ export default function SpiritualDiary() {
           <WhisperScreen
             profile={{ nickname, birthDate, birthTime, gender }}
             now={whisperNow}
-            gentle={Boolean(history[0]?.result?.support)}
+            gentle={Boolean(history[0]?.result?.support || result?.support) || entryNeedsSupport(entry)}
             onRecord={() => setStep('input')}
             onLookback={openLookback}
             onSettings={() => setShowSettings(true)}
@@ -2005,7 +2010,7 @@ export default function SpiritualDiary() {
       return (
         <>
           {renderWhiteoutTransition()}
-          {welcoming && <WelcomeVeil onDone={endWelcome} />}
+          {welcoming && <WelcomeVeil paused={lockState.locked || lockLeaving} onStart={startWelcome} onDone={endWelcome} />}
           {renderSettingsModal()}
           {/* 読み解き前・オフラインでも履歴を読み返せるよう、入力画面にも「振り返り」（旧「最近の記録」）を置く（D-40・D-44） */}
           {renderHistoryListModal()}
@@ -2051,7 +2056,7 @@ export default function SpiritualDiary() {
                 </h1>
                 {/* 名前は読むもの＝白。金は押せる文字と選んでいるものだけ（D-52 色の規則） */}
                 {nickname && <p className="text-white text-sm font-medium">{nickname}さん</p>}
-                <p className="text-kiri-lilac-ink text-xs mt-1">{new Date().toLocaleDateString('ja-JP')}</p>
+                <p className="text-kiri-lilac-ink text-xs mt-1">{whisperDateLabel(kiriDayKey(new Date(), deviceTimeZone()))}</p>
               </div>
 
               {renderErrorBanner()}

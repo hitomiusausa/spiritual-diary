@@ -1,7 +1,9 @@
 // 振り返り（月の暦）の計算。画面から切り離した純粋な関数だけを置く（D-44）。
 // AI は呼ばない。端末の中の記録（history.js の配列・新しい順）だけを使う。
-// 日付は端末の地域の暦で数える（一覧の「記入日」formatRecordTime と同じ日に見えるように）。
+// 日付は端末の地域の「Kiri の1日」（朝5時区切り。D-59）で数える。深夜の記録は前の日に入る。月も同じ。
 
+import { kiriDayKey } from "./kiriDay";
+import { deviceTimeZone } from "./localTime";
 import { findMood } from "./moods";
 
 export const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -17,8 +19,7 @@ function pad2(value) {
 export function recordDayKey(createdAt) {
   const time = Date.parse(createdAt ?? "");
   if (!Number.isFinite(time)) return "";
-  const date = new Date(time);
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  return kiriDayKey(new Date(time), deviceTimeZone());
 }
 
 export function dayKeyOf(year, month, day) {
@@ -26,7 +27,8 @@ export function dayKeyOf(year, month, day) {
 }
 
 export function monthOf(date) {
-  return { year: date.getFullYear(), month: date.getMonth() + 1 };
+  const [year, month] = kiriDayKey(date, deviceTimeZone()).split("-").map(Number);
+  return { year, month };
 }
 
 export function shiftMonth({ year, month }, delta) {

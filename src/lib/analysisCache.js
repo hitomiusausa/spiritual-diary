@@ -10,7 +10,7 @@ import { DEFAULT_TIME_ZONE, normalizeTimeZone } from "./localTime";
 export const ANALYSIS_CACHE_STORAGE_KEY = "kiri-analysis-cache-v1";
 export const MAX_ANALYSIS_CACHE_ITEMS = 10;
 // 読み解きの作りを変えたら上げる（版を上げた日に、前の作りの結果を出さない）。2＝夜のふり返りの文（D-59）
-const READING_VERSION = 2;
+const READING_VERSION = 3;
 
 // Kiri の1日（朝 5 時区切り。D-59）のキー。timeZone は利用者の端末の地域（既定は日本時間）。
 export function jstDateKey(date, timeZone = DEFAULT_TIME_ZONE) {
