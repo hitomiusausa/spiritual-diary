@@ -99,6 +99,12 @@ function formatRecordDay(createdAt) {
   return `${year}年${month}月${day}日`;
 }
 
+// 読み解きの最後のひとことの見出し。つらい記録には「明日」を言わず（D-15）、朝や昼に書いたときは今日のつづきとして出す。
+function lastWordTitle(result) {
+  if (result.support) return 'いまのあなたへ';
+  return result.time === '夜' ? '明日へのひとこと' : 'このあとのひとこと';
+}
+
 function formatClock(createdAt) {
   if (!createdAt || !Number.isFinite(Date.parse(createdAt))) return '';
   const date = new Date(createdAt);
@@ -672,6 +678,15 @@ export default function SpiritualDiary() {
       return <span key={index}>{keepLastLine(part, { end: index === lastPlain, keyPrefix: `t${index}` })}</span>;
     });
   };
+
+  // Kiri の言葉を、段落ごとに同じ間（12px）で並べる。
+  const renderKiriParagraphs = (...texts) => (
+    <div className="space-y-3">
+      {texts.flatMap((text) => (text || '').split(/\n+/)).filter((line) => line.trim()).map((line, index) => (
+        <p key={index} className="kiri-voice text-white">{renderHighlightedText(line.trim())}</p>
+      ))}
+    </div>
+  );
 
 
   // 初回の読み解き前に、第三者AIへの送信の同意を取る（5.1.2(i)）。
@@ -1665,22 +1680,16 @@ export default function SpiritualDiary() {
               </div>
             )}
             {record.result?.support && <SupportCard compact />}
-            {record.result?.deepMessage && (
+            {(record.result?.deepMessage || record.result?.innerMessage) && (
               <div className="bg-black/15 rounded-lg p-3">
-                <p className="text-xs font-bold text-kiri-gold mb-2">Kiriが映したエネルギー</p>
-                <p className="kiri-voice text-sm text-white whitespace-pre-line">{renderHighlightedText(record.result.deepMessage)}</p>
-              </div>
-            )}
-            {record.result?.innerMessage && (
-              <div className="bg-black/15 rounded-lg p-3">
-                <p className="text-xs font-bold text-kiri-gold mb-2">直感へのメッセージ</p>
-                <p className="kiri-voice text-sm text-white whitespace-pre-line">{renderHighlightedText(record.result.innerMessage)}</p>
+                <p className="text-xs font-bold text-kiri-gold mb-2">Kiriの読み解き</p>
+                {renderKiriParagraphs(record.result.deepMessage, record.result.innerMessage)}
               </div>
             )}
             {record.result?.actionAdvice && (
               <div className="bg-black/15 rounded-lg p-3">
-                <p className="text-xs font-bold text-kiri-gold mb-2">Kiriからのアドバイス</p>
-                <p className="kiri-voice text-sm text-white whitespace-pre-line">{renderHighlightedText(record.result.actionAdvice)}</p>
+                <p className="text-xs font-bold text-kiri-gold mb-2">Kiriからのひとこと</p>
+                {renderKiriParagraphs(record.result.actionAdvice)}
               </div>
             )}
           </div>
@@ -2280,34 +2289,22 @@ export default function SpiritualDiary() {
 
                 {result.support && <SupportCard />}
 
-                {/* メインメッセージ */}
-                <div className="kiri-card-strong rounded-xl p-4 text-white">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="text-kiri-fog">{result.time === '朝' ? <Sun className="w-8 h-8" /> : result.time === '昼' ? <Sparkles className="w-8 h-8" /> : <Moon className="w-8 h-8" />}</span>
-                    <h2 className="font-display text-lg font-bold drop-shadow-md">Kiriが映すあなたのエネルギー</h2>
+                {/* 読み解き（D-59・案C）：ふり返りは枠なしのひと続き、最後のひとことだけ金のふちで残す */}
+                <section aria-labelledby="kiri-reading-title" className="px-1 pb-2">
+                  <div className="flex items-center gap-3 mb-3">
+                    <Image src="/kiri-side.png" alt="" width={44} height={44} className="kiri-side shrink-0 w-10 h-10 rounded-full" />
+                    <h2 id="kiri-reading-title" className="font-display text-lg font-bold text-kiri-lilac-ink">今日のふり返り</h2>
                   </div>
-                  <div className="bg-black/15 p-3 rounded-lg backdrop-blur-sm">
-                    <p className="kiri-voice text-sm whitespace-pre-line text-white drop-shadow-sm">
-                      {renderHighlightedText(result.deepMessage)}
-                    </p>
-                  </div>
-                </div>
+                  {renderKiriParagraphs(result.deepMessage, result.innerMessage)}
+                </section>
 
-                {result.innerMessage && (
-                  <div className="bg-white/[0.055] backdrop-blur-md rounded-xl p-4 border border-kiri-lilac/30">
-                    <h2 className="text-base font-bold text-kiri-lilac-ink mb-3">あなたの直感から読み取ったメッセージ</h2>
-                    <p className="kiri-voice text-white text-sm">
-                      {renderHighlightedText(result.innerMessage)}
-                    </p>
-                  </div>
-                )}
-
-                <div className="bg-white/[0.055] backdrop-blur-md rounded-xl p-4 border border-kiri-lilac/30">
-                  <h2 className="text-base font-bold text-kiri-leaf-ink mb-3">Kiriからのアドバイス</h2>
-                  <p className="kiri-voice text-white text-sm whitespace-pre-line">
-                    {renderHighlightedText(result.actionAdvice)}
-                  </p>
-                </div>
+                <section aria-labelledby="kiri-word-title" className="kiri-last-word rounded-xl p-4">
+                  <h2 id="kiri-word-title" className="font-display text-base font-bold text-kiri-gold mb-2 flex items-center gap-2">
+                    <Moon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                    {lastWordTitle(result)}
+                  </h2>
+                  {renderKiriParagraphs(result.actionAdvice)}
+                </section>
 
                 {/* 読み解きはAIの読みものであって、予言や診断ではないことを静かに添える（審査 A-5。チャット欄と同じ文） */}
                 <p className="text-[0.75rem] text-kiri-lilac-ink text-center leading-relaxed px-2">

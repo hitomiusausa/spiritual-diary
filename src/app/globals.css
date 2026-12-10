@@ -759,3 +759,8 @@ html[data-kiri-dawn] dialog.kiri-modal .kiri-dialog-card { background: #312a43; 
 .kiri-dawn-support > summary::-webkit-details-marker { display: none; }
 .kiri-dawn-support > summary svg { transition: transform 0.3s ease; }
 .kiri-dawn-support[open] > summary svg:last-child { transform: rotate(180deg); }
+
+/* 夜の読み解きの「明日へのひとこと」（D-59・案C） */
+.kiri-last-word { border: 1px solid rgba(232, 201, 142, 0.5); background: linear-gradient(120deg, rgba(232, 201, 142, 0.1), rgba(169, 130, 181, 0.12)); }
+/* 短い言葉なので、行の両端をそろえない（字の間がひらいて見える） */
+.kiri-last-word .kiri-voice { text-align: start; text-justify: auto; }

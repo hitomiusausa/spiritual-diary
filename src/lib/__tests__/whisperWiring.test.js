@@ -45,3 +45,13 @@ describe("Kiri の1日", () => {
     expect(diary).toMatch(/getHours\(\) < KIRI_DAY_START_HOUR \? `翌\$\{clock\}` : clock/);
   });
 });
+
+describe("夜の読み解き（案C）", () => {
+  it("つらい記録では「明日」を見出しにしない", () => {
+    expect(diary).toMatch(/function lastWordTitle\(result\) \{\s*if \(result\.support\) return 'いまのあなたへ';/);
+    expect(diary).toContain("{lastWordTitle(result)}");
+  });
+  it("予言に読める見出し（エネルギー・アドバイス）を残さない", () => {
+    expect(diary).not.toMatch(/Kiriが映す|Kiriからのアドバイス|直感から読み取った/);
+  });
+});
