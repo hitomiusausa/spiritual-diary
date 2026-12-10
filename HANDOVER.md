@@ -1,4 +1,5 @@
 ## ★★★★★ 次回はここから（2026-12-10・main push＋TestFlight 1.0 (4) アップロード済み）
+- **★本番の組み立ての失敗（12-10 発見）**：7ecd3cf（D-57）以降、`check-web-bundle` が「Web に購入の部品が混ざっている」と止めていた。**564ed2d と d879166 の push はどちらも本番に出ておらず、本番は 8ee1440 のまま**だった。購入の処理の先頭に `if (!IAP_BUILD) return` を足して直した（Cloudflare のログは未確認・手元で同じ失敗を再現→解消）。**push のあとは必ず** `gh api repos/hitomiusausa/spiritual-diary/commits/<sha>/check-runs` が success かを見る。push の前は `npm run cf:build && node scripts/check-web-bundle.mjs`
 - **main=564ed2d を push（ひとみうさ）**、TestFlight **1.0 (4)** をアップロード成功（12-10 14:03）。中身＝ハミング3曲・鳴らない直し（df65289）・D-57・D-58・流す／止めるをやわらかく。test 1344 件・lint・build OK
 - 手順：ひとみうさのターミナルで公開キーを `read -s KEY` → `export NEXT_PUBLIC_REVENUECAT_IOS_KEY="$KEY"` → `/usr/local/bin/npm run ios:sync -- --require-iap`。そのあと く！ちゃんが署名なし archive → exportArchive（method app-store-connect・destination upload・teamID JQU8USCS8L・-allowProvisioningUpdates）
 - おやすみタイマー30分：ひとみうさは寝ていて止まる瞬間は見ていない。本人の判断で OK とした（コードも確認済み）

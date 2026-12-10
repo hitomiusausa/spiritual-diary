@@ -806,7 +806,9 @@ export default function SpiritualDiary() {
   const talkEntitled = devPreviewChat || talk.entitled;
   const talkAvailable = CHAT_UI_BUILD && (iapActive || CHAT_DEV_PREVIEW);
 
+  // 購入の処理は、どれも最初の行で IAP_BUILD を見る。Web 本番（'0'）ではその先が組み立てのときに確実に消える（F-B6。scripts/check-web-bundle.mjs）。
   const reloadTalkOffering = async () => {
+    if (!IAP_BUILD) return;
     setTalkOffering(undefined);
     talkOfferingRequested.current = true;
     setTalkOffering(await getChatOffering());
@@ -830,12 +832,14 @@ export default function SpiritualDiary() {
   // 購入・復元で権利が付いたら、購入画面を閉じてそのまま話せるようにする。
   // 読み直しが失敗しても購入の結果で上書きしない（F-B8）。
   const enterTalkAfterPurchase = async (outcome) => {
+    if (!IAP_BUILD) return;
     setTalk(talkStateAfterPurchase(await getEntitlementState(), outcome));
     setShowPaywall(false);
     openChat();
   };
 
   const handlePurchase = async (offering = talkOffering) => {
+    if (!IAP_BUILD) return null;
     const outcome = await purchaseChat(offering);
     if (outcome.entitled) {
       setPurchasePending(true);
@@ -847,6 +851,7 @@ export default function SpiritualDiary() {
   };
 
   const handlePaywallRestore = async () => {
+    if (!IAP_BUILD) return null;
     const outcome = await restorePurchases();
     if (outcome.entitled) {
       setPurchasePending(true);
@@ -864,7 +869,7 @@ export default function SpiritualDiary() {
   };
 
   const handleSettingsRestore = async () => {
-    if (talkBusy) return;
+    if (!IAP_BUILD || talkBusy) return;
     setTalkBusy(true);
     setTalkNotice(null);
     try {
