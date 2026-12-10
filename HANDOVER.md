@@ -1,3 +1,10 @@
+## ★★★★★ 次回はここから（2026-12-10・main push＋TestFlight 1.0 (4) アップロード済み）
+- **main=564ed2d を push（ひとみうさ）**、TestFlight **1.0 (4)** をアップロード成功（12-10 14:03）。中身＝ハミング3曲・鳴らない直し（df65289）・D-57・D-58・流す／止めるをやわらかく。test 1344 件・lint・build OK
+- 手順：ひとみうさのターミナルで公開キーを `read -s KEY` → `export NEXT_PUBLIC_REVENUECAT_IOS_KEY="$KEY"` → `/usr/local/bin/npm run ios:sync -- --require-iap`。そのあと く！ちゃんが署名なし archive → exportArchive（method app-store-connect・destination upload・teamID JQU8USCS8L・-allowProvisioningUpdates）
+- おやすみタイマー30分：ひとみうさは寝ていて止まる瞬間は見ていない。本人の判断で OK とした（コードも確認済み）
+- 次：① Apple の処理後、暗号化「どれでもない」→ 内部グループ「Kiri 内部テスト」に追加 → iPhone で確認 ② 下の★★★★の「次」の③〜⑤
+- Kiri の印の絵 A〜D と /private/tmp のハミング素材は消えていた（完成音源はリポにある）。印の絵は要るなら作り直し
+
 ## ★★★★ 次回はここから（2026-12-09 深夜・ハミングが実機で鳴った・未 push）
 - **Kiriのハミングの3曲を同梱**（ひとみうさが Suno で作曲・23df0b3〜6818d06）：① 霧の谷の子守唄＝ハミングの声入り（4:42・元 Whispers of the Mist）② 木の葉からこぼれ落ちる星たち（6:00・元 Lullaby 6分版）③ 月の湖（7:34）。英語名②は仮。.gitignore の SleepAudio 行を外した。素材と作り方は docs/plans/2026-12-09/humming/suno-prompts.md・仕上げは /private/tmp/claude-501/humming/（数日で消える）
 - **ハミングは11月から実機で一度も鳴っていなかった**→ df65289 で直した。原因：Capacitor のプラグインは then にも反応する Proxy（thenable）なのに、src/lib/sleepAudio.js が async 関数から plugin を返して await していた→ネイティブの「then」を待ち続けて「流す」が押されたまま。回帰テストは sleepMusic.test.js の末尾。**ほかでも registerPlugin の戻り値を await・return しないこと**
