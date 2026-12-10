@@ -767,6 +767,9 @@ describe("server-side adversarial review fixes (D-41)", () => {
       expect((await analyzePOST(jsonRequest(body, { "x-real-ip": "198.51.100.221" }))).status).toBe(200);
       const prompt = JSON.parse(upstream.mock.calls[0][1].body).messages[0].content;
       expect(prompt).toMatch(/【現在時刻（利用者の地域）】\s*18時/);
+      // 夜のふり返り（D-59）：正午固定の時運を「現在時刻」と言わない・テーマ別を必ず言わせない
+      expect(prompt).not.toMatch(/時運|必ず言及|必ず深く反映/);
+      expect(prompt).toContain("明日への小さなひとこと");
       const bad = { ...analysisInput(), timeZone: "Mars/Olympus" };
       expect((await analyzePOST(jsonRequest(bad, { "x-real-ip": "198.51.100.222" }))).status).toBe(200);
       expect(JSON.parse(upstream.mock.calls[1][1].body).messages[0].content).toMatch(/【現在時刻（利用者の地域）】\s*11時/);
