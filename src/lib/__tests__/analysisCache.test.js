@@ -53,6 +53,12 @@ describe("analysisCacheKey", () => {
     expect(await analysisCacheKey(INPUT, NEXT_DAY)).not.toBe(base);
   });
 
+  it("真夜中をまたいでも、朝5時まではキーが変わらない（D-59）", async () => {
+    const at = (hour, minute) => new Date(Date.UTC(2026, 9, 8, hour - 9, minute)); // JST
+    expect(await analysisCacheKey(INPUT, at(23, 50))).toBe(await analysisCacheKey(INPUT, at(24 + 4, 59)));
+    expect(await analysisCacheKey(INPUT, at(24 + 5, 0))).not.toBe(await analysisCacheKey(INPUT, at(23, 50)));
+  });
+
   it("結果に関係しない項目（気分メモなど）はキーに入れない", async () => {
     const withMood = { ...INPUT, entry: { ...INPUT.entry, mood: "少し眠い" } };
     expect(await analysisCacheKey(withMood, T0)).toBe(await analysisCacheKey(INPUT, T0));

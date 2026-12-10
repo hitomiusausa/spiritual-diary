@@ -589,7 +589,7 @@ export default function SpiritualDiary() {
     onReturnRef.current = () => {
       const now = new Date();
       setWhisperNow(now);
-      const next = screenOnReturn({ step, seenSlot: seenSlot.current, drafting: entryIsDraft, busy: somethingOpen, now });
+      const next = screenOnReturn({ step, seenSlot: seenSlot.current, drafting: entryIsDraft || storageStatus.failedKeys.length > 0, busy: somethingOpen, now });
       if (!next) return;
       seenSlot.current = daySlot(now);
       // 書きかけではない＝もう記録になった文だけ。きのうの文を今日の欄に残さない
@@ -2024,7 +2024,7 @@ export default function SpiritualDiary() {
             onDecline={declineConsent}
             onReadPolicy={() => { cancelPendingConsent(); saveEntryDraft(browserSessionStorage(), entry); }}
           />
-          <div className={`min-h-screen kiri-shell p-4 pb-20${inputGlow ? ' relative isolate' : ''}`}>
+          <div inert={welcoming} className={`min-h-screen kiri-shell p-4 pb-20${inputGlow ? ' relative isolate' : ''}`}>
             {/* 金の小さな光は右上の隅（見出し・日付の文字に重ならない所）。文字の下に置き、触れない */}
             {inputGlow && (
               <div data-kiri-lit={talkLitAttr(true)} className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">

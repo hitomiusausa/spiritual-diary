@@ -746,7 +746,7 @@ html[data-kiri-dawn] body::before { background: rgba(217, 208, 238, 0.94); }
 /* 夜の「おかえりなさい」（D-59）。記録の画面の上に重ねる。ロック画面（z 90）より下 */
 .kiri-welcome { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; text-align: center; background-color: var(--kiri-night); }
 .kiri-welcome-words { display: flex; flex-direction: column; align-items: center; animation: kiri-hint-in 0.7s ease both; }
-.kiri-welcome-leave { pointer-events: none; animation: kiri-lock-leave 700ms ease forwards; }
+.kiri-welcome-leave { animation: kiri-lock-leave 700ms ease forwards; }
 @media (prefers-reduced-motion: reduce) {
   .kiri-dawn-mist span, .kiri-dawn-in, .kiri-welcome-words { animation: none; }
   .kiri-dawn-more svg { transition: none; }
