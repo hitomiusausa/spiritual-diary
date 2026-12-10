@@ -1,11 +1,11 @@
-## ★★★★★★★ 次回はここから（2026-12-10 深夜・Kiri 特別サイトが完成・公開待ち）
-- **特別サイト（kugainc.com/kiri・日英）**：置き場＝`/Users/usausagi/Documents/AI_Playground/spiritual-diary-qa/kuga-site-kiri`（枝 kiri-special-20261210・未 push）。消えたときの控え＝`docs/plans/2026-12-10/kuga-site/0001〜0007`（kuga-corporate-site の main e0f902e の上。11-16 の古い patch は使わない）。見るには `python3 -m http.server 8931` → http://127.0.0.1:8931/kiri.html
-- **アプリ側（D-60・未 push）**：ハミングを購入画面の約束・規約・サポート・特商法に入れた。test 1390・lint・cf:build・check-web-bundle OK
-- 次：① ひとみうさの見た目 OK ② push はアプリ（agent/premium-20261116→main）が先、サイトがあと（規約にハミングが載ってからサイトで約束するため）。push はひとみうさ ③ 購入画面の4行は次の iOS ビルド（1.0 (7)）から。iPhone で見え方を確認 ④ 審査前に ASC のサブスク説明もそろえる
+## ★★★★★★★ 次回はここから（2026-12-10 深夜・Kiri 特別サイトを本番公開）
+- **特別サイト（kugainc.com/kiri・日英）**：置き場＝`/Users/usausagi/Documents/AI_Playground/spiritual-diary-qa/kuga-site-kiri`（枝 kiri-special-20261210・d9fb198 を main に push 済み）。消えたときの控え＝`docs/plans/2026-12-10/kuga-site/0001〜0007`（kuga-corporate-site の main e0f902e の上。11-16 の古い patch は使わない）。見るには `python3 -m http.server 8931` → http://127.0.0.1:8931/kiri.html
+- **アプリ側（D-60・main=148e29a 本番反映済み）**：ハミングを購入画面の約束・規約・サポート・特商法に入れた。test 1390・lint・cf:build・check-web-bundle OK
+- **12-10 深夜 公開済み**：https://kugainc.com/kiri ・ /en/kiri（英語は概略だけ）。次：① 実物の iPhone で矢印・スワイプ・背景・試し聴きを見てもらう ② 購入画面の4行は iOS 1.0 (7) から。iPhone で確認 ③ 審査前に ASC のサブスク説明をそろえる ④ App Store 公開が決まったら、サイトの「近日公開」を価格と購入リンクに替える
 - アプリの画面の絵は、本番に架空の記録を入れて撮った（390×844・2倍）。アプリの見た目を変えたら撮り直す
 
 
-### 12-10 深夜 特別サイトの追加（未 push・ひとみうさの見た目確認待ち）
+### 12-10 深夜 特別サイトの追加（公開済み）
 - 02 Journal に「もっと詳しく」の画面を追加（4枚ならび）。朝の見本は明るい「杏色」に撮り直し（架空の生年月日 1989-11-21・08:30）。
 - Talk with Kiri を有料版の見せ場に作り直し：会話・月の手紙・ハミングの実画面＋40秒の試し聴き3曲（`assets/audio/`）＋「はじめて購読する方は1週間無料」（規約の記載に合わせた）。価格はこれまでどおり App Store の表示へ案内。
 - Kiri の丸い印を高画質に差し替え。読み込む CSS の版番号が古いまま（20261116b）だったのも更新。
