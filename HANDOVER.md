@@ -1,7 +1,7 @@
 ## ★★★★★ 次回はここから（2026-12-10・main push＋TestFlight 1.0 (4) アップロード済み）
 - **★本番の組み立ての失敗（12-10 発見）**：7ecd3cf（D-57）以降、`check-web-bundle` が「Web に購入の部品が混ざっている」と止めていた。**564ed2d と d879166 の push はどちらも本番に出ておらず、本番は 8ee1440 のまま**だった。購入の処理の先頭に `if (!IAP_BUILD) return` を足して直した（Cloudflare のログは未確認・手元で同じ失敗を再現→解消）。**push のあとは必ず** `gh api repos/hitomiusausa/spiritual-diary/commits/<sha>/check-runs` が success かを見る。push の前は `npm run cf:build && node scripts/check-web-bundle.mjs`
 - **main=7aa5515 は本番に反映済み（12-10 確認。Workers Builds success・朝夜の画面の文言あり・購入の部品なし）**
-- **★読み解きがときどき失敗する（502）**：呼び名を引用符で囲んで渡していたため、モデルが `"うさ"さん` と写して JSON が壊れていた（本番で 5 回中 3 回・手元で生の返事を見て確認）。直し＝呼び名は記号を落として引用符なしで渡す＋返事の形を structured outputs（`output_config.format`）で固定。同じ 5 種の記録×8 種の呼び名で実 AI 40 通×2 回、失敗 0。**push と本番反映は次**
+- **★読み解きがときどき失敗する（502）**：呼び名を引用符で囲んで渡していたため、モデルが `"うさ"さん` と写して JSON が壊れていた（本番で 5 回中 3 回・手元で生の返事を見て確認）。直し＝呼び名は記号を落として引用符なしで渡す＋返事の形を structured outputs（`output_config.format`）で固定。同じ 5 種の記録×8 種の呼び名で実 AI 40 通×2 回、失敗 0。**main=ecd388f を push し本番反映済み（12-10 16:50 ごろ・Workers Builds success）。本番の実 AI は 2 回だけ成功を確認**（その先は検証で回線の 1 日 10 回の上限に達し未確認。日本時間 0 時に戻る）。次＝TestFlight 1.0 (5)
 - **main=564ed2d を push（ひとみうさ）**、TestFlight **1.0 (4)** をアップロード成功（12-10 14:03）。中身＝ハミング3曲・鳴らない直し（df65289）・D-57・D-58・流す／止めるをやわらかく。test 1344 件・lint・build OK
 - 手順：ひとみうさのターミナルで公開キーを `read -s KEY` → `export NEXT_PUBLIC_REVENUECAT_IOS_KEY="$KEY"` → `/usr/local/bin/npm run ios:sync -- --require-iap`。そのあと く！ちゃんが署名なし archive → exportArchive（method app-store-connect・destination upload・teamID JQU8USCS8L・-allowProvisioningUpdates）
 - おやすみタイマー30分：ひとみうさは寝ていて止まる瞬間は見ていない。本人の判断で OK とした（コードも確認済み）
