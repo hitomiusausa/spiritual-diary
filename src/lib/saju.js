@@ -194,8 +194,8 @@ export function calculateSaju({ birthDate, birthTime = "", gender, now = new Dat
     today: stripInternalChart(today),
     taiun,
     note: birth.hasBirthTime
-      ? "出生時刻あり（時柱・時運も反映）"
-      : "出生時刻未入力のため12:00で概算（時柱は参考値、時運は非表示）",
+      ? "出生時刻あり（時柱も反映）"
+      : "出生時刻未入力のため12:00で概算（時柱は参考値）",
   };
 }
 

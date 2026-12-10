@@ -211,7 +211,7 @@ ${hourNowLocal}時
 【ユーザーのアウトプット】
 気分: ${moodLabel(entry.emoji) || entry.emoji}
 記録: ${entry.event}
-直感: ${entry.intuition || "なし"}
+${entry.intuition?.trim() ? `直感: ${entry.intuition}` : "直感: （書かれていない。書かれていないこと自体には触れず、記録と気分から内側の動きを読む）"}
 
 
 【指示】
