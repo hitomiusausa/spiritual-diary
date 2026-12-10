@@ -152,7 +152,7 @@ export default function WhisperScreen({ profile, now, gentle = false, onRecord, 
 
         {day && (
           <div className="kiri-dawn-in">
-            <HintLamps hints={day.todayHints} onInfoClick={(key) => onInfo(key)} />
+            <HintLamps key={gentle ? 'gentle' : 'all'} hints={day.todayHints} withoutNumber={gentle} onInfoClick={(key) => onInfo(key)} />
             {!gentle && (
               <div className="mt-4">
                 <button type="button" aria-expanded={open} aria-controls="kiri-whisper-detail" onClick={() => setOpen(!open)} className="kiri-dawn-more mx-auto flex items-center justify-center gap-2 min-h-11 px-5 rounded-full text-[0.9375rem] font-medium">

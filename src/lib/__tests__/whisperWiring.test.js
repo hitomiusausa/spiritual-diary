@@ -15,6 +15,8 @@ describe("つらい記録のあとの朝（D-15）", () => {
   it("相談窓口の入口を出し、数字（もっと詳しく）は丸ごと出さず、結びを変える", () => {
     expect(whisper).toMatch(/\{gentle && \(\s*<details[\s\S]{0,700}<SupportCard compact \/>/);
     expect(whisper).toMatch(/\{!gentle && \(\s*<div className="mt-4">[\s\S]{0,900}<Details /);
+    expect(whisper).toContain("withoutNumber={gentle}");
+    expect(read("src/components/HintLamps.jsx")).toContain("withoutNumber ? HINT_KEYS.filter(({ key }) => key !== 'number')");
     expect(whisper.match(/<Details /g)).toHaveLength(1);
     expect(whisper).toContain("gentle ? '今日も、ここにいるね。' : 'よい一日を過ごしてね。'");
   });

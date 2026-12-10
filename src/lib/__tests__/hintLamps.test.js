@@ -35,7 +35,7 @@ describe("今日のヒント「4つの灯り」（D-54）", () => {
   it("朝の画面は灯りを使い、結果画面には出さない。値を色の文字にしない（色はしるしの中だけ。D-52・D-59）", () => {
     const diary = read("src/components/SpiritualDiary.jsx");
     const lamps = read("src/components/HintLamps.jsx");
-    expect(read("src/components/WhisperScreen.jsx")).toContain("<HintLamps hints={day.todayHints}");
+    expect(read("src/components/WhisperScreen.jsx")).toContain("hints={day.todayHints}");
     for (const gone of ["HintLamps", "result.themeScores", "result.todayHints", "result.bio"]) expect(diary).not.toContain(gone);
     expect(diary).not.toContain("const HintItem");
     expect(lamps).toContain('role="tablist"');

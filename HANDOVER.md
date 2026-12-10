@@ -2,7 +2,7 @@
 - **main=564ed2d を push（ひとみうさ）**、TestFlight **1.0 (4)** をアップロード成功（12-10 14:03）。中身＝ハミング3曲・鳴らない直し（df65289）・D-57・D-58・流す／止めるをやわらかく。test 1344 件・lint・build OK
 - 手順：ひとみうさのターミナルで公開キーを `read -s KEY` → `export NEXT_PUBLIC_REVENUECAT_IOS_KEY="$KEY"` → `/usr/local/bin/npm run ios:sync -- --require-iap`。そのあと く！ちゃんが署名なし archive → exportArchive（method app-store-connect・destination upload・teamID JQU8USCS8L・-allowProvisioningUpdates）
 - おやすみタイマー30分：ひとみうさは寝ていて止まる瞬間は見ていない。本人の判断で OK とした（コードも確認済み）
-- **D-59 朝と夜を分ける**（今日のささやき／今日の記録）を実装・Fable の検証と直しまで済み（d01f74d のあとまで。test 1382 件・**未 push・TestFlight 未**）。細則は DECISIONS.md D-59。上げる前にひとみうさへ確認。判断待ち：つらい記録の翌朝に「数字」の丸も外すか／初めての人が朝に開いたときの最初の画面／夜の結果の3枚の見出し／CLAUDE.md の「同じ暦日」「夜色」の2行の直し
+- **D-59 朝と夜を分ける**（今日のささやき／今日の記録）を実装・Fable の検証と直しまで済み（d01f74d のあとまで。test 1382 件・**未 push・TestFlight 未**）。細則は DECISIONS.md D-59。上げる前にひとみうさへ確認。判断待ち：初めての人が朝に開いたときの最初の画面／夜の結果の3枚の見出し／CLAUDE.md の「同じ暦日」「夜色」の2行の直し
 - 次：① Apple の処理後、暗号化「どれでもない」→ 内部グループ「Kiri 内部テスト」に追加 → iPhone で確認 ② 下の★★★★の「次」の③〜⑤
 - Kiri の印の絵 A〜D と /private/tmp のハミング素材は消えていた（完成音源はリポにある）。印の絵は要るなら作り直し
 

@@ -120,7 +120,9 @@ export function voiceParts(key, hint) {
   return [text];
 }
 
-export default function HintLamps({ hints, onInfoClick }) {
+// withoutNumber＝「数字」のしるしを出さない（つらい記録のあとの朝。D-15・D-59）
+export default function HintLamps({ hints, onInfoClick, withoutNumber = false }) {
+  const keys = withoutNumber ? HINT_KEYS.filter(({ key }) => key !== 'number') : HINT_KEYS;
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef([]);
   const baseId = useId().replace(/:/g, '');
@@ -130,7 +132,7 @@ export default function HintLamps({ hints, onInfoClick }) {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const next = (selected + step + HINT_KEYS.length) % HINT_KEYS.length;
+    const next = (selected + step + keys.length) % keys.length;
     setSelected(next);
     tabRefs.current[next]?.focus();
   };
@@ -139,7 +141,7 @@ export default function HintLamps({ hints, onInfoClick }) {
     <div>
       {/* 4つ分を同じ場所に重ねて置き、選んだものだけ見せる（言葉の長さが違っても、下の灯りが動かない） */}
       <div className="grid">
-        {HINT_KEYS.map(({ key, label }, index) => {
+        {keys.map(({ key, label }, index) => {
           const shown = hints[key];
           return (
             <div
@@ -173,8 +175,8 @@ export default function HintLamps({ hints, onInfoClick }) {
         })}
       </div>
 
-      <div className="kiri-dt-hint-grid grid grid-cols-4 gap-1.5 mt-4" role="tablist" aria-label="今日のささやき" onKeyDown={onKeyDown}>
-        {HINT_KEYS.map(({ key, label }, index) => (
+      <div className={`kiri-dt-hint-grid grid ${withoutNumber ? 'grid-cols-3' : 'grid-cols-4'} gap-1.5 mt-4`} role="tablist" aria-label="今日のささやき" onKeyDown={onKeyDown}>
+        {keys.map(({ key, label }, index) => (
           <button
             key={key}
             ref={(el) => { tabRefs.current[index] = el; }}
