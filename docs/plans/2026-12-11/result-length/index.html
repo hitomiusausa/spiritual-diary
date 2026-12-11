@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiri 見比べ：夜の結果画面を短くする</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15121f;color:#eee8f6;font:16px/1.75 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:1240px;margin:auto;padding:28px 20px 80px}
+h1{font:700 24px/1.5 "Hiragino Mincho ProN",serif;margin:0 0 8px}
+.lead{color:#cfc6de;margin:0 0 8px;max-width:760px}
+section.part{margin-top:56px}
+section.part>h2{font:700 21px/1.5 "Hiragino Mincho ProN",serif;color:#e8c98e;margin:0 0 6px}
+.part>p,.part li{color:#cfc6de;max-width:760px}
+.part>p{margin:0 0 10px}
+.rec-box{border:1px solid rgba(232,201,142,.35);border-radius:12px;padding:12px 16px;max-width:760px;margin:12px 0;color:#eee8f6}
+.rec-box b{color:#e8c98e}
+.row{display:flex;flex-wrap:wrap;gap:28px 24px;align-items:flex-start;margin-top:20px}
+.opt{width:375px}
+.opt>h3{font:700 17px/1.5 system-ui,sans-serif;margin:0 0 2px}
+.opt>h3 i{font-style:normal;color:#e8c98e;margin-right:6px}
+.opt>.d{margin:0 0 10px;font-size:14px;color:#cfc6de;min-height:3.5em}
+.px{display:inline-block;font-size:13px;color:#15121f;background:#cfc6de;border-radius:99px;padding:0 10px;margin-bottom:8px}
+.px.good{background:#e8c98e}
+.honest{font-size:14px;color:#b9b0c9;max-width:760px}
+.honest li{margin:2px 0}
+table.t{border-collapse:collapse;font-size:14px;margin:8px 0}
+.t td,.t th{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid #2d2840;color:#ddd5ea}
+.t td.n{text-align:right;font-variant-numeric:tabular-nums}
+.t tr.tot td{color:#e8c98e;font-weight:700;border-bottom:0}
+.shot{width:240px;border-radius:16px;border:1px solid #3b3550;display:block}
+.cap{font-size:13px;color:#b9b0c9;margin:6px 0 0;max-width:240px}
+
+/* 帯グラフ */
+.bar{margin:0;width:260px}
+.bar figcaption{font-size:14px;color:#cfc6de;margin-bottom:8px}
+.bar figcaption b{color:#eee8f6;font-size:17px}
+.col{position:relative;width:120px}
+.segs{border-radius:8px;overflow:hidden}
+.seg{border-bottom:1px solid #15121f;background:#3a3350}
+.lab2{position:absolute;left:130px;white-space:nowrap;font-size:12px;line-height:16px;color:#cfc6de}
+.seg.s-read{background:#6f6390}.seg.s-word{background:#8a7550}.seg.s-rec{background:#4f6286}.seg.s-talk{background:#7d6a48}.seg.s-hum{background:#5d4f78;background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.08) 6px 12px)}.seg.s-sp{background:#2b2639}
+.scr{position:absolute;left:-6px;width:132px;border-top:1px dashed #e8c98e}
+.scr i{position:absolute;left:-2px;top:-17px;font-style:normal;font-size:11px;color:#e8c98e}
+
+/* ---- 再現した画面（アプリと同じ寸法） ---- */
+.ph{width:375px;background:radial-gradient(circle at 50% -10%,rgba(126,104,156,.2),transparent 42%),#171522;color:#f8f4ef;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;letter-spacing:.01em;padding:16px 16px 80px;border-radius:24px;box-shadow:0 0 0 1px #3b3550;line-height:1.5;position:relative;overflow:hidden}
+.ph.frag{padding:12px 16px 24px}
+.ph p,.ph h1,.ph h2,.ph h3{margin:0}
+.ph .ic{display:inline-block;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ph .ic.fog{color:#e6def0}.ph .ic.gold{color:#e8c98e}
+.cut{font-size:12px;color:#8d84a3;text-align:center;margin-bottom:10px!important;border-bottom:1px dashed #3b3550;padding-bottom:6px}
+.omit{font-size:12px;color:#8d84a3;margin-bottom:4px!important}
+.ph .st>*+*{margin-top:12px}
+.hd{position:relative;text-align:center;padding-top:8px;margin-bottom:24px}
+.hd .lb{position:absolute;top:0;left:0;display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:14px;line-height:1;color:#d6cbe7;padding:4px}
+.hd .rb{position:absolute;top:0;right:0;padding:6px;color:#d6cbe7;line-height:0}
+.hd h1{font:700 20px/28px "Hiragino Mincho ProN",serif;color:#fff;margin-bottom:4px}
+.hd .nm{font-size:14px;line-height:20px;font-weight:500;color:#fff}
+.rd{padding:0 4px 8px}
+.who{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.who img{width:40px;height:40px;border-radius:50%}
+.who h2{font:700 18px/28px "Hiragino Mincho ProN",serif;color:#d6cbe7}
+.voice{font:600 16px/2 "Hiragino Mincho ProN",serif;letter-spacing:.02em;color:#fff;text-align:justify}
+.vs>.voice+.voice{margin-top:12px}
+.voice b{color:#e8c98e;font-weight:700}
+.lw{border:1px solid rgba(232,201,142,.5);background:linear-gradient(120deg,rgba(232,201,142,.1),rgba(169,130,181,.12));border-radius:12px;padding:16px}
+.lw h2{font:700 16px/24px "Hiragino Mincho ProN",serif;color:#e8c98e;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.lw .voice{text-align:start}
+.ai{font-size:12px;line-height:1.625;color:#d6cbe7;text-align:center;padding:0 8px}
+.ai span{display:inline-block}
+.rc{background:rgba(255,255,255,.055);border-radius:12px;padding:16px;border:1px solid rgba(199,184,220,.3)}
+.rc .hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.rc .hdr h2{font-size:16px;line-height:24px;font-weight:700;color:#b4c7e8}
+.rc .hdr span{font-size:14px;line-height:18.67px;color:#d6cbe7}
+.box{background:rgba(255,255,255,.055);padding:12px;border-radius:8px}
+.box+.box{margin-top:8px}
+.mood{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px}
+.mood b{color:#fff}.mood span{color:#e6def0}
+.bt{font-size:14px;line-height:20px;font-weight:700;color:#fff;margin-bottom:8px!important}
+.ev{font-size:14px;line-height:20px;color:#d6cbe7}
+.rbtn{margin-top:12px;width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.055);border:0;border-radius:8px;color:#fff;font:500 14px/20px system-ui,sans-serif}
+.rc.fold{padding:0}
+.fhead{width:100%;min-height:50px;display:flex;align-items:center;gap:10px;padding:0 14px 0 16px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.fhead .ft{font-size:16px;line-height:24px;font-weight:700;color:#b4c7e8}
+.fhead .fs{font-size:14px;color:#d6cbe7;flex:1}
+.fhead .chev{color:#d6cbe7;transition:transform .3s ease}
+.fold[data-open=true] .chev{transform:rotate(180deg)}
+.fbody{display:none;padding:0 16px 16px}
+.fold[data-open=true] .fbody{display:block}
+.fhead:focus-visible{outline:2px solid #e8c98e;outline-offset:-2px;border-radius:12px}
+.gone{font-size:14px;line-height:18.67px;color:#d6cbe7;text-align:center}
+.ask{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:9999px;border:1px solid rgba(232,201,142,.6);background:transparent;color:#e8c98e;font:500 14px/20px system-ui,sans-serif;letter-spacing:.05em}
+.tk{position:relative;background:rgba(49,42,67,.82);border:1px solid rgba(232,201,142,.5);border-radius:12px;padding:16px}
+.topline{position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,rgba(232,201,142,.5),transparent);box-shadow:0 0 10px rgba(232,201,142,.22)}
+.tkh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.tkh img{width:44px;height:44px;border-radius:50%;border:1px solid rgba(232,201,142,.7);box-shadow:0 0 0 4px rgba(232,201,142,.12),0 0 22px rgba(232,201,142,.22);object-fit:cover}
+.tkh h3{font:700 16px/24px "Hiragino Mincho ProN",serif;color:#e8c98e}
+.kick{display:flex;align-items:center;gap:6px;font-size:14px;line-height:18.67px;color:#d6cbe7;margin-top:4px!important}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e8c98e;box-shadow:0 0 6px rgba(232,201,142,.22);flex-shrink:0;animation:breathe 4.8s ease-in-out infinite;--fog-min:.55;--fog-max:1}
+.tkb{font-size:14px;line-height:1.625;color:#e6def0;margin-bottom:12px!important}
+.gbtn{width:100%;min-height:44px;border:0;border-radius:9999px;background:#e8c98e;color:#171522;font:700 14px/20px system-ui,sans-serif;letter-spacing:.05em}
+.dev{font-size:12px;line-height:18px;color:#d6cbe7;text-align:center;margin-top:8px!important}
+.hum{width:100%;min-height:48px;display:flex;align-items:center;gap:8px;padding:0 12px 0 16px;border-radius:12px;border:1px solid rgba(231,207,181,.22);background:rgba(255,248,238,.055);color:#e6def0;font:14px/20px system-ui,sans-serif;text-align:left}
+.hum .hl{font:700 16px/24px "Hiragino Mincho ProN",serif;color:#e8c98e;white-space:nowrap}
+.hum .hsp{flex:1}
+.hum .hnow{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:14px;color:#d6cbe7}
+.hum .ht{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hum .chev{color:#d6cbe7}
+.back{width:100%;min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.055);color:#fff;font:500 14px/20px system-ui,sans-serif}
+
+/* 静かな画面 */
+.ph.q{height:812px;padding:0 16px}
+.qin{height:100%;display:flex;flex-direction:column;position:relative}
+.qtop{position:relative;height:52px;display:flex;align-items:center;justify-content:center}
+.qback{position:absolute;left:-6px;top:4px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;gap:2px;padding:0 6px;font-size:14px;color:#d6cbe7}
+.qt{font:700 16px/24px "Hiragino Mincho ProN",serif;color:#e8c98e;display:flex;align-items:center;gap:6px}
+.qlead{font-size:14px;line-height:1.625;color:#e6def0;text-align:center;margin:4px 12px 14px!important}
+.glow{position:relative;overflow:hidden;border-radius:8px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 28%,#000 72%,transparent)}
+.orb{position:absolute;border-radius:50%;pointer-events:none;will-change:transform,opacity;animation:wander var(--wander,48s) ease-in-out infinite,breathe var(--breathe,10s) ease-in-out infinite;animation-delay:var(--delay,0s),var(--delay,0s)}
+.orb.lilac{background:#c7b8dc}.orb.gold{background:#e8c98e}.orb.rain{background:#9db4dc}
+@keyframes wander{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(var(--wx1),var(--wy1),0) scale(1.04)}50%{transform:translate3d(var(--wx2),var(--wy2),0) scale(.97)}75%{transform:translate3d(var(--wx3),var(--wy3),0) scale(1.02)}}
+@keyframes breathe{0%,100%{opacity:var(--fog-min,.35)}50%{opacity:var(--fog-max,.7)}}
+.cho{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.trk{display:grid;gap:8px}
+.ch{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.1);color:#e6def0;font-size:14px;line-height:20px}
+.ch.c{justify-content:center}
+.ch.on{border-color:rgba(232,201,142,.6);background:rgba(232,201,142,.1);color:#e8c98e}
+.cho.dis .ch{opacity:.6}
+.lab{font-size:14px;line-height:18.67px;color:#d6cbe7;margin-bottom:8px!important}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pbtn{margin-top:16px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:9999px;background:#e8c98e;color:#171522;font-weight:700;font-size:14px;letter-spacing:.05em}
+.qnote{font-size:14px;line-height:1.625;color:#d6cbe7;margin-top:12px!important}
+.q.play .qmain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:40px;transition:opacity .6s ease}
+.q.play .glow{width:100%}
+.qsong{font:600 18px/28px "Hiragino Mincho ProN",serif;color:#fff;margin-top:8px!important;letter-spacing:.04em}
+.qline{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.625;color:#e6def0;margin-top:6px!important}
+.sbtn{margin-top:28px;min-height:44px;min-width:180px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9999px;border:1px solid rgba(255,255,255,.15);color:#e6def0;font-size:14px;letter-spacing:.05em;padding:0 20px}
+.sbtn.wide{display:flex;width:100%;margin-top:16px}
+.qhint{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:12px;color:#8d84a3;transition:opacity .6s ease}
+.qsheet{position:absolute;left:-16px;right:-16px;bottom:0;padding:8px 16px 20px;background:linear-gradient(180deg,rgba(23,21,34,0),#171522 18%);opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .6s ease,transform .6s ease}
+.q.play.show .qsheet{opacity:1;transform:none}
+.q.play.show .qmain{opacity:.35}
+.q.play.show .qhint{opacity:0}
+.q.play{cursor:pointer}
+.q.play:focus-visible{outline:2px solid #e8c98e;outline-offset:3px}
+
+/* 選ぶところ */
+.picks{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 22px}
+.qlabel{font-weight:700;margin:16px 0 0;color:#eee8f6}
+.pick{font:700 14px/1.4 system-ui,sans-serif;color:#eee8f6;background:#211d30;border:2px solid #3b3550;border-radius:14px;padding:10px 10px 12px;width:168px;min-height:44px;cursor:pointer}
+.pick svg{display:block;width:90px;height:70px;margin:0 auto 6px;color:#cfc6de}
+.pick[aria-pressed=true]{border-color:#e8c98e;background:#2a2438}
+.pick:focus-visible{outline:3px solid #e8c98e;outline-offset:2px}
+.sumrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+#sum{flex:1 1 280px;min-height:44px;font:16px/1.5 system-ui,sans-serif;color:#eee8f6;background:#211d30;border:1px solid #3b3550;border-radius:10px;padding:10px 12px}
+#copy{min-height:44px;padding:0 22px;border-radius:99px;border:1px solid #e8c98e;background:#e8c98e;color:#171522;font:700 15px system-ui,sans-serif;cursor:pointer}
+#copied{font-size:14px;color:#e8c98e;min-height:1.5em}
+
+@media (max-width:640px){
+  main{padding:20px 12px 64px}
+  .opt{width:100%}
+  .opt>.d{min-height:0}
+  .ph{zoom:.93}
+  .row{gap:32px}
+  .bar{width:100%}
+}
+@media (prefers-reduced-motion: reduce){
+  .orb,.dot{animation:none}
+  .orb{opacity:var(--fog-min,.35)}
+  .fhead .chev,.qsheet,.qmain,.qhint{transition:none}
+}
+</style></head>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+<symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3 20 12 6 21 6 3z"/></symbol>
+<symbol id="i-square" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+</defs></svg>
+<main>
+<h1>夜の結果画面を、短くする案</h1>
+<p class="lead">見出し「今日のメッセージ」の画面です。まだ決まっていない 3 つ（Q1〜Q3）を、絵で並べました。いちばん下で選ぶと、答えが 1 つの文にまとまります。</p>
+<p class="lead" style="font-size:14px">絵は 375px 幅の iPhone と同じ寸法で作った再現です（文字は Mac の明朝・ゴシック。アプリのしっぽり明朝・Zen角ゴとは字の形が少し違います）。文は見本です。</p>
+
+<section class="part" id="now">
+<h2>1　いまの画面</h2>
+<p>購読中の見た目を、375px 幅で上から下まで撮ったものです。ハミングのカードはこの写真には写っていないので、同じ形を作って高さを測り、足しました。</p>
+<div class="row">
+<div><img class="shot" src="now-fullpage.jpg" alt="いまの夜の結果画面の全体"><p class="cap">実物（375px・WebKit で撮影）。ハミングのカードは写っていない。「明日へのひとこと」の左上の黒い丸（N）は開発中だけに出る印。</p></div>
+<figure class="bar"><figcaption>いま（ハミングのカード込み）<br><b>2281px</b>（2.81 画面ぶん）</figcaption><div class="col" style="height:456.2px"><div class="segs"><div class="seg s-sp" style="height:20.0px" title="上の余白と見出し 100px"></div><div class="seg s-read" style="height:128.0px" title="今日のふり返り 640px"></div><div class="seg s-word" style="height:47.6px" title="明日へのひとこと 238px"></div><div class="seg s-sp" style="height:10.2px" title="AIの注記 51px"></div><div class="seg s-rec" style="height:65.2px" title="今日の記録 326px"></div><div class="seg s-talk" style="height:50.0px" title="Kiriに続けて聞く 250px"></div><div class="seg s-hum" style="height:110.4px" title="Kiriのハミング（再現して測った値） 552px"></div><div class="seg s-sp" style="height:24.8px" title="戻るボタンと下の余白 124px"></div></div><span class="lab2" style="top:2.0px">上の余白と見出し　100</span><span class="lab2" style="top:76.0px">今日のふり返り　640</span><span class="lab2" style="top:163.8px">明日へのひとこと　238</span><span class="lab2" style="top:192.7px">AIの注記　51</span><span class="lab2" style="top:230.4px">今日の記録　326</span><span class="lab2" style="top:288.0px">Kiriに続けて聞く　250</span><span class="lab2" style="top:368.2px">Kiriのハミング（再現して測った値）　552</span><span class="lab2" style="top:435.8px">戻るボタンと下の余白　124</span><span class="scr" style="top:162.4px"><i>1 画面</i></span><span class="scr" style="top:324.8px"><i>2 画面</i></span></div></figure>
+<div>
+<table class="t"><tr><th>ブロック</th><th>高さ</th></tr>
+<tr><td>見出し</td><td class="n">60</td></tr>
+<tr><td>今日のふり返り（3 段落 224＋160＋160）</td><td class="n">628</td></tr>
+<tr><td>明日へのひとこと</td><td class="n">226</td></tr>
+<tr><td>AIの注記</td><td class="n">39</td></tr>
+<tr><td>今日の記録</td><td class="n">314</td></tr>
+<tr><td>Kiriに続けて聞く</td><td class="n">238</td></tr>
+<tr><td>Kiriのハミング ※</td><td class="n">540</td></tr>
+<tr><td>前の画面に戻る</td><td class="n">44</td></tr>
+<tr><td>すき間と上下の余白</td><td class="n">192</td></tr>
+<tr class="tot"><td>ページ全体</td><td class="n">2281px</td></tr>
+</table>
+<p class="honest">iPhone の画面 1 枚（812px）の <b>2.8 枚ぶん</b>。ハミングのカードがないときは 1729px（2.1 枚ぶん）。<br>
+※ ハミングのカードは、アプリと同じ見た目の決まり（いまの開発版のものをそのまま読み込み）で、ハミングのカードの「流す前」を同じ形に作って、375px 幅で測った値（539.6px → 540）。カードの上のすき間 12px を足すと、ページは 552px のびます。</p>
+</div>
+</div>
+</section>
+
+<section class="part" id="q1">
+<h2>Q1　今日の記録カードの畳み方</h2>
+<p>注記から下を並べました。書いた内容は、左上の「振り返り」からも読めます。</p>
+<div class="rec-box"><b>おすすめは 記1。</b>書いた直後の画面で「今日の自分の記録」がひと目で分かる手がかりは残しつつ、中身は読みたいときだけ開けます。高さは 314px → 52px。</div>
+<div class="row">
+<div class="opt"><h3><i>記1</i>1 行に畳む（閉じた状態）</h3><p class="d">「今日の記録　おだやか・21:00」の 1 行。右の矢印で開く。この絵の行は押せます。</p><span class="px good">このカード 52px（−262）</span>
+<div class="ph frag"><p class="cut">…… 上は「明日へのひとこと」まで同じ</p><div class="st"><p class="ai" data-m="ai"><span>Kiriの言葉はAIがつくる読みものです。</span><span>未来を約束するものではありません。</span></p><div class="rc fold" data-m="record" data-open="false"><button type="button" class="fhead" data-fold aria-expanded="false"><span class="ft">今日の記録</span><span class="fs">おだやか・21:00</span><svg class="ic chev" width="20" height="20" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="fbody"><div class="box"><div class="mood"><svg class="ic fog" width="24" height="24" aria-hidden="true"><use href="#i-leaf"/></svg><b>今日の気分</b><span>おだやか</span></div></div><div class="box"><p class="bt">出来事</p><p class="ev">今日は友だちとゆっくりお茶をして、最近気になっていたことを少しだけ話せた。うまく言葉にできない部分もあったけれど、聞いてもらえて気持ちが軽くなった。</p></div><button type="button" class="rbtn" tabindex="-1"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-history"/></svg>振り返り</button></div></div><div class="tk" data-m="talk"><span class="topline"></span><div class="tkh"><img src="kiri-avatar-144.png" alt="" width="44" height="44"><div><h3>Kiriに続けて聞く</h3><p class="kick"><span class="dot"></span>Kiriと話す・利用中</p></div></div><p class="tkb">今日の読み解きのつづきを、Kiriに話しかけられます。</p><button type="button" class="gbtn" tabindex="-1">Kiriに聞く</button><p class="dev">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p></div><button type="button" class="back" tabindex="-1" data-m="back">前の画面に戻る</button></div></div></div>
+<div class="opt"><h3><i>記1</i>1 行に畳む（開いた状態）</h3><p class="d">開くと今の中身（気分・出来事・振り返り）がそのまま出る。もう一度押すと閉じる。</p><span class="px">開いたとき 312px</span>
+<div class="ph frag"><p class="cut">…… 上は「明日へのひとこと」まで同じ</p><div class="st"><p class="ai" data-m="ai"><span>Kiriの言葉はAIがつくる読みものです。</span><span>未来を約束するものではありません。</span></p><div class="rc fold" data-m="record" data-open="true"><button type="button" class="fhead" tabindex="-1" aria-expanded="true"><span class="ft">今日の記録</span><span class="fs">おだやか・21:00</span><svg class="ic chev" width="20" height="20" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="fbody"><div class="box"><div class="mood"><svg class="ic fog" width="24" height="24" aria-hidden="true"><use href="#i-leaf"/></svg><b>今日の気分</b><span>おだやか</span></div></div><div class="box"><p class="bt">出来事</p><p class="ev">今日は友だちとゆっくりお茶をして、最近気になっていたことを少しだけ話せた。うまく言葉にできない部分もあったけれど、聞いてもらえて気持ちが軽くなった。</p></div><button type="button" class="rbtn" tabindex="-1"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-history"/></svg>振り返り</button></div></div><div class="tk" data-m="talk"><span class="topline"></span><div class="tkh"><img src="kiri-avatar-144.png" alt="" width="44" height="44"><div><h3>Kiriに続けて聞く</h3><p class="kick"><span class="dot"></span>Kiriと話す・利用中</p></div></div><p class="tkb">今日の読み解きのつづきを、Kiriに話しかけられます。</p><button type="button" class="gbtn" tabindex="-1">Kiriに聞く</button><p class="dev">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p></div><button type="button" class="back" tabindex="-1" data-m="back">前の画面に戻る</button></div></div></div>
+<div class="opt"><h3><i>記2</i>カードをなくす</h3><p class="d">カードは出さず、小さな 1 行だけ。書いた内容は左上の「振り返り」で読む。</p><span class="px">この行 約 19px（−295）</span>
+<div class="ph frag"><p class="cut">…… 上は「明日へのひとこと」まで同じ</p><div class="st"><p class="ai" data-m="ai"><span>Kiriの言葉はAIがつくる読みものです。</span><span>未来を約束するものではありません。</span></p><p class="gone" data-m="record">書いた記録は、左上の「振り返り」で読めます。</p><div class="tk" data-m="talk"><span class="topline"></span><div class="tkh"><img src="kiri-avatar-144.png" alt="" width="44" height="44"><div><h3>Kiriに続けて聞く</h3><p class="kick"><span class="dot"></span>Kiriと話す・利用中</p></div></div><p class="tkb">今日の読み解きのつづきを、Kiriに話しかけられます。</p><button type="button" class="gbtn" tabindex="-1">Kiriに聞く</button><p class="dev">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p></div><button type="button" class="back" tabindex="-1" data-m="back">前の画面に戻る</button></div></div></div>
+<div class="opt"><h3><i>記3</i>いまのまま</h3><p class="d">気分・出来事・振り返りボタンが、いつも開いている。</p><span class="px">このカード 314px</span>
+<div class="ph frag"><p class="cut">…… 上は「明日へのひとこと」まで同じ</p><div class="st"><p class="ai" data-m="ai"><span>Kiriの言葉はAIがつくる読みものです。</span><span>未来を約束するものではありません。</span></p><div class="rc" data-m="record"><div class="hdr"><h2>今日の記録</h2><span>2026/12/11 21:00</span></div><div class="box"><div class="mood"><svg class="ic fog" width="24" height="24" aria-hidden="true"><use href="#i-leaf"/></svg><b>今日の気分</b><span>おだやか</span></div></div><div class="box"><p class="bt">出来事</p><p class="ev">今日は友だちとゆっくりお茶をして、最近気になっていたことを少しだけ話せた。うまく言葉にできない部分もあったけれど、聞いてもらえて気持ちが軽くなった。</p></div><button type="button" class="rbtn" tabindex="-1"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-history"/></svg>振り返り</button></div><div class="tk" data-m="talk"><span class="topline"></span><div class="tkh"><img src="kiri-avatar-144.png" alt="" width="44" height="44"><div><h3>Kiriに続けて聞く</h3><p class="kick"><span class="dot"></span>Kiriと話す・利用中</p></div></div><p class="tkb">今日の読み解きのつづきを、Kiriに話しかけられます。</p><button type="button" class="gbtn" tabindex="-1">Kiriに聞く</button><p class="dev">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p></div><button type="button" class="back" tabindex="-1" data-m="back">前の画面に戻る</button></div></div></div>
+</div>
+</section>
+
+<section class="part" id="q2">
+<h2>Q2　上の「Kiriに続けて聞く」ボタンの位置</h2>
+<p>ボタンは細い 1 つだけ（高さ 44px・金の細い縁と金の文字・説明文なし）。下の金の塗りボタンのカードより控えめにしています。どちらの案でもページは 56px（ボタン 44＋すき間 12）のびます。</p>
+<div class="rec-box"><b>おすすめは イ。</b>「今日のふり返り」から「明日へのひとこと」までは Kiri のひと続きの言葉なので、途中にボタンを挟まず、読み終えたところで「続けて聞く」を置きます。<br>ただ、ひとみうさが最初に言っていた形は ア（ふり返りのすぐ下）に近いです。</div>
+<div class="row">
+<div class="opt"><h3><i>ア</i>「今日のふり返り」のすぐ下</h3><p class="d">ふり返りを読み終えてすぐ聞ける。そのかわり、Kiri の言葉の途中にボタンが入る。</p>
+<div class="ph frag"><p class="cut">…… 上は見出しまで同じ</p><div class="st"><section class="rd" data-m="read"><div class="who"><img src="kiri-side.png" alt="" width="40" height="40"><h2>今日のふり返り</h2></div><div class="vs"><p class="omit">（前の 2 段落は省略）</p><p class="voice">うまく伝わらなかったところも、<b>ちゃんと向き合った証</b>だと思うよ。そのまま今夜は持ち帰って、眠る前にそっと手放してみてね。今日のあなたは、それだけで十分にがんばったよ。</p></div></section><button type="button" class="ask" tabindex="-1" data-m="ask"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-message"/></svg>Kiriに続けて聞く</button><section class="lw" data-m="word"><h2><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-moon"/></svg>明日へのひとこと</h2><p class="voice">明日の朝は、<b>温かい飲み物を一杯</b>だけゆっくり味わってみてね。それから、今日話せた人に短いひとことを送るのもよさそうだよ。どちらか1つで十分だし、できなければ何もしない日にしてもいいよ。</p></section><p class="ai" data-m="ai"><span>Kiriの言葉はAIがつくる読みものです。</span><span>未来を約束するものではありません。</span></p></div></div></div>
+<div class="opt"><h3><i>イ</i>「明日へのひとこと」と注記のあと</h3><p class="d">Kiri の言葉を最後まで読んでから、ボタン。下の記録カードより上にある。</p>
+<div class="ph frag"><p class="cut">…… 上は見出しまで同じ</p><div class="st"><section class="rd" data-m="read"><div class="who"><img src="kiri-side.png" alt="" width="40" height="40"><h2>今日のふり返り</h2></div><div class="vs"><p class="omit">（前の 2 段落は省略）</p><p class="voice">うまく伝わらなかったところも、<b>ちゃんと向き合った証</b>だと思うよ。そのまま今夜は持ち帰って、眠る前にそっと手放してみてね。今日のあなたは、それだけで十分にがんばったよ。</p></div></section><section class="lw" data-m="word"><h2><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-moon"/></svg>明日へのひとこと</h2><p class="voice">明日の朝は、<b>温かい飲み物を一杯</b>だけゆっくり味わってみてね。それから、今日話せた人に短いひとことを送るのもよさそうだよ。どちらか1つで十分だし、できなければ何もしない日にしてもいいよ。</p></section><p class="ai" data-m="ai"><span>Kiriの言葉はAIがつくる読みものです。</span><span>未来を約束するものではありません。</span></p><button type="button" class="ask" tabindex="-1" data-m="ask"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-message"/></svg>Kiriに続けて聞く</button></div></div></div>
+</div>
+</section>
+
+<section class="part" id="q3">
+<h2>Q3　Kiriのハミング（確認）</h2>
+<p>案は 1 つです。結果画面には入口の 1 行だけ残し、押すと静かな画面へ。流れ始めたら選ぶ部分はしまって、灯りだけにします。</p>
+<div class="row">
+<div class="opt"><h3><i>a</i>結果画面の入口 1 行</h3><p class="d">「Kiriに続けて聞く」カードの下。上が流す前、下が流れているとき（金の小さな点＋曲名）。</p><span class="px good">入口 48px（カード 540 → 48）</span>
+<div class="ph frag"><p class="cut">…… 上は同じ。下の 2 本は「流す前／流れているとき」を並べたもので、実際はどちらか 1 本</p><div class="st"><div class="tk" data-m="talk"><span class="topline"></span><div class="tkh"><img src="kiri-avatar-144.png" alt="" width="44" height="44"><div><h3>Kiriに続けて聞く</h3><p class="kick"><span class="dot"></span>Kiriと話す・利用中</p></div></div><p class="tkb">今日の読み解きのつづきを、Kiriに話しかけられます。</p><button type="button" class="gbtn" tabindex="-1">Kiriに聞く</button><p class="dev">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p></div><button type="button" class="hum" tabindex="-1" data-m="hum"><svg class="ic gold" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span class="hl">Kiriのハミング</span><span class="hsp"></span><svg class="ic chev" width="16" height="16" aria-hidden="true"><use href="#i-chev-right"/></svg></button><button type="button" class="hum" tabindex="-1" data-m="hum"><svg class="ic gold" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span class="hl">Kiriのハミング</span><span class="hnow"><span class="dot"></span><span class="ht">霧の谷の子守唄</span></span><svg class="ic chev" width="16" height="16" aria-hidden="true"><use href="#i-chev-right"/></svg></button><button type="button" class="back" tabindex="-1" data-m="back">前の画面に戻る</button></div></div></div>
+<div class="opt"><h3><i>b</i>静かな画面・流す前</h3><p class="d">左上に「戻る」。灯りの窓を大きく置き、その下で曲・タイマー・くり返しを選んで「流す」。</p>
+<div class="ph q"><div class="qin"><div class="qtop"><span class="qback"><svg class="ic " width="20" height="20" aria-hidden="true"><use href="#i-chev-left"/></svg>戻る</span><span class="qt">Kiriのハミング</span></div><p class="qlead">霧の谷から聞こえてくるメロディ。ゆっくりやわらかなひと時を。</p><div class="glow" style="height:220px" aria-hidden="true"><div class="orb lilac" style="width:108px;height:108px;left:12%;top:30%;--wander:52s;--breathe:10.4s;--delay:-12s;--fog-min:0.10;--fog-max:0.17;--wx1:32px;--wx2:-25px;--wx3:18px;--wy1:-22px;--wy2:18px;--wy3:25px;filter:blur(19px)"></div><div class="orb gold" style="width:90px;height:90px;left:40%;top:18%;--wander:44s;--breathe:9.1s;--delay:-30s;--fog-min:0.08;--fog-max:0.14;--wx1:-29px;--wx2:36px;--wx3:-14px;--wy1:18px;--wy2:-25px;--wy3:14px;filter:blur(19px)"></div><div class="orb rain" style="width:119px;height:119px;left:62%;top:40%;--wander:58s;--breathe:11.6s;--delay:-5s;--fog-min:0.10;--fog-max:0.18;--wx1:22px;--wx2:-36px;--wx3:29px;--wy1:25px;--wy2:-14px;--wy3:-29px;filter:blur(19px)"></div></div><div class="cho"><div class="trk"><span class="ch on"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-music"/></svg>霧の谷の子守唄</span><span class="ch"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-music"/></svg>木の葉からこぼれ落ちる星たち</span><span class="ch"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-music"/></svg>月の湖</span></div><div><p class="lab">おやすみタイマー</p><div class="g3"><span class="ch c on">30分</span><span class="ch c">60分</span><span class="ch c">90分</span></div></div><div><p class="lab">くり返し</p><div class="g2"><span class="ch c on">全曲くり返し</span><span class="ch c">1曲くり返し</span></div></div></div><span class="pbtn"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-play"/></svg>流す</span><p class="qnote">画面を消しても、流れつづけます。</p></div></div></div>
+<div class="opt"><h3><i>c</i>静かな画面・流れているとき</h3><p class="d">灯りと曲名と止まる時の 1 行、「止める」だけ。<b>画面（この絵）にふれると</b>、選ぶ部分が下から戻ります。もう一度ふれるとしまいます。</p>
+<div class="ph q play" data-quiet tabindex="0" role="button" aria-label="静かな画面（流れているとき）。ふれると選ぶ部分が出ます"><div class="qin"><div class="qtop"><span class="qback"><svg class="ic " width="20" height="20" aria-hidden="true"><use href="#i-chev-left"/></svg>戻る</span><span class="qt">Kiriのハミング</span></div><div class="qmain"><div class="glow" style="height:330px" aria-hidden="true"><div class="orb lilac" style="width:144px;height:144px;left:12%;top:30%;--wander:52s;--breathe:10.4s;--delay:-12s;--fog-min:0.12;--fog-max:0.28;--wx1:43px;--wx2:-34px;--wx3:24px;--wy1:-29px;--wy2:24px;--wy3:34px;filter:blur(22px)"></div><div class="orb gold" style="width:120px;height:120px;left:40%;top:18%;--wander:44s;--breathe:9.1s;--delay:-30s;--fog-min:0.1;--fog-max:0.24;--wx1:-38px;--wx2:48px;--wx3:-19px;--wy1:24px;--wy2:-34px;--wy3:19px;filter:blur(22px)"></div><div class="orb rain" style="width:158px;height:158px;left:62%;top:40%;--wander:58s;--breathe:11.6s;--delay:-5s;--fog-min:0.13;--fog-max:0.3;--wx1:29px;--wx2:-48px;--wx3:38px;--wy1:34px;--wy2:-19px;--wy3:-38px;filter:blur(22px)"></div></div><p class="qsong">霧の谷の子守唄</p><p class="qline"><span class="dot"></span>月灯りのそばでそっと静かに止まります。</p><span class="sbtn"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-square"/></svg>止める</span></div><p class="qhint">画面にふれると、曲やタイマーを選べます</p><div class="qsheet"><div class="cho dis"><div class="trk"><span class="ch on"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-music"/></svg>霧の谷の子守唄</span><span class="ch"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-music"/></svg>木の葉からこぼれ落ちる星たち</span><span class="ch"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-music"/></svg>月の湖</span></div><div><p class="lab">おやすみタイマー</p><div class="g3"><span class="ch c on">30分</span><span class="ch c">60分</span><span class="ch c">90分</span></div></div><div><p class="lab">くり返し</p><div class="g2"><span class="ch c on">全曲くり返し</span><span class="ch c">1曲くり返し</span></div></div></div><span class="sbtn wide"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-square"/></svg>止める</span><p class="qnote">流れているあいだは、止めてから選び直します（いまと同じ）。</p></div></div></div></div>
+</div>
+<ul class="honest">
+<li>流す前（b）の窓は、まだ流れていないので灯りを弱めにしました（いまのアプリは、流す前は窓そのものを出していません）。</li>
+<li>灯りの丸は、いまのアプリの灯りと同じ動き（漂う＋息をする・色は藤・金・霧の青の 3 つ）。窓が大きいので、丸の大きさと揺れ幅は約 2.4 倍、ぼかしも少し大きくしています。動きを減らす設定の端末では止まります。</li>
+<li>いまのアプリは、流れているあいだは曲やタイマーを選び直せません（止めてから選ぶ）。c で選ぶ部分が戻ったときも、同じく薄く見せて押せない形にしました。流れたまま選び直せるようにするかは、作るときに決めます。</li>
+<li>入口の 1 行の曲名は、長い曲名（木の葉からこぼれ落ちる星たち）だと 1 行に入りきらず、末尾が「…」になります。</li>
+<li>「戻る」で結果画面に戻っても、音は鳴りつづけます（入口の 1 行に金の点と曲名が出ます）。</li>
+</ul>
+</section>
+
+<section class="part" id="all">
+<h2>4　ぜんぶ入れたときの長さ</h2>
+<p>おすすめの組み合わせ（記1・イ・ハミングは別の画面）で、結果画面を上から下まで再現しました。</p>
+<div class="row">
+<div class="opt"><h3>おすすめの組み合わせ（再現）</h3><p class="d">記1（閉じた状態）・イ・ハミングの入口 1 行。</p><span class="px good">ページ全体 1583px</span>
+<div class="ph "><div class="st"><div class="hd"><span class="lb"><svg class="ic " width="20" height="20" aria-hidden="true"><use href="#i-history"/></svg><span>振り返り</span></span><span class="rb"><svg class="ic " width="20" height="20" aria-hidden="true"><use href="#i-settings"/></svg></span><h1>今日のメッセージ</h1><p class="nm">うささんへ</p></div><section class="rd" data-m="read"><div class="who"><img src="kiri-side.png" alt="" width="40" height="40"><h2>今日のふり返り</h2></div><div class="vs"><p class="voice">今日は<b>友だちとゆっくりお茶をして、気になっていたことを話せた</b>という手ごたえが、胸のあたりに静かに残っているみたいだね。霧の谷で小さな灯りを見つけたときのように、迷っていた気持ちが少しだけ形になった日だったよ。うまく言葉にできなかった部分も、聞いてもらえたことで軽くなったんだね。</p><p class="voice">日柱と今日の巡りの重なりは、自分のペースで言葉を選ぶほど<b>流れがやわらかくなる</b>ことを示しているよ。焦って結論を出さなくても、今日の小さな一歩は明日のあなたをちゃんと支えてくれるはずだよ。</p><p class="voice">うまく伝わらなかったところも、<b>ちゃんと向き合った証</b>だと思うよ。そのまま今夜は持ち帰って、眠る前にそっと手放してみてね。今日のあなたは、それだけで十分にがんばったよ。</p></div></section><section class="lw" data-m="word"><h2><svg class="ic " width="18" height="18" aria-hidden="true"><use href="#i-moon"/></svg>明日へのひとこと</h2><p class="voice">明日の朝は、<b>温かい飲み物を一杯</b>だけゆっくり味わってみてね。それから、今日話せた人に短いひとことを送るのもよさそうだよ。どちらか1つで十分だし、できなければ何もしない日にしてもいいよ。</p></section><p class="ai" data-m="ai"><span>Kiriの言葉はAIがつくる読みものです。</span><span>未来を約束するものではありません。</span></p><button type="button" class="ask" tabindex="-1" data-m="ask"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-message"/></svg>Kiriに続けて聞く</button><div class="rc fold" data-m="record" data-open="false"><button type="button" class="fhead" data-fold aria-expanded="false"><span class="ft">今日の記録</span><span class="fs">おだやか・21:00</span><svg class="ic chev" width="20" height="20" aria-hidden="true"><use href="#i-chev-down"/></svg></button><div class="fbody"><div class="box"><div class="mood"><svg class="ic fog" width="24" height="24" aria-hidden="true"><use href="#i-leaf"/></svg><b>今日の気分</b><span>おだやか</span></div></div><div class="box"><p class="bt">出来事</p><p class="ev">今日は友だちとゆっくりお茶をして、最近気になっていたことを少しだけ話せた。うまく言葉にできない部分もあったけれど、聞いてもらえて気持ちが軽くなった。</p></div><button type="button" class="rbtn" tabindex="-1"><svg class="ic " width="16" height="16" aria-hidden="true"><use href="#i-history"/></svg>振り返り</button></div></div><div class="tk" data-m="talk"><span class="topline"></span><div class="tkh"><img src="kiri-avatar-144.png" alt="" width="44" height="44"><div><h3>Kiriに続けて聞く</h3><p class="kick"><span class="dot"></span>Kiriと話す・利用中</p></div></div><p class="tkb">今日の読み解きのつづきを、Kiriに話しかけられます。</p><button type="button" class="gbtn" tabindex="-1">Kiriに聞く</button><p class="dev">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p></div><button type="button" class="hum" tabindex="-1" data-m="hum"><svg class="ic gold" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span class="hl">Kiriのハミング</span><span class="hsp"></span><svg class="ic chev" width="16" height="16" aria-hidden="true"><use href="#i-chev-right"/></svg></button><button type="button" class="back" tabindex="-1" data-m="back">前の画面に戻る</button></div></div></div>
+<figure class="bar"><figcaption>いま<br><b>2281px</b>（2.81 画面ぶん）</figcaption><div class="col" style="height:456.2px"><div class="segs"><div class="seg s-sp" style="height:20.0px" title="上の余白と見出し 100px"></div><div class="seg s-read" style="height:128.0px" title="今日のふり返り 640px"></div><div class="seg s-word" style="height:47.6px" title="明日へのひとこと 238px"></div><div class="seg s-sp" style="height:10.2px" title="AIの注記 51px"></div><div class="seg s-rec" style="height:65.2px" title="今日の記録 326px"></div><div class="seg s-talk" style="height:50.0px" title="Kiriに続けて聞く 250px"></div><div class="seg s-hum" style="height:110.4px" title="Kiriのハミング（再現して測った値） 552px"></div><div class="seg s-sp" style="height:24.8px" title="戻るボタンと下の余白 124px"></div></div><span class="lab2" style="top:2.0px">上の余白と見出し　100</span><span class="lab2" style="top:76.0px">今日のふり返り　640</span><span class="lab2" style="top:163.8px">明日へのひとこと　238</span><span class="lab2" style="top:192.7px">AIの注記　51</span><span class="lab2" style="top:230.4px">今日の記録　326</span><span class="lab2" style="top:288.0px">Kiriに続けて聞く　250</span><span class="lab2" style="top:368.2px">Kiriのハミング（再現して測った値）　552</span><span class="lab2" style="top:435.8px">戻るボタンと下の余白　124</span><span class="scr" style="top:162.4px"><i>1 画面</i></span><span class="scr" style="top:324.8px"><i>2 画面</i></span></div></figure>
+<figure class="bar"><figcaption>おすすめ<br><b>1583px</b>（1.95 画面ぶん）</figcaption><div class="col" style="height:316.6px"><div class="segs"><div class="seg s-sp" style="height:20.0px" title="上の余白と見出し 100px"></div><div class="seg s-read" style="height:128.0px" title="今日のふり返り 640px"></div><div class="seg s-word" style="height:47.6px" title="明日へのひとこと 238px"></div><div class="seg s-sp" style="height:10.2px" title="AIの注記 51px"></div><div class="seg s-talk" style="height:11.2px" title="上の「Kiriに続けて聞く」 56px"></div><div class="seg s-rec" style="height:12.8px" title="今日の記録（1行） 64px"></div><div class="seg s-talk" style="height:50.0px" title="Kiriに続けて聞く 250px"></div><div class="seg s-hum" style="height:12.0px" title="ハミングの入口 60px"></div><div class="seg s-sp" style="height:24.8px" title="戻るボタンと下の余白 124px"></div></div><span class="lab2" style="top:2.0px">上の余白と見出し　100</span><span class="lab2" style="top:76.0px">今日のふり返り　640</span><span class="lab2" style="top:163.8px">明日へのひとこと　238</span><span class="lab2" style="top:192.7px">AIの注記　51</span><span class="lab2" style="top:208.7px">上の「Kiriに続けて聞く」　56</span><span class="lab2" style="top:224.7px">今日の記録（1行）　64</span><span class="lab2" style="top:246.8px">Kiriに続けて聞く　250</span><span class="lab2" style="top:277.8px">ハミングの入口　60</span><span class="lab2" style="top:296.2px">戻るボタンと下の余白　124</span><span class="scr" style="top:162.4px"><i>1 画面</i></span></div></figure>
+</div>
+<div class="rec-box">いま <b>2281px（2.8 画面ぶん）</b> → おすすめ <b>1583px（1.9 画面ぶん）</b>。698px 短くなります（約 31%）。<br>いちばん長いのは「今日のふり返り」（628px）で、ここは Kiri の文そのものなので、今回は手を付けていません。</div>
+</section>
+
+<section class="part" id="choose">
+<h2>5　選ぶところ</h2>
+<p>絵をタップすると選べます。選ぶと金の縁になります。</p>
+<p class="qlabel">Q1　今日の記録</p><div class="picks"><button type="button" class="pick" data-q="Q1" data-v="記1" aria-pressed="false"><svg viewBox="0 0 90 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 8h58M16 16h50" opacity=".5"/><rect x="12" y="26" width="66" height="12" rx="3" stroke="#e8c98e"/><path d="M60 30l4 4 4-4" stroke="#e8c98e"/><rect x="12" y="46" width="66" height="18" rx="3" opacity=".5"/></svg><span>記1　1行に畳む</span></button><button type="button" class="pick" data-q="Q1" data-v="記2" aria-pressed="false"><svg viewBox="0 0 90 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 8h58M16 16h50" opacity=".5"/><path d="M24 31h42" stroke="#e8c98e" stroke-dasharray="2 3"/><rect x="12" y="42" width="66" height="22" rx="3" opacity=".5"/></svg><span>記2　カードをなくす</span></button><button type="button" class="pick" data-q="Q1" data-v="記3" aria-pressed="false"><svg viewBox="0 0 90 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 6h58" opacity=".5"/><rect x="12" y="12" width="66" height="34" rx="3" stroke="#e8c98e"/><path d="M20 20h30M20 28h48M20 36h40" stroke="#e8c98e"/><rect x="12" y="52" width="66" height="14" rx="3" opacity=".5"/></svg><span>記3　いまのまま</span></button></div>
+<p class="qlabel">Q2　上の「Kiriに続けて聞く」ボタン</p><div class="picks"><button type="button" class="pick" data-q="Q2" data-v="ア" aria-pressed="false"><svg viewBox="0 0 90 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 6h62M14 13h62M14 20h44"/><rect x="22" y="27" width="46" height="9" rx="4.5" stroke="#e8c98e"/><rect x="12" y="42" width="66" height="24" rx="3" opacity=".6"/></svg><span>ア　ふり返りのすぐ下</span></button><button type="button" class="pick" data-q="Q2" data-v="イ" aria-pressed="false"><svg viewBox="0 0 90 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 6h62M14 13h44"/><rect x="12" y="19" width="66" height="22" rx="3" opacity=".6"/><path d="M30 47h30" opacity=".5"/><rect x="22" y="54" width="46" height="9" rx="4.5" stroke="#e8c98e"/></svg><span>イ　注記のあと</span></button></div>
+<p class="qlabel">Q3　Kiriのハミング</p><div class="picks"><button type="button" class="pick" data-q="Q3" data-v="これでよい" aria-pressed="false"><svg viewBox="0 0 90 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="45" cy="30" r="16" stroke="#e8c98e" opacity=".8"/><circle cx="38" cy="26" r="6" opacity=".5"/><circle cx="52" cy="34" r="7" opacity=".5"/><path d="M30 58h30"/></svg><span>これでよい</span></button><button type="button" class="pick" data-q="Q3" data-v="直したい" aria-pressed="false"><svg viewBox="0 0 90 70" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="45" cy="30" r="16" opacity=".5"/><path d="M28 60l26-26 6 6-26 26z" stroke="#e8c98e"/><path d="M58 30l4-4 6 6-4 4" stroke="#e8c98e"/></svg><span>直したい</span></button></div>
+<p class="qlabel">選んだ結果</p>
+<div class="sumrow"><input id="sum" readonly value="まだ選んでいません" aria-label="選んだ結果の文"><button type="button" id="copy">コピー</button></div>
+<p id="copied" aria-live="polite"></p>
+</section>
+
+<section class="part">
+<h2>このページの正直なメモ</h2>
+<ul class="honest">
+<li>いまの画面の数字は、実物を 375px 幅（WebKit）で測った値です。ハミングのカードだけは、写真に無いので同じ形を作って測った値（540px）です。</li>
+<li>「Kiriに続けて聞く」カード（238px）には、開発版だけに出る「開発プレビュー…」の 2 行（約 26px）が入っています。本番ではそのぶん短くなります。いま・おすすめのどちらにも同じく入れて比べています。</li>
+<li>再現の画面は、アプリと同じ寸法・色で組みましたが、文字の形は Mac の明朝・ゴシックです。1 行の字数は同じ（約 20 字）になるようにしています。</li>
+<li>畳んだ記録の 1 行（52px）、上のボタン（44px）、ハミングの入口（48px）の高さは、この案で決めた値です（押せる所は 44px 以上）。</li>
+<li>アプリのコードは変えていません。選んでもらってから作ります。</li>
+</ul>
+</section>
+</main>
+<script>
+(function(){
+  var chosen = {};
+  var sum = document.getElementById('sum');
+  var copied = document.getElementById('copied');
+  function update(){
+    var parts = ['Q1','Q2','Q3'].filter(function(q){return chosen[q];}).map(function(q){return q+' '+chosen[q];});
+    sum.value = parts.length ? parts.join('／') : 'まだ選んでいません';
+  }
+  document.querySelectorAll('.pick').forEach(function(b){
+    b.addEventListener('click', function(){
+      var q = b.dataset.q;
+      document.querySelectorAll('.pick[data-q="'+q+'"]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      chosen[q] = b.dataset.v; update(); copied.textContent = '';
+    });
+  });
+  document.getElementById('copy').addEventListener('click', function(){
+    var text = sum.value;
+    function fallback(){ sum.focus(); sum.select(); copied.textContent = '選んだ状態にしました。長押し（⌘C）でコピーしてね。'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ copied.textContent = 'コピーしました。'; }, fallback);
+    } else { fallback(); }
+  });
+  // 記1 の 1 行：押すと開く／閉じる
+  document.querySelectorAll('[data-fold]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var card = btn.closest('.fold'); var open = card.dataset.open !== 'true';
+      card.dataset.open = String(open); btn.setAttribute('aria-expanded', String(open));
+    });
+  });
+  // 静かな画面（流れているとき）：ふれると選ぶ部分が出る／しまう
+  document.querySelectorAll('[data-quiet]').forEach(function(ph){
+    function toggle(){ ph.classList.toggle('show'); }
+    ph.addEventListener('click', toggle);
+    ph.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
+})();
+</script>
+</body></html>
