@@ -114,6 +114,11 @@ export function createSleepAudio({
   };
 }
 
+// 止まっている状態（画面の初期値。D-61 の useSleepStatus）。
+export function stoppedSleepStatus() {
+  return stopped();
+}
+
 let shared = null;
 
 // アプリの中で 1 つだけ（結果画面と設定のカードが同じ状態を読む）。

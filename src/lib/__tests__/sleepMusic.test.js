@@ -5,7 +5,11 @@ import {
   SLEEP_FADE_SECONDS, SLEEP_SOFT_STOP_SECONDS, SLEEP_GLOW_EDGE, SLEEP_MOCK_TRACK_SECONDS, SLEEP_MUSIC_LEAD, SLEEP_PLAYING_LINE, SLEEP_MUSIC_TITLE, SLEEP_PREFS_STORAGE_KEY, defaultSleepMinutes, defaultSleepRepeat,
   loadSleepRepeat, nextSleepTrackId, sleepGlowOrbs, saveSleepRepeat, showSleepMusic, sleepErrorMessage, sleepRepeatOptions,
   sleepTimerOptions, sleepTracks, validSleepRequest,
+  SLEEP_CHOICES_HINT, SLEEP_CHOICES_TOGGLE_LABEL, SLEEP_PLAYING_CHOICES_NOTE, SLEEP_BACK_LABEL, SLEEP_REVEAL_MS,
+  SLEEP_GLOW_IDLE_SCALE, SLEEP_GLOW_PLAYING_SCALE, SLEEP_GLOW_IDLE_HEIGHT_PX, SLEEP_GLOW_PLAYING_HEIGHT_PX, SLEEP_GLOW_BLUR_PX,
+  SLEEP_GLOW_DIM_MIN_RATIO, SLEEP_GLOW_DIM_MAX_RATIO, sleepEntryView, sleepMusicLeadLines,
 } from "@/lib/sleepMusic";
+import { stoppedSleepStatus } from "@/lib/sleepAudio";
 import { createMemoryStorage } from "@/lib/storage";
 import { createSleepAudio } from "@/lib/sleepAudio";
 
@@ -60,9 +64,9 @@ describe("Kiriのハミングの曲とタイマー（D-47・設計書 60 C・C-�
 
   it("流れているときの 1 行はひとみうさの文のまま・止まる時刻は出さない（2026-11-17）", () => {
     expect(SLEEP_PLAYING_LINE).toBe("月灯りのそばでそっと静かに止まります。");
-    const card = read("src/components/SleepMusicCard.jsx");
-    expect(card).toContain("{SLEEP_PLAYING_LINE}");
-    expect(card).not.toMatch(/endsAt\)|ごろ/);
+    const screen = read("src/components/HummingScreen.jsx");
+    expect(screen).toContain("{SLEEP_PLAYING_LINE}");
+    expect(screen).not.toMatch(/endsAt\)|ごろ/);
     expect(read("src/lib/sleepMusic.js")).not.toMatch(/sleepEndLine|ごろ、/);
   });
 
@@ -177,15 +181,6 @@ describe("再生中の灯り（C-追補-5）", () => {
     expect(reduced).toMatch(/\.kiri-hum-orb \{\s*opacity: var\(--fog-min/);
   });
 
-  it("再生中だけ・読み上げない・既存トークンの色だけ", () => {
-    const card = read("src/components/SleepMusicCard.jsx");
-    // 再生中（と、止めたあと消え終わるまで）だけ中身を置き、出し入れは .kiri-hum-reveal でゆっくり（2026-12-10）
-    expect(card).toContain("{(playing || lingering) && (");
-    expect(card).toMatch(/className="kiri-hum-reveal" data-open=\{playing \? 'true' : 'false'\} aria-hidden=\{!playing\}/);
-    expect(card).toMatch(/data-kiri-hum-glow\s+data-edge={SLEEP_GLOW_EDGE}\s+aria-hidden="true"/);
-    expect(card).not.toMatch(/requestAnimationFrame|wakeLock/);
-  });
-
   it("丸は 3 つ・金は 1 つまで・既存トークンの色・霧の側の暗さと遅さ（70-fable-ruling 裁定 2-2）", () => {
     for (const random of [() => 0, () => 0.999, Math.random]) {
       const orbs = sleepGlowOrbs(random);
@@ -239,5 +234,150 @@ describe("createSleepAudio（Capacitor のプラグイン Proxy）", () => {
     await withTimeout(audio.getStatus());
     await withTimeout(audio.stop());
     expect(calls).not.toContain("then");
+  });
+});
+
+// D-61 夜の結果を短くする・ハミングを静かな画面へ（2026-12-11・見比べ docs/plans/2026-12-11/result-length/）
+describe("ハミングの入口と静かな画面（D-61）", () => {
+  it("説明文は「。」でかならず改行して 2 行（文ごとに block で出す）", () => {
+    const lines = sleepMusicLeadLines();
+    expect(lines).toEqual(["霧の谷から聞こえてくるメロディ。", "ゆっくりやわらかなひと時を。"]);
+    expect(lines.join("")).toBe(SLEEP_MUSIC_LEAD);
+    for (const line of lines) expect(line.endsWith("。")).toBe(true);
+    expect(sleepMusicLeadLines("")).toEqual([]);
+    expect(sleepMusicLeadLines("ひとつめ。ふたつめ")).toEqual(["ひとつめ。", "ふたつめ"]);
+    const screen = read("src/components/HummingScreen.jsx");
+    expect(screen).toMatch(/sleepMusicLeadLines\(\)\.map\(\(line\) => <span key=\{line\} className="block">\{line\}<\/span>\)/);
+    expect(screen).not.toContain("{SLEEP_MUSIC_LEAD}");
+  });
+
+  it("入口のボタンの読み上げ：流れているときは「（流れています）」を足す。曲名は出さない", () => {
+    expect(sleepEntryView(false)).toEqual({ ariaLabel: "Kiriのハミング", playing: false });
+    expect(sleepEntryView(true)).toEqual({ ariaLabel: "Kiriのハミング（流れています）", playing: true });
+    const entry = read("src/components/HummingEntry.jsx");
+    expect(entry).toContain("aria-label={view.ariaLabel}");
+    expect(entry).not.toMatch(/sleepTrackOf|status\.track/);
+  });
+
+  it("静かな画面の文言（ふれると出る案内・しまう／出すボタン・流れているときの注記）", () => {
+    expect(SLEEP_BACK_LABEL).toBe("戻る");
+    expect(SLEEP_CHOICES_HINT).toBe("画面にふれると、曲やタイマーが出ます");
+    expect(SLEEP_CHOICES_TOGGLE_LABEL).toBe("曲とタイマーを見る");
+    expect(SLEEP_PLAYING_CHOICES_NOTE).toBe("流れているあいだは、止めてから選び直せます。");
+    for (const text of [SLEEP_CHOICES_HINT, SLEEP_CHOICES_TOGGLE_LABEL, SLEEP_PLAYING_CHOICES_NOTE]) {
+      for (const word of ["よく眠れ", "リラックス", "癒やし", "癒し", "睡眠の質"]) expect(text).not.toContain(word);
+    }
+  });
+
+  it("大きい窓の灯り：丸の大きさと揺れ幅を広げる（流す前 1.8 倍・弱め／流れているとき 2.4 倍）。濃さの上限は今のまま 0.30", () => {
+    expect([SLEEP_GLOW_IDLE_SCALE, SLEEP_GLOW_PLAYING_SCALE]).toEqual([1.8, 2.4]);
+    expect([SLEEP_GLOW_IDLE_HEIGHT_PX, SLEEP_GLOW_PLAYING_HEIGHT_PX]).toEqual([220, 330]);
+    expect([SLEEP_GLOW_DIM_MIN_RATIO, SLEEP_GLOW_DIM_MAX_RATIO]).toEqual([0.8, 0.6]);
+    for (const random of [() => 0, () => 0.999, Math.random]) {
+      const base = sleepGlowOrbs(random);
+      expect(base.every((orb) => orb.style.filter === `blur(${SLEEP_GLOW_BLUR_PX}px)`)).toBe(true);
+      const big = sleepGlowOrbs(random, { scale: SLEEP_GLOW_PLAYING_SCALE });
+      const dim = sleepGlowOrbs(random, { scale: SLEEP_GLOW_IDLE_SCALE, dim: true });
+      for (const orb of big) {
+        expect(orb.style.width).toBeLessThanOrEqual(Math.round(72 * SLEEP_GLOW_PLAYING_SCALE));
+        expect(orb.style.width).toBeGreaterThanOrEqual(Math.round(44 * SLEEP_GLOW_PLAYING_SCALE));
+        for (const key of ["--wx1", "--wy1", "--wx2", "--wy2", "--wx3", "--wy3"]) expect(Math.abs(parseInt(orb.style[key], 10))).toBeLessThanOrEqual(Math.round(24 * SLEEP_GLOW_PLAYING_SCALE));
+        expect(orb.style["--fog-max"]).toBeLessThanOrEqual(0.3);
+        expect(orb.style.filter).toBe(`blur(${Math.round(SLEEP_GLOW_BLUR_PX * Math.sqrt(SLEEP_GLOW_PLAYING_SCALE))}px)`);
+      }
+      for (const orb of dim) {
+        expect(orb.style["--fog-max"]).toBeLessThanOrEqual(0.18);
+        expect(orb.style["--fog-min"]).toBeLessThanOrEqual(0.12);
+      }
+      expect(big.filter((orb) => orb.color === "bg-kiri-gold")).toHaveLength(1);
+    }
+  });
+
+  it("出し入れの長さは 1 か所（sleepMusic.js）。globals.css の .kiri-hum-reveal の長さに収まる", () => {
+    expect(SLEEP_REVEAL_MS).toBe(900);
+    const css = read("src/app/globals.css");
+    const reveal = css.match(/\.kiri-hum-reveal\[data-open="true"\] \{[\s\S]*?\}/)[0];
+    const longest = Math.max(...[...reveal.matchAll(/(\d+)ms(?: ease-[a-z-]+)?(?: (\d+)ms)?/g)].map((m) => Number(m[1]) + Number(m[2] ?? 0)));
+    expect(longest).toBeLessThanOrEqual(SLEEP_REVEAL_MS);
+  });
+
+  it("状態（再生中か・曲・残り）は共通のフックで読み、入口と静かな画面で共有する", () => {
+    const hook = read("src/lib/useSleepStatus.js");
+    expect(hook).toContain("SLEEP_STATUS_POLL_MS");
+    expect(hook).toContain("visibilitychange");
+    expect(hook).toContain("audio.subscribe(");
+    expect(hook).toContain("getSleepAudio");
+    // Capacitor のプラグイン（thenable）を await・return しない。窓口 sleepAudio の getStatus（ふつうのオブジェクト）だけを読む
+    expect(hook).not.toMatch(/registerPlugin|@capacitor\/core/);
+    for (const file of ["src/components/HummingEntry.jsx", "src/components/HummingScreen.jsx"]) {
+      expect(read(file)).toContain("useSleepStatus()");
+      expect(read(file)).not.toMatch(/setInterval|registerPlugin/);
+    }
+    expect(stoppedSleepStatus()).toEqual({ playing: false, track: null, minutes: null, repeat: null, endsAt: null });
+  });
+
+  it("旧カード（SleepMusicCard）は消した", () => {
+    expect(() => read("src/components/SleepMusicCard.jsx")).toThrow();
+  });
+});
+
+describe("静かな画面（HummingScreen・D-61）", () => {
+  const screen = read("src/components/HummingScreen.jsx");
+
+  it("全画面の dialog（ModalFrame）・見出しで名前を付ける・戻るは 44px 以上・はじめのフォーカスは戻る", () => {
+    expect(screen).toMatch(/<ModalFrame[\s\S]*?aria-labelledby="kiri-hum-screen-title"/);
+    expect(screen).toContain('id="kiri-hum-screen-title"');
+    expect(screen).toContain('initialFocus="[data-kiri-hum-back]"');
+    expect(screen).toMatch(/data-kiri-hum-back[\s\S]{0,200}min-h-11 min-w-11/);
+    expect(screen).toContain("env(safe-area-inset-top)");
+    expect(screen).toContain("env(safe-area-inset-bottom)");
+  });
+
+  it("流れているときは灯り・曲名・止まる 1 行・止めるだけ。ふれる所はボタン（aria-expanded）で選ぶ部分を出し入れする", () => {
+    expect(screen).toContain("{SLEEP_PLAYING_LINE}");
+    expect(screen).not.toMatch(/endsAt\)|ごろ/);
+    expect(screen).toMatch(/aria-expanded=\{expanded\}/);
+    expect(screen).toMatch(/aria-controls="kiri-hum-sheet"/);
+    expect(screen).toMatch(/id="kiri-hum-sheet"[\s\S]{0,200}inert=\{!expanded\}/);
+    expect(screen).toContain("{SLEEP_CHOICES_HINT}");
+  });
+
+  it("流れているあいだは今と同じく選び直せない（押せない見た目）", () => {
+    expect(screen).toMatch(/disabled=\{disabled\}/);
+    expect(screen).toContain("renderChoices(true)");
+    expect(screen).toContain("{SLEEP_PLAYING_CHOICES_NOTE}");
+  });
+
+  it("止めたあとは .kiri-hum-reveal で消え終わるまで残す（softStop と合わせてやわらかく）", () => {
+    expect(screen).toMatch(/className="kiri-hum-reveal" data-open=\{playing \? 'true' : 'false'\} aria-hidden=\{!playing\}/);
+    expect(screen).toContain("SLEEP_REVEAL_MS");
+    expect(screen).toMatch(/data-kiri-hum-glow\s+data-edge=\{SLEEP_GLOW_EDGE\}\s+aria-hidden="true"/);
+    expect(screen).not.toMatch(/requestAnimationFrame|wakeLock/);
+  });
+});
+
+describe("入口のボタン（HummingEntry・D-61）", () => {
+  const entry = read("src/components/HummingEntry.jsx");
+  const css = read("src/app/globals.css");
+
+  it("高さ 48px・月のアイコン＋「Kiriのハミング」＋右矢印。押すと静かな画面（onOpen）", () => {
+    expect(entry).toContain("min-h-12");
+    expect(entry).toContain("{SLEEP_MUSIC_TITLE}");
+    expect(entry).toMatch(/<Moon /);
+    expect(entry).toMatch(/<ChevronRight /);
+    expect(entry).toMatch(/onClick=\{\(event\) => \{ event\.currentTarget\.focus\(\); onOpen\(\); \}\}/);
+    expect(entry).toContain("data-playing={view.playing ? 'true' : 'false'}");
+  });
+
+  it("再生中の動きは transform と opacity だけ（月の息 7 秒・灯りは濃さ最大 0.18）。reduced-motion では止めて金の点を残す", () => {
+    const block = css.match(/\/\* Kiriのハミングの入口（D-61[\s\S]*?\/\* Kiriのハミングの入口ここまで \*\//)[0];
+    expect(block).toMatch(/--hum-moon-breath: 7s;/);
+    for (const frames of block.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n\}/g)) {
+      for (const prop of frames[1].match(/[a-z-]+(?=\s*:)/g)) expect(["transform", "opacity"]).toContain(prop);
+    }
+    for (const max of block.matchAll(/--fog-max: ([\d.]+)/g)) expect(Number(max[1])).toBeLessThanOrEqual(0.18);
+    const reduced = block.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/)[0];
+    expect(reduced).toContain("animation: none");
+    expect(reduced).toMatch(/\.kiri-hum-entry-dot \{\s*display: inline-block;/);
   });
 });

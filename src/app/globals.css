@@ -394,6 +394,140 @@ input[type="time"]::-webkit-date-and-time-value {
   }
 }
 
+/* Kiriのハミングの入口（D-61・2026-12-11）。結果画面・設定の横長のボタン（高さ 48px）。見比べ docs/plans/2026-12-11/result-length/
+   round3.html の並A と round2.html の「動あ＋動い」。流れているあいだ（data-playing="true"）だけ、月がゆっくり息をする
+   （--hum-moon-breath）＋ボタンの中を灯りがごく薄く漂う（濃さの上限 0.16〜0.18）。動きは transform と opacity だけ。
+   色は既存のトークン（金・線・面）と bg-kiri-* のクラスだけ。reduced-motion では止めて、金の小さな点を残す。
+   結果画面の丸い Kiri（購読中）の「息2」＝輪の明滅（.kiri-lit-breath・5 秒）に、丸がごくわずかにふくらむ動きを重ねる（.kiri-lit-swell）。 */
+:root {
+  --hum-moon-breath: 7s;      /* 月の息の周期（Kiri の呼吸 5 秒とずらす） */
+  --hum-entry-blur: 12px;     /* 入口の灯りのぼかし */
+  --kiri-swell-period: 5s;    /* 丸い Kiri のふくらみ（輪の明滅と同じ 5 秒） */
+  --kiri-swell-scale: 1.03;   /* ふくらむ大きさ */
+}
+.kiri-hum-entry {
+  border: 1px solid var(--kiri-line);
+  background: rgba(255, 248, 238, 0.055);
+  transition: border-color 0.9s ease;
+}
+.kiri-hum-entry:hover { background: rgba(255, 255, 255, 0.1); }
+.kiri-hum-entry[data-playing="true"] { border-color: rgba(232, 201, 142, 0.34); }
+.kiri-hum-entry-moon::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(232, 201, 142, 0.55), rgba(232, 201, 142, 0) 68%);
+  opacity: 0;
+  transform: scale(0.75);
+  pointer-events: none;
+}
+.kiri-hum-entry[data-playing="true"] .kiri-hum-entry-moon::before {
+  animation: kiri-hum-moon var(--hum-moon-breath) ease-in-out infinite;
+}
+@keyframes kiri-hum-moon {
+  0%, 100% { opacity: 0.1; transform: scale(0.75); }
+  50% { opacity: 0.6; transform: scale(1.1); }
+}
+.kiri-hum-entry-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.kiri-hum-entry[data-playing="true"] .kiri-hum-entry-glow { opacity: 1; }
+.kiri-hum-entry-glow i {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(var(--hum-entry-blur));
+  opacity: var(--fog-min);
+}
+.kiri-hum-entry[data-playing="true"] .kiri-hum-entry-glow i {
+  animation:
+    kiri-wander var(--wander) ease-in-out infinite,
+    kiri-breathe var(--breathe) ease-in-out infinite;
+  animation-delay: var(--delay), var(--delay);
+}
+.kiri-hum-entry-glow i:nth-child(1) {
+  width: 56px; height: 56px; left: 8%; top: -4px;
+  --wander: 40s; --breathe: 9s; --delay: -6s; --fog-min: 0.08; --fog-max: 0.18;
+  --wx1: 28px; --wy1: -4px; --wx2: -20px; --wy2: 4px; --wx3: 16px; --wy3: 2px;
+}
+.kiri-hum-entry-glow i:nth-child(2) {
+  width: 48px; height: 48px; left: 44%; top: 0;
+  --wander: 48s; --breathe: 10.5s; --delay: -20s; --fog-min: 0.06; --fog-max: 0.16;
+  --wx1: -26px; --wy1: 4px; --wx2: 22px; --wy2: -4px; --wx3: -12px; --wy3: 3px;
+}
+.kiri-hum-entry-glow i:nth-child(3) {
+  width: 60px; height: 60px; left: 74%; top: -6px;
+  --wander: 56s; --breathe: 11.5s; --delay: -33s; --fog-min: 0.08; --fog-max: 0.18;
+  --wx1: -24px; --wy1: 3px; --wx2: 18px; --wy2: -3px; --wx3: -10px; --wy3: -4px;
+}
+.kiri-hum-entry-dot {
+  display: none;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--kiri-gold);
+  box-shadow: 0 0 6px rgba(232, 201, 142, 0.4);
+}
+[data-kiri-lit="tomoshibi"] .kiri-lit-swell {
+  animation: kiri-swell var(--kiri-swell-period) ease-in-out infinite;
+}
+@keyframes kiri-swell {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(var(--kiri-swell-scale)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiri-hum-entry[data-playing="true"] .kiri-hum-entry-glow i,
+  .kiri-hum-entry[data-playing="true"] .kiri-hum-entry-moon::before,
+  [data-kiri-lit="tomoshibi"] .kiri-lit-swell {
+    animation: none;
+  }
+  .kiri-hum-entry[data-playing="true"] .kiri-hum-entry-moon::before { opacity: 0.5; transform: scale(1); }
+  .kiri-hum-entry-glow i { opacity: 0.12; }
+  .kiri-hum-entry, .kiri-hum-entry-glow { transition: none; }
+  .kiri-hum-entry[data-playing="true"] .kiri-hum-entry-dot {
+    display: inline-block;
+  }
+}
+/* Kiriのハミングの入口ここまで */
+
+/* Kiriのハミングの静かな画面（D-61・見比べ index.html の Q3 b・c）。流れているとき、灯りの窓にふれると下から出る選ぶ部分。
+   止めたあとは、灯りの窓を .kiri-hum-reveal と同じ長さ（SLEEP_REVEAL_MS）で薄くしてから流す前の形へ。 */
+.kiri-hum-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 32px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(23, 21, 34, 0), var(--kiri-night) 18%);
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.kiri-hum-sheet[data-open="true"] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.kiri-hum-glow-toggle { transition: opacity 900ms ease-out; }
+.kiri-hum-glow-toggle.kiri-hum-fading { opacity: 0; }
+.kiri-hum-glow-toggle:focus-visible { outline: 2px solid var(--kiri-gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .kiri-hum-sheet,
+  .kiri-hum-glow-toggle {
+    transition: none;
+  }
+}
+
 /*
   購読中の見た目（案A「ともしび」。D-46 設計書 3 章・Ruling 12）
   - 新しい色は足さない。金は gold（#e8c98e = 232, 201, 142）の濃さ違いだけ。@theme は変えない。

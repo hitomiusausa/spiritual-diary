@@ -5,7 +5,7 @@
 // 文字列リテラルと関数だけを置く（配列・オブジェクト・変数を埋め込んだ文字列は、使われていなくても Web の
 // バンドルに残る＝next 16 の本番ビルドで確認。Object.freeze も同じ）。scripts/check-web-bundle.mjs が検査する。
 import { deviceTimeZone } from "./localTime";
-import { LETTER_FEATURE, LETTER_MODE, letterFeatureOn, letterMonthlyLimit, letterUsesAi } from "./kiriLetter";
+import { LETTER_FEATURE, LETTER_MODE, letterFeatureOn, letterMonthlyLimit, letterUsesAi, letterWaitingLine } from "./kiriLetter";
 import { LETTER_MIN_DAYS } from "./inputContract";
 import { sleepTracks } from "./sleepMusic";
 
@@ -140,6 +140,27 @@ export function entryCardView({ entitled, offering, hasLog, isTrial = false, wil
     note: price ? `${trial ? "その後 " : ""}月額${price}・いつでも解約できます` : null,
     trialNote: null,
     showReadLog: Boolean(hasLog),
+  };
+}
+
+// 結果画面の「Kiriに聞く」（D-61・2026-12-11 ひとみうさ。見比べ docs/plans/2026-12-11/result-length/round3.html の並A・息2）。
+// 購読中は丸い Kiri のボタン 1 つ（kind "orb"）。見える文字は「Kiriに聞く」だけにし、利用中・無料期間中は読み上げで伝える。
+// lit: 輪をともして呼吸させるか。寄り添いの結果（support）では、ともさず・手紙の行も出さない（R-P2-2・Ruling 19 と同じ規律）。
+// 無料期間の終わりの注記（trialNote）は entryCardView と同じ文。置き場所はハミングの入口の下（画面側）。
+// 未購読は今のカード（entryCardView）のまま（kind "card"）。
+// waitingMonth: kiriLetter.js の entryLetterMonth の結果（受け取れる月の手紙。無ければ null）。
+export function resultTalkView({ entitled, support = false, offering, hasLog, isTrial = false, willRenew = false, expiresAt = null, waitingMonth = null, now = Date.now() }) {
+  const card = entryCardView({ entitled, offering, hasLog, isTrial, willRenew, expiresAt, now });
+  if (!entitled) return { kind: "card", card };
+  const letterMonth = support ? null : waitingMonth ?? null;
+  return {
+    kind: "orb",
+    label: "Kiriに聞く",
+    ariaLabel: `Kiriに聞く（${isTrial ? "無料期間中" : "利用中"}）`,
+    lit: !support,
+    trialNote: card.trialNote,
+    letterMonth,
+    letterLine: letterMonth ? letterWaitingLine(letterMonth) : null,
   };
 }
 

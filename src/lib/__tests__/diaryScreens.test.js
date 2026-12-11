@@ -163,8 +163,8 @@ describe("月の手紙のカード（D-46 T5）", () => {
   it("入口カードの 1 行は購読中で、受け取れる月があるときだけ。振り返りをその月で開く", () => {
     expect(diary).toContain("entryLetterMonth({ entitled: talkEntitled, support: supportResult, history, letters })");
     expect(diary).toContain("const supportResult = Boolean(result?.support);");
-    expect(diary).toContain("{!supportResult && <span className=\"kiri-lit-topline\"");
-    expect(diary).toContain("openLookbackAt(waitingMonth)");
+    // D-61: 手紙の 1 行は丸い Kiri（購読中）の下。寄り添いの結果では resultTalkView が出さない（kiriTalk.test.js）
+    expect(diary).toContain("openLookbackAt(view.letterMonth)");
   });
 
   it("「すべて削除」では、送信中の手紙の依頼を取りやめてから消す（R-P2-1）", () => {
@@ -183,5 +183,56 @@ describe("A2-03 確認画面は上端から開く（Ruling 27）", () => {
     expect(modal).not.toMatch(/target\?\.focus\(\);/);
     // showModal のあと、中のスクロールする箱を上端へ戻す
     expect(modal).toContain("if (element.scrollTop > 0) element.scrollTop = 0;");
+  });
+});
+
+// D-61 夜の結果画面を短くする・Kiriのハミングを静かな画面へ（2026-12-11・見比べ docs/plans/2026-12-11/result-length/）
+describe("D-61 夜の結果画面（今日の記録カードをやめる・丸い Kiri・ハミングの入口）", () => {
+  const result = block("if (step === 'result') {", "const renderLockLayer");
+  const settings = block("const renderTalkSettings = () => {", "const renderSettingsModal");
+
+  it("「今日の記録」カードは出さず、小さな 1 行で「振り返り」へ案内する", () => {
+    expect(result).not.toMatch(/>今日の記録</);
+    expect(result).not.toContain("今日の気分</span>");
+    expect(result).toContain("書いた記録は、左上の「振り返り」で読めます。");
+    // 1 行は入口と「前の画面に戻る」のあいだ（上 20px）
+    const line = result.indexOf("書いた記録は、左上の「振り返り」で読めます。");
+    expect(line).toBeGreaterThan(result.indexOf("<HummingEntry"));
+    expect(line).toBeLessThan(result.indexOf("前の画面に戻る\n"));
+    expect(result).toMatch(/mt-5[^"]*"[^>]*>書いた記録は/);
+  });
+
+  it("「Kiriに聞く」の出し分けは resultTalkView（kiriTalk.js）。購読中は丸い Kiri、未購読は今のカード", () => {
+    expect(result).toContain("resultTalkView({");
+    expect(result).toContain("view.kind === 'orb'");
+    expect(result).toContain("aria-label={view.ariaLabel}");
+    expect(result).toMatch(/data-kiri-lit=\{talkLitAttr\(view\.lit\)\}/);
+    expect(result).toMatch(/kiri-lit-breath kiri-lit-swell/);
+    expect(result).toMatch(/src="\/kiri-avatar-144\.png"[^>]*width=\{56\}/);
+    expect(result).toContain("onClick={openTalk}");
+    expect(result).toContain("view.letterLine");
+    // 未購読のカードは今のまま
+    expect(result).toContain("Kiriに続けて聞く");
+    expect(result).toContain("これまでの会話を読む");
+  });
+
+  it("ハミングは入口のボタン 1 つ（出す条件は showSleepMusic のまま）。無料期間の終わりの文はハミングの下の細い枠", () => {
+    expect(result).not.toContain("<SleepMusicCard");
+    expect(result).toMatch(/showSleepMusic\(\{ entitled: talkEntitled, available: true, place: 'result', support: Boolean\(result\?\.support\) \}\)/);
+    expect(result).toContain("<HummingEntry onOpen={openHumming} />");
+    const trial = result.indexOf("{view.trialNote}");
+    expect(trial).toBeGreaterThan(result.indexOf("<HummingEntry"));
+    expect(result).toMatch(/border border-white\/10[^"]*"[^>]*>\{view\.trialNote\}/);
+  });
+
+  it("設定の中のハミングも同じ入口のボタン → 同じ静かな画面", () => {
+    expect(settings).not.toContain("<SleepMusicCard");
+    expect(settings).toContain("<HummingEntry onOpen={openHumming} />");
+    expect(diary).not.toContain("SleepMusicCard");
+  });
+
+  it("静かな画面は購入機能のあるビルドだけ（CHAT_UI_BUILD の内側）。閉じたら state を戻す", () => {
+    expect(diary).toMatch(/\{CHAT_UI_BUILD && showHumming && <HummingScreen onClose=\{\(\) => setShowHumming\(false\)\} \/>\}/);
+    expect(diary).toContain("const openHumming = () => setShowHumming(true);");
   });
 });

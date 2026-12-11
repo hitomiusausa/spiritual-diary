@@ -11,6 +11,7 @@ import {
   KIRI_TALK_START_LABEL,
   chatErrorMessage,
   entryCardView,
+  resultTalkView,
   formatRenewalDate,
   paywallView,
   purchaseNotice,
@@ -213,6 +214,50 @@ describe("entryCardView（結果画面の入口カード）", () => {
 
   it("未購読でも会話ログがあれば「これまでの会話を読む」（D-28）", () => {
     expect(entryCardView({ entitled: false, offering: null, hasLog: true }).showReadLog).toBe(true);
+  });
+});
+
+describe("resultTalkView（結果画面の「Kiriに聞く」・D-61）", () => {
+  const now = Date.parse("2026-11-16T03:00:00Z");
+  const nearEnd = "2026-11-18T20:00:00Z"; // 日本時間 11月19日 05:00（残り 2 日と 17 時間）
+  const waiting = { month: 11, year: 2026 };
+
+  it("購読中は丸い Kiri のボタン 1 つ。見える文字は「Kiriに聞く」、読み上げで利用中と伝える", () => {
+    expect(resultTalkView({ entitled: true, now })).toEqual({
+      kind: "orb",
+      label: "Kiriに聞く",
+      ariaLabel: "Kiriに聞く（利用中）",
+      lit: true,
+      trialNote: null,
+      letterMonth: null,
+      letterLine: null,
+    });
+  });
+
+  it("無料期間中は読み上げで「無料期間中」。終わり近くの注記は entryCardView と同じ文", () => {
+    const view = resultTalkView({ entitled: true, isTrial: true, willRenew: true, expiresAt: nearEnd, now });
+    expect(view.ariaLabel).toBe("Kiriに聞く（無料期間中）");
+    expect(view.trialNote).toBe(entryCardView({ entitled: true, isTrial: true, willRenew: true, expiresAt: nearEnd, now }).trialNote);
+    expect(view.trialNote).toContain("11月19日");
+  });
+
+  it("受け取れる手紙があれば、丸のすぐ下に 1 行", () => {
+    const view = resultTalkView({ entitled: true, waitingMonth: waiting, now });
+    expect(view.letterMonth).toBe(waiting);
+    expect(view.letterLine).toBe("11月の手紙を受け取れます");
+  });
+
+  it("寄り添いの結果では、輪をともさず（呼吸も光もなし）、手紙の行も出さない。丸いボタンは出す", () => {
+    const view = resultTalkView({ entitled: true, support: true, waitingMonth: waiting, now });
+    expect(view.kind).toBe("orb");
+    expect(view.lit).toBe(false);
+    expect(view.letterMonth).toBeNull();
+    expect(view.letterLine).toBeNull();
+  });
+
+  it("未購読は今のカードのまま（丸いボタンは出さない・手紙の行も出さない）", () => {
+    const view = resultTalkView({ entitled: false, offering: eligible, hasLog: true, waitingMonth: waiting, now });
+    expect(view).toEqual({ kind: "card", card: entryCardView({ entitled: false, offering: eligible, hasLog: true, now }) });
   });
 });
 
@@ -432,6 +477,10 @@ describe("文言の規律", () => {
         { entitled: true, isTrial: true, willRenew: true, expiresAt: "2026-11-18T20:00:00Z", now: Date.parse("2026-11-16T03:00:00Z") },
         { entitled: false, offering: eligible },
       ].flatMap((args) => Object.values(entryCardView(args)).filter((v) => typeof v === "string")),
+      ...[
+        { entitled: true, now: 0 },
+        { entitled: true, isTrial: true, willRenew: true, expiresAt: "2026-11-18T20:00:00Z", now: Date.parse("2026-11-16T03:00:00Z"), waitingMonth: { month: 11 } },
+      ].flatMap((args) => Object.values(resultTalkView(args)).filter((v) => typeof v === "string")),
       ...talkBenefits(),
       ...talkBenefits("off"),
       remainingLabel(null),

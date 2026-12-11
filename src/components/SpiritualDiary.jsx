@@ -11,7 +11,8 @@ import { buildBackup, buildRecoveryBackup, backupFileName, parseBackup, applyBac
 import KiriChatPanel from '@/components/KiriChatPanel';
 import PaywallSheet from '@/components/PaywallSheet';
 import LetterCard from '@/components/LetterCard';
-import SleepMusicCard from '@/components/SleepMusicCard';
+import HummingEntry from '@/components/HummingEntry';
+import HummingScreen from '@/components/HummingScreen';
 import { showSleepMusic } from '@/lib/sleepMusic';
 import { CHAT_HISTORY_STORAGE_KEY, loadChatHistory } from '@/lib/chatHistory';
 import { clearAllRecords, hasAnyRecords, keepsDraftAfterDeleteAll } from '@/lib/deleteAll';
@@ -29,7 +30,7 @@ import {
   purchaseChat,
   restorePurchases,
 } from '@/lib/purchases';
-import { KIRI_TALK_NAME, entryCardView, purchaseNotice, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
+import { KIRI_TALK_NAME, purchaseNotice, resultTalkView, restoreNotice, talkBenefits, talkLitAttr, talkSettingsView, talkStateAfterPurchase, talkStatusLabel, welcomeView } from '@/lib/kiriTalk';
 import { recordQuestionNote, recordQuestionParts } from '@/lib/kiriQuestions';
 import SupportCard from '@/components/SupportCard';
 import WhisperScreen, { whisperDateLabel } from '@/components/WhisperScreen';
@@ -221,6 +222,8 @@ export default function SpiritualDiary() {
   const [talkOffering, setTalkOffering] = useState(undefined);
   const talkOfferingRequested = useRef(false);
   const [showPaywall, setShowPaywall] = useState(false);
+  // Kiriのハミングの静かな画面（D-61）。結果画面と設定の入口のボタンから開く。購入機能のあるビルドだけ（CHAT_UI_BUILD）
+  const [showHumming, setShowHumming] = useState(false);
   const [talkNotice, setTalkNotice] = useState(null);
   const [talkBusy, setTalkBusy] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
@@ -816,6 +819,7 @@ export default function SpiritualDiary() {
 
   // チャット欄は、権利が無ければ（未購読・解約後・開いている間に期限切れ）読むだけになる（D-28・F-B9）。
   const openChat = () => setShowChat(true);
+  const openHumming = () => setShowHumming(true);
 
   // 購入画面を開くたびに offering を読み直す（トライアル適格は購入・期限切れで変わる。F-B7）。
   const openPaywall = () => {
@@ -1220,10 +1224,10 @@ export default function SpiritualDiary() {
                 ))}
               </ul>
             </div>
-            {/* 眠る前の音楽（D-47・設計書 60 C-1）。購読中だけ。 */}
+            {/* Kiriのハミング（D-47・設計書 60 C-1）。購読中だけ。D-61 から結果画面と同じ入口のボタン 1 つ（押すと静かな画面） */}
             {showSleepMusic({ entitled: view.subscribed, available: true, place: 'settings' }) && (
               <div className="border-t border-white/10 pt-3 pb-3">
-                <SleepMusicCard framed={false} />
+                <HummingEntry onOpen={openHumming} />
               </div>
             )}
             {/* 「購読中にできること」の下なので、最初の行にも区切りの線を引く */}
@@ -2317,117 +2321,99 @@ export default function SpiritualDiary() {
                 </p>
 
 
-                <div className="bg-white/[0.055] backdrop-blur-md rounded-xl p-4 border border-kiri-lilac/30">
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-base font-bold text-kiri-rain-ink">今日の記録</h2>
-                    <p className="text-xs text-kiri-lilac-ink">
-                      {result.timestamp && new Date(result.timestamp).toLocaleString('ja-JP', {
-                        year: 'numeric',
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="bg-white/[0.055] p-3 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <span className="text-kiri-fog"><MoodIcon value={entry.emoji} className="w-6 h-6" /></span>
-                        <span className="font-bold text-sm text-white">今日の気分</span>
-                        {findMood(entry.emoji)?.label && <span className="text-sm text-kiri-fog">{findMood(entry.emoji).label}</span>}
-                      </div>
-                    </div>
-                    <div className="bg-white/[0.055] p-3 rounded-lg">
-                      <p className="font-bold text-sm mb-2 text-white">{entry.type === 'past' ? '出来事' : '予定'}</p>
-                      <p className="text-sm text-kiri-lilac-ink">{entry.event}</p>
-                    </div>
-                    {entry.intuition && (
-                      <div className="bg-white/[0.055] p-3 rounded-lg">
-                        <p className="font-bold text-sm mb-2 text-white">ひらめき・直感</p>
-                        <p className="text-sm text-kiri-lilac-ink">{entry.intuition}</p>
-                      </div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(event) => { event.currentTarget.focus(); openLookback(); }}
-                    className="mt-3 w-full min-h-11 flex items-center justify-center gap-2 bg-white/[0.055] hover:bg-white/20 active:scale-[0.98] text-white py-2.5 rounded-lg font-medium text-sm transition-all"
-                  >
-                    <History className="w-4 h-4" />振り返り
-                  </button>
-                </div>
-
-                {/* 入口カード「Kiriに続けて聞く」（D-30）。購入機能のあるビルド（iOS・開発のモック）か開発用プレビューでだけ出す（Web 本番には無い）。 */}
-                {CHAT_UI_BUILD && talkAvailable && (() => {
-                  const card = entryCardView({
-                    entitled: talkEntitled,
-                    offering: talkOffering,
-                    hasLog: !talkEntitled && loadChatHistory(getStorage()).length > 0,
-                    ...(talk.entitled ? { isTrial: talk.isTrial, willRenew: talk.willRenew, expiresAt: talk.expiresAt } : {}),
-                  });
-                  // 購読中だけ data-kiri-lit（金の縁・上辺の光の線・アバターの輪・小見出しの点）。未購読は今の見た目のまま（D-46 Ruling 12）。
-                  // 購読中で、受け取れる月の手紙があれば 1 行（押すと振り返りがその月で開く。D-46 4-2）。
-                  // 寄り添いの結果画面（result.support）では、手紙の 1 行も灯りの飾りも出さない。書き出しの問いを
-                  // history[0].result.support で止めるのと同じ規律にそろえる（R-P2-2）。入口カード自体の出し方は前のまま。
-                  const supportResult = Boolean(result?.support);
-                  const waitingMonth = entryLetterMonth({ entitled: talkEntitled, support: supportResult, history, letters });
-                  const waitingLine = waitingMonth ? letterWaitingLine(waitingMonth) : '';
-                  return (
-                    <div data-kiri-lit={talkLitAttr(talkEntitled && !supportResult)} className="kiri-card-strong kiri-lit-card relative rounded-xl p-4">
-                      {!supportResult && <span className="kiri-lit-topline" aria-hidden="true" />}
-                      <div className="flex items-center gap-3 mb-3">
-                        <span className="kiri-lit-breath relative inline-flex shrink-0 rounded-full"><Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="kiri-lit-avatar w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" /></span>
-                        <div className="min-w-0">
-                          <h3 className="font-display text-base font-bold text-kiri-gold">Kiriに続けて聞く</h3>
-                          <p className="flex items-center gap-1.5 text-xs text-kiri-lilac-ink mt-1"><span className="kiri-lit-dot" aria-hidden="true" />{card.kicker}</p>
+                {/* D-61（2026-12-11 ひとみうさ・見比べ docs/plans/2026-12-11/result-length/ の round3「並A・息2」）:
+                    「今日の記録」カードはやめ、書いた記録は左上の「振り返り」で読む（記録の詳細・保存は変えない）。
+                    「Kiriに聞く」は、購読中は丸い Kiri のボタン 1 つ、未購読は今のカード。出し分けは kiriTalk.js の resultTalkView。
+                    購入機能のあるビルド（iOS・開発のモック）か開発用プレビューでだけ出す（Web 本番には無い）。 */}
+                <div>
+                  {CHAT_UI_BUILD && talkAvailable && (() => {
+                    const supportResult = Boolean(result?.support);
+                    const view = resultTalkView({
+                      entitled: talkEntitled,
+                      support: supportResult,
+                      offering: talkOffering,
+                      hasLog: !talkEntitled && loadChatHistory(getStorage()).length > 0,
+                      // 受け取れる月の手紙（D-46 4-2）。寄り添いの結果では出さない（R-P2-2）
+                      waitingMonth: entryLetterMonth({ entitled: talkEntitled, support: supportResult, history, letters }),
+                      ...(talk.entitled ? { isTrial: talk.isTrial, willRenew: talk.willRenew, expiresAt: talk.expiresAt } : {}),
+                    });
+                    const humming = showSleepMusic({ entitled: talkEntitled, available: true, place: 'result', support: Boolean(result?.support) });
+                    if (view.kind === 'orb') {
+                      return (
+                        <>
+                          {/* 丸い Kiri（56px・金の輪）。購読中は輪がふんわり明滅し、丸がごくわずかにふくらむ（息2・約 5 秒）。寄り添いの結果では輪をともさない */}
+                          <div data-kiri-lit={talkLitAttr(view.lit)} className="flex flex-col items-center text-center">
+                            <button
+                              type="button"
+                              onClick={openTalk}
+                              aria-label={view.ariaLabel}
+                              className="inline-flex min-w-[88px] flex-col items-center gap-2 rounded-2xl px-3 py-1.5 text-sm font-medium tracking-wider text-kiri-gold active:scale-[0.98] transition-transform"
+                            >
+                              <span className="kiri-lit-breath kiri-lit-swell relative inline-flex shrink-0 rounded-full">
+                                <Image src="/kiri-avatar-144.png" alt="" width={56} height={56} className="kiri-lit-avatar w-14 h-14 rounded-full border border-kiri-gold/25 object-cover" />
+                              </span>
+                              <span>{view.label}</span>
+                            </button>
+                            {view.letterMonth && (
+                              <button
+                                type="button"
+                                onClick={(event) => { event.currentTarget.focus(); openLookbackAt(view.letterMonth); }}
+                                className="kiri-dt-letterline mt-1 min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full px-4 text-sm text-kiri-gold hover:bg-kiri-gold/10 transition-colors"
+                              >
+                                <Mail className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                                {/* 矢印は文の最後の字に付ける（文は折り返してよいが、矢印だけ次の行へ離さない。A1-12） */}
+                                <span className="min-w-0">
+                                  {view.letterLine.slice(0, -1)}
+                                  <span className="whitespace-nowrap">
+                                    {view.letterLine.slice(-1)}
+                                    <ChevronRight className="inline-block w-4 h-4 align-[-0.2em]" aria-hidden="true" />
+                                  </span>
+                                </span>
+                              </button>
+                            )}
+                            {devPreviewChat && <p className="text-[0.75rem] text-kiri-lilac-ink mt-1">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p>}
+                          </div>
+                          {/* Kiriのハミング（D-47）。入口のボタン 1 つ（D-61）。購読中だけ・寄り添いの結果画面には出さない（設定からは使える） */}
+                          {humming && <div className="mt-4"><HummingEntry onOpen={openHumming} /></div>}
+                          {/* 無料期間の終わりが近いときの文（D-46 4-2）は、Kiri のボタンから離して細い枠の小さな文字で */}
+                          {view.trialNote && <p className="mt-3 rounded-lg border border-white/10 px-3 py-2 text-xs leading-relaxed text-kiri-lilac-ink">{view.trialNote}</p>}
+                        </>
+                      );
+                    }
+                    const { card } = view;
+                    // 未購読の入口カード「Kiriに続けて聞く」（D-30）は今の見た目のまま（D-46 Ruling 12）。
+                    return (
+                      <div className="kiri-card-strong kiri-lit-card relative rounded-xl p-4">
+                        <div className="flex items-center gap-3 mb-3">
+                          <span className="kiri-lit-breath relative inline-flex shrink-0 rounded-full"><Image src="/kiri-avatar-144.png" alt="" width={44} height={44} className="kiri-lit-avatar w-11 h-11 rounded-full border border-kiri-gold/25 object-cover" /></span>
+                          <div className="min-w-0">
+                            <h3 className="font-display text-base font-bold text-kiri-gold">Kiriに続けて聞く</h3>
+                            <p className="flex items-center gap-1.5 text-xs text-kiri-lilac-ink mt-1"><span className="kiri-lit-dot" aria-hidden="true" />{card.kicker}</p>
+                          </div>
                         </div>
+                        <p className="text-sm leading-relaxed text-kiri-fog mb-3">{card.body}</p>
+                        <button
+                          type="button"
+                          onClick={openTalk}
+                          className="w-full min-h-11 rounded-full bg-kiri-gold px-4 text-sm font-bold tracking-wider text-kiri-night hover:brightness-105 active:scale-[0.98] transition-transform"
+                        >
+                          {card.primaryLabel}
+                        </button>
+                        {card.note && <p className="text-xs text-kiri-lilac-ink text-center mt-2">{card.note}</p>}
+                        {card.showReadLog && (
+                          <button
+                            type="button"
+                            onClick={openChat}
+                            className="mt-2 w-full min-h-11 rounded-full border border-white/15 px-4 text-sm text-kiri-fog hover:bg-white/10"
+                          >
+                            これまでの会話を読む
+                          </button>
+                        )}
                       </div>
-                      <p className="text-sm leading-relaxed text-kiri-fog mb-3">{card.body}</p>
-                      <button
-                        type="button"
-                        onClick={openTalk}
-                        className="w-full min-h-11 rounded-full bg-kiri-gold px-4 text-sm font-bold tracking-wider text-kiri-night hover:brightness-105 active:scale-[0.98] transition-transform"
-                      >
-                        {card.primaryLabel}
-                      </button>
-                      {card.note && <p className="text-xs text-kiri-lilac-ink text-center mt-2">{card.note}</p>}
-                      {card.trialNote && <p className="text-xs leading-relaxed text-kiri-lilac-ink text-center mt-2">{card.trialNote}</p>}
-                      {waitingMonth && (
-                        <button
-                          type="button"
-                          onClick={(event) => { event.currentTarget.focus(); openLookbackAt(waitingMonth); }}
-                          className="kiri-dt-letterline mt-2 w-full min-h-11 flex items-center justify-center gap-1.5 rounded-full px-4 text-sm text-kiri-gold hover:bg-kiri-gold/10 transition-colors"
-                        >
-                          <Mail className="w-4 h-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                          {/* 矢印は文の最後の字に付ける（文は折り返してよいが、矢印だけ次の行へ離さない。A1-12） */}
-                          <span className="min-w-0">
-                            {waitingLine.slice(0, -1)}
-                            <span className="whitespace-nowrap">
-                              {waitingLine.slice(-1)}
-                              <ChevronRight className="inline-block w-4 h-4 align-[-0.2em]" aria-hidden="true" />
-                            </span>
-                          </span>
-                        </button>
-                      )}
-                      {card.showReadLog && (
-                        <button
-                          type="button"
-                          onClick={openChat}
-                          className="mt-2 w-full min-h-11 rounded-full border border-white/15 px-4 text-sm text-kiri-fog hover:bg-white/10"
-                        >
-                          これまでの会話を読む
-                        </button>
-                      )}
-                      {devPreviewChat && <p className="text-[0.75rem] text-kiri-lilac-ink text-center mt-2">開発プレビュー（購入なし。サーバーも開発環境だけが通します）</p>}
-                    </div>
-                  );
-                })()}
-
-                {/* 眠る前の音楽（D-47・設計書 60 C-1）。購読中だけ・日記を書き終えた後。寄り添いの結果画面には出さない（設定からは使える）。 */}
-                {CHAT_UI_BUILD && showSleepMusic({ entitled: talkEntitled, available: true, place: 'result', support: Boolean(result?.support) }) && (
-                  <SleepMusicCard />
-                )}
+                    );
+                  })()}
+                  <p className="mt-5 text-center text-xs text-kiri-lilac-ink">書いた記録は、左上の「振り返り」で読めます。</p>
+                </div>
 
                 {/* 結果の下は「前の画面に戻る」1つだけ（D-58・2026-12-10 ひとみうさ。書いた文を残したまま入力へ戻る。保存した記録は消さない）。
                     以前の「書き直す／新しく書く」は、どちらも入力へ戻るだけで違いが分かりにくく、「書き直す」は記録を直さず1件増やすので名前と中身がずれていた */}
@@ -2484,6 +2470,8 @@ export default function SpiritualDiary() {
       <div inert={lockState.locked} aria-hidden={lockState.locked ? 'true' : undefined}>
         {renderStorageNotice()}
         {screen}
+        {/* Kiriのハミングの静かな画面（D-61）。結果画面と設定のどちらから開いても同じもの。ほかの dialog（設定）より後に開くので上に重なる */}
+        {CHAT_UI_BUILD && showHumming && <HummingScreen onClose={() => setShowHumming(false)} />}
       </div>
       </ModalLockContext.Provider>
       {renderLockLayer()}

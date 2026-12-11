@@ -195,7 +195,7 @@ describe("大きな文字の型（A1-03・A1-12・S-P2-8）", () => {
   it("入口カードの手紙の行は、矢印を文の最後の字に付け、大きい文字では左寄せ", () => {
     const diary = file("SpiritualDiary.jsx");
     expect(diary).toContain("kiri-dt-letterline");
-    expect(diary).toMatch(/<span className="whitespace-nowrap">\s*\{waitingLine\.slice\(-1\)\}\s*<ChevronRight/);
+    expect(diary).toMatch(/<span className="whitespace-nowrap">\s*\{view\.letterLine\.slice\(-1\)\}\s*<ChevronRight/);
     expect(css).toMatch(/html\[data-kiri-large-text\] \.kiri-dt-letterline \{\s*justify-content: flex-start;/);
   });
 
