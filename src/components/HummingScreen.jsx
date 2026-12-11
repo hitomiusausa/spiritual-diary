@@ -23,7 +23,7 @@ function HummingGlow({ scale, height, dim = false }) {
       data-edge={SLEEP_GLOW_EDGE}
       aria-hidden="true"
       style={{ height }}
-      className={`relative w-full overflow-hidden rounded-lg ${SLEEP_GLOW_EDGE === 'fade' ? 'kiri-hum-fade' : 'border border-white/5'}`}
+      className={`relative w-full overflow-hidden rounded-lg ${SLEEP_GLOW_EDGE === 'fade' ? 'kiri-hum-fade kiri-hum-fade-wide' : 'border border-white/5'}`}
     >
       {orbs.map((orb) => <div key={orb.key} className={`kiri-hum-orb ${orb.color}`} style={orb.style} />)}
     </div>
@@ -71,10 +71,11 @@ export default function HummingScreen({ onClose }) {
 
   const shown = playing || lingering;
   // 流す前⇔流れているときで形が入れかわると、押したボタンが消えてフォーカスが外れる。そのときは新しい形の「流す／止める」へ
+  // （返事待ちのあいだは新しいボタンが disabled で受け取れないので、busy が解けたときにもう一度確かめる）
   useEffect(() => {
     const active = document.activeElement;
-    if (!active || active === document.body || active.tagName === 'DIALOG') toggleRef.current?.focus({ preventScroll: true });
-  }, [shown]);
+    if (!busy && (!active || active === document.body || active.tagName === 'DIALOG')) toggleRef.current?.focus({ preventScroll: true });
+  }, [shown, busy]);
 
   if (!audio.available) return null;
 

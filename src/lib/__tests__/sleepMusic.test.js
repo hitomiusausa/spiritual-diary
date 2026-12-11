@@ -342,6 +342,15 @@ describe("静かな画面（HummingScreen・D-61）", () => {
     expect(screen).toContain("{SLEEP_CHOICES_HINT}");
   });
 
+  it("流す／止めるで形が入れかわっても、フォーカスは新しい「流す／止める」へ（返事待ちが解けてから。12-11 キーボードで確認）", () => {
+    expect(screen).toMatch(/if \(!busy && \(!active \|\| active === document\.body \|\| active\.tagName === 'DIALOG'\)\) toggleRef\.current\?\.focus\(\{ preventScroll: true \}\);\s*\}, \[shown, busy\]\);/);
+  });
+
+  it("大きい窓は左右の端も薄く消す（丸が窓の端で切れて縦の線に見えないように）", () => {
+    expect(screen).toContain("kiri-hum-fade kiri-hum-fade-wide");
+    expect(read("src/app/globals.css")).toMatch(/\.kiri-hum-fade\.kiri-hum-fade-wide \{[\s\S]*?mask-composite: intersect;/);
+  });
+
   it("流れているあいだは今と同じく選び直せない（押せない見た目）", () => {
     expect(screen).toMatch(/disabled=\{disabled\}/);
     expect(screen).toContain("renderChoices(true)");

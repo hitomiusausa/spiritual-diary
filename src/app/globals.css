@@ -518,6 +518,13 @@ input[type="time"]::-webkit-date-and-time-value {
   transform: none;
   pointer-events: auto;
 }
+/* 大きい窓は左右の端も薄く消す（上下だけだと、丸が窓の右端で切れて縦の線に見えた。12-11 の確認で見つけた） */
+.kiri-hum-fade.kiri-hum-fade-wide {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 72%, transparent), linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 72%, transparent), linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
+}
 .kiri-hum-glow-toggle { transition: opacity 900ms ease-out; }
 .kiri-hum-glow-toggle.kiri-hum-fading { opacity: 0; }
 .kiri-hum-glow-toggle:focus-visible { outline: 2px solid var(--kiri-gold); outline-offset: 2px; }
